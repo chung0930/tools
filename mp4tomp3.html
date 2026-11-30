@@ -1,0 +1,3013 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="berry" data-mode="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MP4 轉 MP3 音訊轉換器 &amp; 音樂標籤編輯器 — Material 3 Expressive</title>
+  <meta name="description" content="純瀏覽器端 MP4 轉 MP3 轉換工具，無需上傳檔案至伺服器，支援自訂位元率、音量增益與完整 ID3v2.3 音樂標籤及專輯封面編輯。" />
+
+  <!-- Google Fonts & Material Symbols Rounded -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,1,0" rel="stylesheet" />
+
+  <!-- Client-side MP3 Encoder (lamejs) & Batch ZIP Packer (JSZip) -->
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       Material 3 Expressive Design Tokens & Dynamic Color Palettes
+       ========================================================================== */
+    :root {
+      --font-sans: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Expressive Motion Curves */
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+      --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+      /* Expressive Shape Radii */
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 28px;
+      --radius-xl: 36px;
+      --radius-pill: 9999px;
+    }
+
+    /* Palette 1: Berry Violet (Default Light) */
+    [data-theme="berry"][data-mode="light"] {
+      --md-primary: #6750A4;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #EADDFF;
+      --md-on-primary-container: #21005D;
+      --md-secondary: #625B71;
+      --md-on-secondary: #FFFFFF;
+      --md-secondary-container: #E8DEF8;
+      --md-on-secondary-container: #1D192B;
+      --md-tertiary: #7D5260;
+      --md-tertiary-container: #FFD8E4;
+      --md-on-tertiary-container: #31111D;
+      --md-surface: #FEF7FF;
+      --md-surface-dim: #DED8E1;
+      --md-surface-container-lowest: #FFFFFF;
+      --md-surface-container-low: #F7F2FA;
+      --md-surface-container: #F3EDF7;
+      --md-surface-container-high: #ECE6F0;
+      --md-surface-container-highest: #E6E0E9;
+      --md-on-surface: #1D1B20;
+      --md-on-surface-variant: #49454F;
+      --md-outline: #79747E;
+      --md-outline-variant: #CAC4D0;
+      --md-error: #B3261E;
+      --md-error-container: #F9DEDC;
+      --md-on-error-container: #410E0B;
+      --md-success: #146C2E;
+      --md-success-container: #C4EED0;
+      --md-on-success-container: #072711;
+    }
+
+    [data-theme="berry"][data-mode="dark"] {
+      --md-primary: #D0BCFF;
+      --md-on-primary: #381E72;
+      --md-primary-container: #4F378B;
+      --md-on-primary-container: #EADDFF;
+      --md-secondary: #CCC2DC;
+      --md-on-secondary: #332D41;
+      --md-secondary-container: #4A4458;
+      --md-on-secondary-container: #E8DEF8;
+      --md-tertiary: #EFB8C8;
+      --md-tertiary-container: #633B48;
+      --md-on-tertiary-container: #FFD8E4;
+      --md-surface: #141218;
+      --md-surface-dim: #141218;
+      --md-surface-container-lowest: #0F0D13;
+      --md-surface-container-low: #1D1B20;
+      --md-surface-container: #211F26;
+      --md-surface-container-high: #2B2930;
+      --md-surface-container-highest: #36343B;
+      --md-on-surface: #E6E0E9;
+      --md-on-surface-variant: #CAC4D0;
+      --md-outline: #938F99;
+      --md-outline-variant: #49454F;
+      --md-error: #F2B8B5;
+      --md-error-container: #8C1D18;
+      --md-on-error-container: #F9DEDC;
+      --md-success: #6DD58C;
+      --md-success-container: #0F5223;
+      --md-on-success-container: #C4EED0;
+    }
+
+    /* Palette 2: Tangerine Pop */
+    [data-theme="tangerine"][data-mode="light"] {
+      --md-primary: #9C4123;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #FFDBD0;
+      --md-on-primary-container: #390C00;
+      --md-secondary: #77574D;
+      --md-on-secondary: #FFFFFF;
+      --md-secondary-container: #FFDBD0;
+      --md-on-secondary-container: #2C150E;
+      --md-tertiary: #6B5E2F;
+      --md-tertiary-container: #F5E2A7;
+      --md-on-tertiary-container: #231B00;
+      --md-surface: #FFF8F6;
+      --md-surface-dim: #E8D6D1;
+      --md-surface-container-lowest: #FFFFFF;
+      --md-surface-container-low: #FFF1EC;
+      --md-surface-container: #FCEAE4;
+      --md-surface-container-high: #F6E4DF;
+      --md-surface-container-highest: #F0DFD9;
+      --md-on-surface: #231917;
+      --md-on-surface-variant: #53433E;
+      --md-outline: #85736E;
+      --md-outline-variant: #D8C2BC;
+      --md-error: #BA1A1A;
+      --md-error-container: #FFDAD6;
+      --md-on-error-container: #410002;
+      --md-success: #146C2E;
+      --md-success-container: #C4EED0;
+      --md-on-success-container: #072711;
+    }
+
+    [data-theme="tangerine"][data-mode="dark"] {
+      --md-primary: #FFB59E;
+      --md-on-primary: #5E1700;
+      --md-primary-container: #7D2B0E;
+      --md-on-primary-container: #FFDBD0;
+      --md-secondary: #E7BDB1;
+      --md-on-secondary: #442A22;
+      --md-secondary-container: #5D4037;
+      --md-on-secondary-container: #FFDBD0;
+      --md-tertiary: #D8C68D;
+      --md-tertiary-container: #52461A;
+      --md-on-tertiary-container: #F5E2A7;
+      --md-surface: #1A110F;
+      --md-surface-dim: #1A110F;
+      --md-surface-container-lowest: #140C0A;
+      --md-surface-container-low: #231917;
+      --md-surface-container: #271D1B;
+      --md-surface-container-high: #322825;
+      --md-surface-container-highest: #3D322F;
+      --md-on-surface: #F1DFDA;
+      --md-on-surface-variant: #D8C2BC;
+      --md-outline: #A08D87;
+      --md-outline-variant: #53433E;
+      --md-error: #FFB4AB;
+      --md-error-container: #93000A;
+      --md-on-error-container: #FFDAD6;
+      --md-success: #6DD58C;
+      --md-success-container: #0F5223;
+      --md-on-success-container: #C4EED0;
+    }
+
+    /* Palette 3: Emerald Mint */
+    [data-theme="emerald"][data-mode="light"] {
+      --md-primary: #006C4C;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #89F8C7;
+      --md-on-primary-container: #002114;
+      --md-secondary: #4D6357;
+      --md-on-secondary: #FFFFFF;
+      --md-secondary-container: #CFE9D9;
+      --md-on-secondary-container: #092016;
+      --md-tertiary: #3E6373;
+      --md-tertiary-container: #C1E8FB;
+      --md-on-tertiary-container: #001F29;
+      --md-surface: #F5FBF5;
+      --md-surface-dim: #D5DBD6;
+      --md-surface-container-lowest: #FFFFFF;
+      --md-surface-container-low: #EFF5EF;
+      --md-surface-container: #E9EFEA;
+      --md-surface-container-high: #E3EAE4;
+      --md-surface-container-highest: #DEE4DF;
+      --md-on-surface: #171D1A;
+      --md-on-surface-variant: #404943;
+      --md-outline: #707973;
+      --md-outline-variant: #BFC9C2;
+      --md-error: #BA1A1A;
+      --md-error-container: #FFDAD6;
+      --md-on-error-container: #410002;
+      --md-success: #006C4C;
+      --md-success-container: #89F8C7;
+      --md-on-success-container: #002114;
+    }
+
+    [data-theme="emerald"][data-mode="dark"] {
+      --md-primary: #6CDBAC;
+      --md-on-primary: #003826;
+      --md-primary-container: #005138;
+      --md-on-primary-container: #89F8C7;
+      --md-secondary: #B3CCBE;
+      --md-on-secondary: #1F352A;
+      --md-secondary-container: #354B40;
+      --md-on-secondary-container: #CFE9D9;
+      --md-tertiary: #A5CCDF;
+      --md-tertiary-container: #244C5B;
+      --md-on-tertiary-container: #C1E8FB;
+      --md-surface: #0F1512;
+      --md-surface-dim: #0F1512;
+      --md-surface-container-lowest: #0A0F0C;
+      --md-surface-container-low: #171D1A;
+      --md-surface-container: #1B211E;
+      --md-surface-container-high: #252B28;
+      --md-surface-container-highest: #303632;
+      --md-on-surface: #DEE4DF;
+      --md-on-surface-variant: #BFC9C2;
+      --md-outline: #89938C;
+      --md-outline-variant: #404943;
+      --md-error: #FFB4AB;
+      --md-error-container: #93000A;
+      --md-on-error-container: #FFDAD6;
+      --md-success: #6CDBAC;
+      --md-success-container: #005138;
+      --md-on-success-container: #89F8C7;
+    }
+
+    /* Palette 4: Ocean Cobalt */
+    [data-theme="cobalt"][data-mode="light"] {
+      --md-primary: #1B5FA7;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #D4E3FF;
+      --md-on-primary-container: #001C3A;
+      --md-secondary: #545F71;
+      --md-on-secondary: #FFFFFF;
+      --md-secondary-container: #D8E3F8;
+      --md-on-secondary-container: #111C2B;
+      --md-tertiary: #6D5677;
+      --md-tertiary-container: #F6D9FF;
+      --md-on-tertiary-container: #271430;
+      --md-surface: #F8F9FF;
+      --md-surface-dim: #D8DAE2;
+      --md-surface-container-lowest: #FFFFFF;
+      --md-surface-container-low: #F2F3FB;
+      --md-surface-container: #ECEEF6;
+      --md-surface-container-high: #E6E8F0;
+      --md-surface-container-highest: #E0E2EA;
+      --md-on-surface: #191C22;
+      --md-on-surface-variant: #434750;
+      --md-outline: #747781;
+      --md-outline-variant: #C4C6D2;
+      --md-error: #BA1A1A;
+      --md-error-container: #FFDAD6;
+      --md-on-error-container: #410002;
+      --md-success: #146C2E;
+      --md-success-container: #C4EED0;
+      --md-on-success-container: #072711;
+    }
+
+    [data-theme="cobalt"][data-mode="dark"] {
+      --md-primary: #A6C8FF;
+      --md-on-primary: #00315F;
+      --md-primary-container: #004786;
+      --md-on-primary-container: #D4E3FF;
+      --md-secondary: #BCC7DC;
+      --md-on-secondary: #263141;
+      --md-secondary-container: #3D4758;
+      --md-on-secondary-container: #D8E3F8;
+      --md-tertiary: #D9BDE3;
+      --md-tertiary-container: #543F5E;
+      --md-on-tertiary-container: #F6D9FF;
+      --md-surface: #111319;
+      --md-surface-dim: #111319;
+      --md-surface-container-lowest: #0C0E14;
+      --md-surface-container-low: #191C22;
+      --md-surface-container: #1D2026;
+      --md-surface-container-high: #272A31;
+      --md-surface-container-highest: #32353C;
+      --md-on-surface: #E0E2EA;
+      --md-on-surface-variant: #C4C6D2;
+      --md-outline: #8E909B;
+      --md-outline-variant: #434750;
+      --md-error: #FFB4AB;
+      --md-error-container: #93000A;
+      --md-on-error-container: #FFDAD6;
+      --md-success: #6DD58C;
+      --md-success-container: #0F5223;
+      --md-on-success-container: #C4EED0;
+    }
+
+    /* ==========================================================================
+       Base & Reset
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--md-surface);
+      color: var(--md-on-surface);
+      line-height: 1.6;
+      min-height: 100vh;
+      transition: background-color 0.35s var(--ease-emphasized), color 0.35s var(--ease-emphasized);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--md-primary);
+      outline-offset: 3px;
+    }
+
+    .material-symbols-rounded {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       Expressive Top App Bar
+       ========================================================================== */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: color-mix(in srgb, var(--md-surface) 86%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--md-outline-variant);
+      padding: 14px 24px;
+    }
+
+    .top-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--md-primary) 30%, transparent);
+      transform: rotate(-4deg);
+      transition: transform 0.4s var(--ease-spring);
+      flex-shrink: 0;
+    }
+
+    .brand:hover .brand-badge {
+      transform: rotate(6deg) scale(1.06);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 0.78rem;
+      color: var(--md-on-surface-variant);
+      font-weight: 500;
+    }
+
+    .theme-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--md-surface-container);
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-spring), border-color 0.2s;
+      position: relative;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.18);
+    }
+
+    .swatch-btn[aria-pressed="true"] {
+      border-color: var(--md-on-surface);
+      transform: scale(1.15);
+    }
+
+    .swatch-berry { background: #6750A4; }
+    .swatch-tangerine { background: #9C4123; }
+    .swatch-emerald { background: #006C4C; }
+    .swatch-cobalt { background: #1B5FA7; }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: var(--md-outline-variant);
+      margin: 0 2px;
+    }
+
+    .icon-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface);
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-spring), background-color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .icon-pill-btn:hover:not(:disabled) {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      transform: scale(1.08);
+    }
+
+    .icon-pill-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       Main Layout & Expressive Hero Section
+       ========================================================================== */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .hero-card {
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--md-tertiary-container);
+      color: var(--md-on-tertiary-container);
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      margin-bottom: 8px;
+    }
+
+    .hero-desc {
+      color: var(--md-on-surface-variant);
+      font-size: 0.98rem;
+      max-width: 680px;
+    }
+
+    /* Expressive Dropzone */
+    .dropzone {
+      position: relative;
+      border: 2.5px dashed var(--md-primary);
+      background: color-mix(in srgb, var(--md-primary-container) 35%, var(--md-surface-container-lowest));
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.35s var(--ease-spring), background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag-active {
+      transform: scale(1.01);
+      background: color-mix(in srgb, var(--md-primary-container) 65%, var(--md-surface-container-lowest));
+      box-shadow: 0 12px 32px color-mix(in srgb, var(--md-primary) 18%, transparent);
+    }
+
+    .dropzone-icon-wrap {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 16px;
+      border-radius: 26px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      display: grid;
+      place-items: center;
+      transition: transform 0.45s var(--ease-spring), border-radius 0.45s var(--ease-spring);
+    }
+
+    .dropzone:hover .dropzone-icon-wrap,
+    .dropzone.drag-active .dropzone-icon-wrap {
+      transform: scale(1.1) rotate(-6deg);
+      border-radius: 50%;
+    }
+
+    .dropzone-icon-wrap .material-symbols-rounded {
+      font-size: 36px;
+    }
+
+    .dropzone-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .dropzone-hint {
+      font-size: 0.88rem;
+      color: var(--md-on-surface-variant);
+      margin-bottom: 18px;
+    }
+
+    /* ==========================================================================
+       M3 Expressive Buttons & Segmented Controls
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: var(--radius-pill);
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.3s var(--ease-spring), background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-filled {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--md-primary) 28%, transparent);
+    }
+
+    .btn-filled:hover:not(:disabled) {
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--md-primary) 38%, transparent);
+      transform: translateY(-1px);
+    }
+
+    .btn-tonal {
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+    }
+
+    .btn-tonal:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--md-secondary-container) 82%, var(--md-on-secondary-container));
+    }
+
+    .btn-outlined {
+      background: transparent;
+      color: var(--md-primary);
+      border: 1.5px solid var(--md-outline);
+    }
+
+    .btn-outlined:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--md-primary) 8%, transparent);
+      border-color: var(--md-primary);
+    }
+
+    .btn-danger-outlined {
+      background: transparent;
+      color: var(--md-error);
+      border: 1.5px solid color-mix(in srgb, var(--md-error) 55%, transparent);
+    }
+
+    .btn-danger-outlined:hover:not(:disabled) {
+      background: var(--md-error-container);
+      color: var(--md-on-error-container);
+      border-color: var(--md-error);
+    }
+
+    .btn-success {
+      background: var(--md-success);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--md-success) 28%, transparent);
+    }
+
+    .btn-sm {
+      padding: 8px 15px;
+      font-size: 0.83rem;
+    }
+
+    /* ==========================================================================
+       Global Audio Encoding Settings Bar
+       ========================================================================== */
+    .settings-panel {
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 28px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--md-on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dual-segment-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dual-segment-row .segmented-group {
+      flex: 1 1 130px;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      background: var(--md-surface-container-highest);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--md-outline-variant);
+      width: 100%;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background-color 0.25s, color 0.25s, transform 0.2s var(--ease-spring);
+      white-space: nowrap;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--md-primary) 25%, transparent);
+    }
+
+    .m3-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: var(--md-surface-container-highest);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .m3-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--md-primary);
+      border: 3px solid var(--md-surface-container-lowest);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s var(--ease-spring);
+    }
+
+    .m3-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--md-outline-variant);
+      background: var(--md-surface-container-lowest);
+      color: var(--md-on-surface-variant);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s var(--ease-spring);
+    }
+
+    .chip-toggle[aria-pressed="true"] {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-color: var(--md-primary);
+    }
+
+    /* ==========================================================================
+       Queue Header & Batch Actions
+       ========================================================================== */
+    .queue-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .queue-heading {
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .count-pill {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .batch-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       Track Card & Integrated ID3v2 Music Tag Editor
+       ========================================================================== */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .track-card {
+      background: var(--md-surface-container-lowest);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+      transition: transform 0.35s var(--ease-spring), border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .track-card:hover {
+      border-color: var(--md-primary);
+      box-shadow: 0 8px 24px color-mix(in srgb, var(--md-primary) 10%, transparent);
+    }
+
+    .track-main-row {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: center;
+    }
+
+    /* Album Art Cover Box (Supports Click, Keyboard & Direct Image Drag-and-Drop) */
+    .cover-box {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 22px;
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 2px dashed var(--md-outline);
+      transition: transform 0.35s var(--ease-spring), border-color 0.2s, box-shadow 0.2s;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .cover-box.has-cover {
+      border-style: solid;
+      border-color: var(--md-primary);
+    }
+
+    .cover-box:hover,
+    .cover-box.drag-cover-active {
+      transform: scale(1.04) rotate(-2deg);
+      border-style: solid;
+      border-color: var(--md-primary);
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--md-primary) 26%, transparent);
+    }
+
+    .cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-empty-hint {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.2;
+      padding: 0 6px;
+    }
+
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.2s;
+      text-align: center;
+      padding: 6px;
+    }
+
+    .cover-box:hover .cover-overlay,
+    .cover-box:focus-visible .cover-overlay,
+    .cover-box.drag-cover-active .cover-overlay {
+      opacity: 1;
+    }
+
+    /* Track Info & Audio Preview */
+    .track-meta {
+      min-width: 0;
+    }
+
+    .track-filename {
+      font-size: 1.08rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 6px;
+    }
+
+    .track-specs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--md-on-surface-variant);
+      margin-bottom: 12px;
+    }
+
+    .spec-badge {
+      background: var(--md-surface-container);
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .cover-status-badge {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--md-tertiary-container);
+      color: var(--md-on-tertiary-container);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-badge {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .status-idle { background: var(--md-surface-container-high); color: var(--md-on-surface-variant); }
+    .status-working { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+    .status-done { background: var(--md-success-container); color: var(--md-on-success-container); }
+    .status-error { background: var(--md-error-container); color: var(--md-on-error-container); }
+
+    /* Mini Preview Player */
+    .mini-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--md-surface-container-low);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      max-width: 460px;
+      width: 100%;
+    }
+
+    .play-mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.2s var(--ease-spring);
+    }
+
+    .play-mini-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .seek-bar {
+      flex: 1;
+      min-width: 0;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--md-surface-container-highest);
+      accent-color: var(--md-primary);
+      cursor: pointer;
+    }
+
+    .time-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--md-on-surface-variant);
+      min-width: 82px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* Track Card Right Actions */
+    .track-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .progress-wrap.active {
+      display: block;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--md-surface-container-highest);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--md-primary), var(--md-tertiary));
+      border-radius: var(--radius-pill);
+      transition: width 0.18s linear;
+    }
+
+    /* ==========================================================================
+       ID3v2 Music Tag Editor Drawer inside Track Card
+       ========================================================================== */
+    .tag-editor-section {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--md-outline-variant);
+    }
+
+    .tag-editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tag-editor-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--md-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .m3-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .m3-field.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .m3-field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--md-on-surface-variant);
+      padding-left: 4px;
+    }
+
+    .m3-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--md-on-surface);
+      background: var(--md-surface-container-low);
+      border: 1.5px solid var(--md-outline-variant);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .m3-input:hover {
+      border-color: var(--md-outline);
+    }
+
+    .m3-input:focus {
+      outline: none;
+      border-color: var(--md-primary);
+      background: var(--md-surface-container-lowest);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 18%, transparent);
+    }
+
+    /* ==========================================================================
+       Expressive Video Frame Picker Modal
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 90;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--radius-xl);
+      max-width: 640px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      animation: modalPop 0.28s var(--ease-spring);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .video-stage {
+      width: 100%;
+      max-height: 340px;
+      background: #000000;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      border: 1px solid var(--md-outline-variant);
+    }
+
+    .video-stage video {
+      width: 100%;
+      max-height: 340px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .scrubber-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .scrubber-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--md-on-surface-variant);
+    }
+
+    .quick-jumps {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--md-surface-container-low);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface-variant);
+    }
+
+    .empty-state .material-symbols-rounded {
+      font-size: 44px;
+      color: var(--md-primary);
+      margin-bottom: 10px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--md-on-surface);
+      color: var(--md-surface);
+      padding: 12px 22px;
+      border-radius: var(--radius-pill);
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      z-index: 100;
+      opacity: 0;
+      transition: transform 0.35s var(--ease-spring), opacity 0.25s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 24px 20px 36px;
+      color: var(--md-on-surface-variant);
+      font-size: 0.84rem;
+    }
+
+    /* ==========================================================================
+       Responsive & Reduced Motion
+       ========================================================================== */
+    @media (max-width: 760px) {
+      .track-main-row {
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 14px;
+      }
+      .cover-box {
+        width: 84px;
+        height: 84px;
+        border-radius: 18px;
+      }
+      .track-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: flex-end;
+        align-items: center;
+        border-top: 1px solid var(--md-outline-variant);
+        padding-top: 12px;
+      }
+      .hero-card {
+        padding: 22px 18px;
+      }
+      .track-card {
+        padding: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <span class="material-symbols-rounded">graphic_eq</span>
+        </div>
+        <div>
+          <h1 class="brand-title">MP4 轉 MP3 音訊工坊</h1>
+          <p class="brand-subtitle">Material 3 Expressive · 純本地轉檔 · ID3v2 標籤與封面嵌入</p>
+        </div>
+      </div>
+
+      <div class="theme-controls" role="group" aria-label="主題色票與深淺色模式切換">
+        <button type="button" class="swatch-btn swatch-berry" data-theme-val="berry" aria-pressed="true" title="莓果紫主題" aria-label="莓果紫主題"></button>
+        <button type="button" class="swatch-btn swatch-tangerine" data-theme-val="tangerine" aria-pressed="false" title="活力橘主題" aria-label="活力橘主題"></button>
+        <button type="button" class="swatch-btn swatch-emerald" data-theme-val="emerald" aria-pressed="false" title="翡翠綠主題" aria-label="翡翠綠主題"></button>
+        <button type="button" class="swatch-btn swatch-cobalt" data-theme-val="cobalt" aria-pressed="false" title="海洋藍主題" aria-label="海洋藍主題"></button>
+        <div class="divider-v" aria-hidden="true"></div>
+        <button type="button" class="icon-pill-btn" id="modeToggleBtn" title="切換深色/淺色模式" aria-label="切換深色或淺色模式">
+          <span class="material-symbols-rounded" id="modeIcon">dark_mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & Expressive File Dropzone -->
+    <section class="hero-card" aria-labelledby="heroHeading">
+      <div class="hero-header">
+        <div>
+          <div class="hero-eyebrow">
+            <span class="material-symbols-rounded" style="font-size:16px;">shield_lock</span>
+            100% 瀏覽器本地運算 · 檔案絕不上傳雲端
+          </div>
+          <h2 class="hero-title" id="heroHeading">將 MP4 影片極速萃取為高音質 MP3</h2>
+          <p class="hero-desc">
+            支援單檔與多檔批次轉換，內建完整 <strong>ID3v2.3 音樂標籤與專輯封面編輯器</strong>，可自由上傳專輯圖片或從影片畫面精準擷取影格並直接嵌入 MP3 檔案。
+          </p>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="點擊或拖放 MP4 影片檔案至此處開始轉換">
+        <input type="file" id="fileInput" class="sr-only" accept="video/mp4,video/*,audio/*" multiple />
+        <div class="dropzone-icon-wrap" aria-hidden="true">
+          <span class="material-symbols-rounded">audio_file</span>
+        </div>
+        <div class="dropzone-title">拖放 MP4 檔案到這裡，或點擊選擇檔案</div>
+        <p class="dropzone-hint">支援 MP4、M4A、MOV、WEBM、WAV、OGG 等格式 · 可一次選取多個檔案</p>
+        <span class="btn btn-filled">
+          <span class="material-symbols-rounded">add_circle</span>
+          選擇媒體檔案
+        </span>
+      </div>
+    </section>
+
+    <!-- Global Audio Encoding Parameters -->
+    <section class="settings-panel" aria-label="音訊輸出參數設定">
+      <div class="settings-grid">
+        <!-- Bitrate Segmented Control -->
+        <div class="control-group">
+          <span class="control-label">
+            <span>MP3 音質位元率 (Bitrate)</span>
+            <span id="bitrateReadout" style="font-family:var(--font-mono);color:var(--md-primary);">192 kbps</span>
+          </span>
+          <div class="segmented-group" role="group" aria-label="選擇 MP3 位元率">
+            <button type="button" class="seg-btn" data-bitrate="128" aria-pressed="false">128k</button>
+            <button type="button" class="seg-btn" data-bitrate="192" aria-pressed="true">192k</button>
+            <button type="button" class="seg-btn" data-bitrate="256" aria-pressed="false">256k</button>
+            <button type="button" class="seg-btn" data-bitrate="320" aria-pressed="false">320k</button>
+          </div>
+        </div>
+
+        <!-- Sample Rate & Channels -->
+        <div class="control-group">
+          <span class="control-label">
+            <span>採樣率與聲道</span>
+          </span>
+          <div class="dual-segment-row">
+            <div class="segmented-group" role="group" aria-label="選擇採樣率">
+              <button type="button" class="seg-btn" data-samplerate="44100" aria-pressed="true">44.1 kHz</button>
+              <button type="button" class="seg-btn" data-samplerate="48000" aria-pressed="false">48 kHz</button>
+            </div>
+            <div class="segmented-group" role="group" aria-label="選擇聲道">
+              <button type="button" class="seg-btn" data-channels="2" aria-pressed="true">立體聲</button>
+              <button type="button" class="seg-btn" data-channels="1" aria-pressed="false">單聲道</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Volume Gain Slider -->
+        <div class="control-group">
+          <label class="control-label" for="gainSlider">
+            <span>音量增益 (Volume Boost)</span>
+            <span id="gainReadout" style="font-family:var(--font-mono);color:var(--md-primary);">100%</span>
+          </label>
+          <input type="range" id="gainSlider" class="m3-slider" min="50" max="200" step="5" value="100" />
+        </div>
+
+        <!-- Fade In / Fade Out Chips -->
+        <div class="control-group">
+          <span class="control-label"><span>音訊淡入 / 淡出處理</span></span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="chip-toggle" id="fadeInChip" aria-pressed="false">
+              <span class="material-symbols-rounded" style="font-size:17px;">trending_up</span>
+              開頭淡入 2 秒
+            </button>
+            <button type="button" class="chip-toggle" id="fadeOutChip" aria-pressed="false">
+              <span class="material-symbols-rounded" style="font-size:17px;">trending_down</span>
+              結尾淡出 2 秒
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Queue Header & Batch Actions -->
+    <section aria-labelledby="queueHeading">
+      <div class="queue-toolbar">
+        <h2 class="queue-heading" id="queueHeading">
+          <span>轉換佇列與音樂標籤</span>
+          <span class="count-pill" id="queueCount">0 個檔案</span>
+        </h2>
+
+        <div class="batch-actions">
+          <button type="button" class="btn btn-filled btn-sm" id="convertAllBtn" disabled>
+            <span class="material-symbols-rounded" style="font-size:18px;">bolt</span>
+            全部開始轉換
+          </button>
+          <button type="button" class="btn btn-tonal btn-sm" id="downloadZipBtn" disabled>
+            <span class="material-symbols-rounded" style="font-size:18px;">folder_zip</span>
+            打包下載 ZIP
+          </button>
+          <button type="button" class="btn btn-outlined btn-sm" id="clearAllBtn" disabled>
+            <span class="material-symbols-rounded" style="font-size:18px;">delete_sweep</span>
+            清空列表
+          </button>
+        </div>
+      </div>
+
+      <!-- Accessible Live Status Region -->
+      <div id="liveStatus" class="sr-only" aria-live="polite"></div>
+
+      <!-- Track List Container -->
+      <div id="trackList" class="track-list">
+        <div class="empty-state" id="emptyState">
+          <span class="material-symbols-rounded" aria-hidden="true">library_music</span>
+          <p style="font-weight:700;font-size:1.05rem;color:var(--md-on-surface);margin-bottom:4px;">尚未加入任何檔案</p>
+          <p style="font-size:0.88rem;">拖放或選取 MP4 檔案後，即可在此自訂歌名、歌手、上傳或擷取專輯封面並轉換為 MP3。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Video Frame Picker Modal for Accurate Frame Extraction -->
+  <div class="modal-backdrop" id="framePickerModal" role="dialog" aria-modal="true" aria-labelledby="framePickerTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="framePickerTitle">
+          <span class="material-symbols-rounded" style="color:var(--md-primary);">movie_filter</span>
+          挑選影片畫面作為專輯封面
+        </h3>
+        <button type="button" class="icon-pill-btn" id="closeFrameModalBtn" aria-label="關閉視窗">
+          <span class="material-symbols-rounded" style="font-size:20px;">close</span>
+        </button>
+      </div>
+
+      <div class="video-stage">
+        <video id="framePickerVideo" muted playsinline preload="auto"></video>
+      </div>
+
+      <div class="scrubber-controls">
+        <div class="scrubber-meta">
+          <span>拖動時間軸選擇欲擷取的畫面</span>
+          <span id="framePickerTimeReadout">00:00.0 / 00:00.0</span>
+        </div>
+        <input type="range" id="framePickerSlider" class="m3-slider" min="0" max="100" step="0.05" value="0" />
+        <div class="quick-jumps">
+          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.05">開頭 (5%)</button>
+          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.25">前段 (25%)</button>
+          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.50">中段 (50%)</button>
+          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.75">後段 (75%)</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outlined btn-sm" id="cancelFrameModalBtn">取消</button>
+        <button type="button" class="btn btn-filled btn-sm" id="confirmCaptureFrameBtn">
+          <span class="material-symbols-rounded" style="font-size:18px;">photo_camera</span>
+          擷取並嵌入此畫面
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Datalist for Music Genres -->
+  <datalist id="genreSuggestions">
+    <option value="Pop 流行音樂"></option>
+    <option value="Rock 搖滾"></option>
+    <option value="ACG / 動漫音樂"></option>
+    <option value="Lo-Fi / 輕音樂"></option>
+    <option value="Electronic 電子音樂"></option>
+    <option value="Hip-Hop / 嘻哈"></option>
+    <option value="Jazz 爵士"></option>
+    <option value="Classical 古典音樂"></option>
+    <option value="Podcast 播客節目"></option>
+    <option value="Soundtrack 原聲帶"></option>
+  </datalist>
+
+  <!-- Hidden Shared Cover Image Input (Decoupled from Track Cards for Reliable Triggering) -->
+  <input type="file" id="globalCoverFileInput" class="sr-only" accept="image/*" />
+
+  <!-- Hidden Shared Audio Element for Instant Track Preview -->
+  <audio id="previewAudio" preload="metadata"></audio>
+
+  <!-- Floating Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    所有音訊解碼（Web Audio API）、MP3 編碼（LAME）及 ID3v2.3 標籤與封面寫入皆於您的裝置本地執行，確保最高隱私與速度。
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. Application State & DOM References
+         ======================================================================== */
+      const state = {
+        tracks: [],
+        settings: {
+          bitrate: 192,
+          sampleRate: 44100,
+          channels: 2,
+          gain: 1.0,
+          fadeIn: false,
+          fadeOut: false
+        },
+        playingId: null,
+        isBatchConverting: false,
+        pendingCoverTrackId: null,
+        framePickerTrackId: null
+      };
+
+      const dom = {
+        html: document.documentElement,
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        globalCoverFileInput: document.getElementById('globalCoverFileInput'),
+        trackList: document.getElementById('trackList'),
+        emptyState: document.getElementById('emptyState'),
+        queueCount: document.getElementById('queueCount'),
+        convertAllBtn: document.getElementById('convertAllBtn'),
+        downloadZipBtn: document.getElementById('downloadZipBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        bitrateReadout: document.getElementById('bitrateReadout'),
+        gainSlider: document.getElementById('gainSlider'),
+        gainReadout: document.getElementById('gainReadout'),
+        fadeInChip: document.getElementById('fadeInChip'),
+        fadeOutChip: document.getElementById('fadeOutChip'),
+        modeToggleBtn: document.getElementById('modeToggleBtn'),
+        modeIcon: document.getElementById('modeIcon'),
+        previewAudio: document.getElementById('previewAudio'),
+        toast: document.getElementById('toast'),
+        liveStatus: document.getElementById('liveStatus'),
+        // Frame picker modal elements
+        framePickerModal: document.getElementById('framePickerModal'),
+        framePickerVideo: document.getElementById('framePickerVideo'),
+        framePickerSlider: document.getElementById('framePickerSlider'),
+        framePickerTimeReadout: document.getElementById('framePickerTimeReadout'),
+        closeFrameModalBtn: document.getElementById('closeFrameModalBtn'),
+        cancelFrameModalBtn: document.getElementById('cancelFrameModalBtn'),
+        confirmCaptureFrameBtn: document.getElementById('confirmCaptureFrameBtn')
+      };
+
+      /* ========================================================================
+         2. Utility Helpers
+         ======================================================================== */
+      let toastTimer = null;
+      function showToast(message) {
+        dom.toast.textContent = message;
+        dom.toast.classList.add('show');
+        dom.liveStatus.textContent = message;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toast.classList.remove('show');
+        }, 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeFilename(name) {
+        const cleaned = String(name || 'audio')
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .trim();
+        return cleaned || 'audio';
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        return `${(bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+      }
+
+      function formatDuration(sec, withTenths = false) {
+        if (!Number.isFinite(sec) || sec < 0) return withTenths ? '00:00.0' : '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        if (withTenths) {
+          const tenths = Math.floor((sec % 1) * 10);
+          return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${tenths}`;
+        }
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function stripExtension(filename) {
+        return filename.replace(/\.[^/.]+$/, '');
+      }
+
+      function yieldToMain() {
+        return new Promise(resolve => setTimeout(resolve, 0));
+      }
+
+      function isVideoFile(file) {
+        return Boolean(
+          file &&
+          (file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v|ogv)$/i.test(file.name))
+        );
+      }
+
+      function isImageFile(file) {
+        return Boolean(
+          file &&
+          (file.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name))
+        );
+      }
+
+      /* ========================================================================
+         3. Theme & Encoding Settings Controls
+         ======================================================================== */
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.swatch-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          dom.html.setAttribute('data-theme', btn.dataset.themeVal);
+        });
+      });
+
+      dom.modeToggleBtn.addEventListener('click', () => {
+        const current = dom.html.getAttribute('data-mode');
+        const next = current === 'light' ? 'dark' : 'light';
+        dom.html.setAttribute('data-mode', next);
+        dom.modeIcon.textContent = next === 'light' ? 'dark_mode' : 'light_mode';
+      });
+
+      document.querySelectorAll('[data-bitrate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-bitrate]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          state.settings.bitrate = Number(btn.dataset.bitrate);
+          dom.bitrateReadout.textContent = `${state.settings.bitrate} kbps`;
+        });
+      });
+
+      document.querySelectorAll('[data-samplerate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-samplerate]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          state.settings.sampleRate = Number(btn.dataset.samplerate);
+        });
+      });
+
+      document.querySelectorAll('[data-channels]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-channels]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          state.settings.channels = Number(btn.dataset.channels);
+        });
+      });
+
+      dom.gainSlider.addEventListener('input', () => {
+        const pct = Number(dom.gainSlider.value);
+        state.settings.gain = pct / 100;
+        dom.gainReadout.textContent = `${pct}%`;
+      });
+
+      dom.fadeInChip.addEventListener('click', () => {
+        state.settings.fadeIn = !state.settings.fadeIn;
+        dom.fadeInChip.setAttribute('aria-pressed', String(state.settings.fadeIn));
+      });
+
+      dom.fadeOutChip.addEventListener('click', () => {
+        state.settings.fadeOut = !state.settings.fadeOut;
+        dom.fadeOutChip.setAttribute('aria-pressed', String(state.settings.fadeOut));
+      });
+
+      /* ========================================================================
+         4. Pure JavaScript ID3v2.3 Binary Tag & APIC Album Art Writer
+         ======================================================================== */
+      function encodeSynchsafe(size) {
+        return new Uint8Array([
+          (size >> 21) & 0x7F,
+          (size >> 14) & 0x7F,
+          (size >> 7) & 0x7F,
+          size & 0x7F
+        ]);
+      }
+
+      function encodeUtf16LEWithBom(str) {
+        const text = String(str ?? '');
+        const out = new Uint8Array(2 + text.length * 2);
+        out[0] = 0xFF;
+        out[1] = 0xFE;
+        for (let i = 0; i < text.length; i++) {
+          const code = text.charCodeAt(i);
+          out[2 + i * 2] = code & 0xFF;
+          out[2 + i * 2 + 1] = (code >> 8) & 0xFF;
+        }
+        return out;
+      }
+
+      function buildId3Frame(frameId, payload) {
+        const header = new Uint8Array(10);
+        for (let i = 0; i < 4; i++) {
+          header[i] = frameId.charCodeAt(i);
+        }
+        const view = new DataView(header.buffer);
+        view.setUint32(4, payload.length, false);
+        header[8] = 0x00;
+        header[9] = 0x00;
+        return [header, payload];
+      }
+
+      function createTextFrame(frameId, value) {
+        const trimmed = String(value ?? '').trim();
+        if (!trimmed) return null;
+        const utf16Bytes = encodeUtf16LEWithBom(trimmed);
+        const payload = new Uint8Array(1 + utf16Bytes.length);
+        payload[0] = 0x01; // UTF-16 with BOM
+        payload.set(utf16Bytes, 1);
+        return buildId3Frame(frameId, payload);
+      }
+
+      function createCommentFrame(comment) {
+        const trimmed = String(comment ?? '').trim();
+        if (!trimmed) return null;
+        const utf16Bytes = encodeUtf16LEWithBom(trimmed);
+        const payload = new Uint8Array(1 + 3 + 4 + utf16Bytes.length);
+        payload[0] = 0x01;
+        payload[1] = 0x65; // 'e'
+        payload[2] = 0x6E; // 'n'
+        payload[3] = 0x67; // 'g'
+        payload[4] = 0xFF;
+        payload[5] = 0xFE;
+        payload[6] = 0x00;
+        payload[7] = 0x00;
+        payload.set(utf16Bytes, 8);
+        return buildId3Frame('COMM', payload);
+      }
+
+      function createApicFrame(cover) {
+        if (!cover || !cover.bytes || cover.bytes.length === 0) return null;
+        const mime = cover.mime || 'image/jpeg';
+        const mimeBytes = new TextEncoder().encode(mime);
+        // Encoding (1) + MIME + null (1) + Picture type Front Cover 0x03 (1) + Empty desc null (1) + Image bytes
+        const payload = new Uint8Array(1 + mimeBytes.length + 1 + 1 + 1 + cover.bytes.length);
+        let offset = 0;
+        payload[offset++] = 0x00; // ISO-8859-1 for MIME & description
+        payload.set(mimeBytes, offset);
+        offset += mimeBytes.length;
+        payload[offset++] = 0x00; // MIME null terminator
+        payload[offset++] = 0x03; // Picture type: Cover (front)
+        payload[offset++] = 0x00; // Description null terminator
+        payload.set(cover.bytes, offset);
+        return buildId3Frame('APIC', payload);
+      }
+
+      function buildTaggedMp3Blob(mp3RawBytes, tags, cover) {
+        const frameChunks = [];
+        const frames = [
+          createTextFrame('TIT2', tags.title),
+          createTextFrame('TPE1', tags.artist),
+          createTextFrame('TALB', tags.album),
+          createTextFrame('TYER', tags.year),
+          createTextFrame('TRCK', tags.track),
+          createTextFrame('TCON', tags.genre),
+          createCommentFrame(tags.comment),
+          createApicFrame(cover)
+        ];
+
+        let totalFramesBytes = 0;
+        for (const frame of frames) {
+          if (frame) {
+            const [header, payload] = frame;
+            frameChunks.push(header, payload);
+            totalFramesBytes += header.length + payload.length;
+          }
+        }
+
+        if (totalFramesBytes === 0) {
+          return new Blob([mp3RawBytes], { type: 'audio/mpeg' });
+        }
+
+        const id3Header = new Uint8Array(10);
+        id3Header[0] = 0x49; // 'I'
+        id3Header[1] = 0x44; // 'D'
+        id3Header[2] = 0x33; // '3'
+        id3Header[3] = 0x03; // Version 2.3
+        id3Header[4] = 0x00; // Revision 0
+        id3Header[5] = 0x00; // Flags
+        id3Header.set(encodeSynchsafe(totalFramesBytes), 6);
+
+        return new Blob([id3Header, ...frameChunks, mp3RawBytes], { type: 'audio/mpeg' });
+      }
+
+      /* ========================================================================
+         5. Image Upload Normalization & Reliable Video Frame Capture
+         ======================================================================== */
+      async function normalizeImageFileToCover(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const maxDim = 800;
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (!w || !h) {
+                  reject(new Error('圖片尺寸無效'));
+                  return;
+                }
+                if (w > maxDim || h > maxDim) {
+                  if (w >= h) {
+                    h = Math.round((h * maxDim) / w);
+                    w = maxDim;
+                  } else {
+                    w = Math.round((w * maxDim) / h);
+                    h = maxDim;
+                  }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                // Fill white background first so transparent PNG/WebP images don't turn black in JPEG
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                canvas.toBlob(async blob => {
+                  if (!blob) {
+                    reject(new Error('圖片編碼失敗'));
+                    return;
+                  }
+                  const buf = await blob.arrayBuffer();
+                  resolve({
+                    dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+                    bytes: new Uint8Array(buf),
+                    mime: 'image/jpeg'
+                  });
+                }, 'image/jpeg', 0.9);
+              } catch (err) {
+                reject(err);
+              }
+            };
+            img.onerror = () => reject(new Error('無法解碼此圖片格式'));
+            img.src = reader.result;
+          };
+          reader.onerror = () => reject(new Error('無法讀取圖片檔案'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function captureCanvasFromVideoElement(videoEl) {
+        return new Promise(resolve => {
+          try {
+            const vw = videoEl.videoWidth;
+            const vh = videoEl.videoHeight;
+            if (!vw || !vh) {
+              resolve(null);
+              return;
+            }
+            const maxDim = 800;
+            let w = vw;
+            let h = vh;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(videoEl, 0, 0, w, h);
+
+            canvas.toBlob(async blob => {
+              if (!blob) {
+                resolve(null);
+                return;
+              }
+              const buf = await blob.arrayBuffer();
+              resolve({
+                dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+                bytes: new Uint8Array(buf),
+                mime: 'image/jpeg'
+              });
+            }, 'image/jpeg', 0.9);
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+
+      async function extractVideoFrameCover(videoUrl, explicitTime = null) {
+        return new Promise(resolve => {
+          // Attach off-screen to DOM so Chromium/WebKit hardware decoders decode real pixels
+          const hiddenHost = document.createElement('div');
+          hiddenHost.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:16px;height:16px;opacity:0.001;pointer-events:none;overflow:hidden;';
+          const video = document.createElement('video');
+          video.muted = true;
+          video.playsInline = true;
+          video.preload = 'auto';
+          hiddenHost.appendChild(video);
+          document.body.appendChild(hiddenHost);
+
+          let settled = false;
+          const finish = result => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            hiddenHost.remove();
+            resolve(result);
+          };
+
+          const timer = setTimeout(() => finish(null), 15000);
+
+          const grabDecodedFrame = () => {
+            const performDraw = async () => {
+              const cover = await captureCanvasFromVideoElement(video);
+              finish(cover);
+            };
+
+            if (typeof video.requestVideoFrameCallback === 'function') {
+              let fallback = setTimeout(performDraw, 300);
+              video.requestVideoFrameCallback(() => {
+                clearTimeout(fallback);
+                performDraw();
+              });
+            } else {
+              requestAnimationFrame(() => setTimeout(performDraw, 90));
+            }
+          };
+
+          video.addEventListener('loadeddata', () => {
+            if (!video.videoWidth || !video.videoHeight) {
+              finish(null);
+              return;
+            }
+            const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+            let targetTime = 0;
+            if (explicitTime !== null && Number.isFinite(explicitTime)) {
+              targetTime = dur > 0 ? Math.min(Math.max(0, explicitTime), Math.max(0, dur - 0.05)) : Math.max(0, explicitTime);
+            } else if (dur > 0.25) {
+              targetTime = Math.min(2.0, Math.max(0.15, dur * 0.15));
+            }
+
+            if (targetTime <= 0.02 || Math.abs(video.currentTime - targetTime) < 0.02) {
+              grabDecodedFrame();
+            } else {
+              video.addEventListener('seeked', grabDecodedFrame, { once: true });
+              try {
+                video.currentTime = targetTime;
+              } catch {
+                grabDecodedFrame();
+              }
+            }
+          }, { once: true });
+
+          video.addEventListener('error', () => finish(null), { once: true });
+          video.src = videoUrl;
+          video.load();
+        });
+      }
+
+      async function applyCoverToTrack(track, coverObj, notifyMsg = '已更新專輯封面並嵌入 ID3 標籤') {
+        track.cover = coverObj;
+        updateTrackCoverUI(track);
+        if (track.status === 'done' && track.mp3RawBytes) {
+          finalizeTrackOutput(track);
+        }
+        if (notifyMsg) {
+          showToast(notifyMsg);
+        }
+      }
+
+      /* ========================================================================
+         6. Interactive Video Frame Picker Modal
+         ======================================================================== */
+      function openFramePickerModal(track) {
+        if (!track || !isVideoFile(track.file)) return;
+        state.framePickerTrackId = track.id;
+
+        const vid = dom.framePickerVideo;
+        vid.src = track.sourceUrl;
+        vid.load();
+
+        dom.framePickerSlider.value = '0';
+        dom.framePickerTimeReadout.textContent = '載入影片中...';
+        dom.framePickerModal.classList.add('open');
+
+        vid.onloadedmetadata = () => {
+          const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 0;
+          dom.framePickerSlider.max = dur > 0 ? dur.toFixed(2) : '0';
+          const initialTime = dur > 0.25 ? Math.min(2.0, dur * 0.15) : 0;
+          vid.currentTime = initialTime;
+          dom.framePickerSlider.value = initialTime.toFixed(2);
+          dom.framePickerTimeReadout.textContent = `${formatDuration(initialTime, true)} / ${formatDuration(dur, true)}`;
+        };
+      }
+
+      function closeFramePickerModal() {
+        dom.framePickerModal.classList.remove('open');
+        dom.framePickerVideo.pause();
+        dom.framePickerVideo.removeAttribute('src');
+        dom.framePickerVideo.load();
+        state.framePickerTrackId = null;
+      }
+
+      dom.framePickerSlider.addEventListener('input', () => {
+        const vid = dom.framePickerVideo;
+        const val = Number(dom.framePickerSlider.value);
+        if (Number.isFinite(val)) {
+          vid.currentTime = val;
+          dom.framePickerTimeReadout.textContent = `${formatDuration(val, true)} / ${formatDuration(vid.duration || 0, true)}`;
+        }
+      });
+
+      document.querySelectorAll('[data-jump-pct]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const vid = dom.framePickerVideo;
+          const dur = vid.duration || 0;
+          if (dur <= 0) return;
+          const target = dur * Number(btn.dataset.jumpPct);
+          vid.currentTime = target;
+          dom.framePickerSlider.value = target.toFixed(2);
+          dom.framePickerTimeReadout.textContent = `${formatDuration(target, true)} / ${formatDuration(dur, true)}`;
+        });
+      });
+
+      dom.confirmCaptureFrameBtn.addEventListener('click', async () => {
+        const track = state.tracks.find(t => t.id === state.framePickerTrackId);
+        if (!track) {
+          closeFramePickerModal();
+          return;
+        }
+        const vid = dom.framePickerVideo;
+        let cover = await captureCanvasFromVideoElement(vid);
+        if (!cover) {
+          cover = await extractVideoFrameCover(track.sourceUrl, vid.currentTime || 0);
+        }
+        if (cover) {
+          await applyCoverToTrack(track, cover, '已擷取所選影片畫面並嵌入專輯封面！');
+          closeFramePickerModal();
+        } else {
+          showToast('無法擷取此影格，請嘗試拖動時間軸至其他位置');
+        }
+      });
+
+      dom.closeFrameModalBtn.addEventListener('click', closeFramePickerModal);
+      dom.cancelFrameModalBtn.addEventListener('click', closeFramePickerModal);
+      dom.framePickerModal.addEventListener('click', e => {
+        if (e.target === dom.framePickerModal) {
+          closeFramePickerModal();
+        }
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && dom.framePickerModal.classList.contains('open')) {
+          closeFramePickerModal();
+        }
+      });
+
+      /* ========================================================================
+         7. Client-Side Audio Decoding & LAME MP3 Encoding Pipeline
+         ======================================================================== */
+      function floatTo16BitPCM(float32Array) {
+        const int16 = new Int16Array(float32Array.length);
+        for (let i = 0; i < float32Array.length; i++) {
+          const s = Math.max(-1, Math.min(1, float32Array[i]));
+          int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return int16;
+      }
+
+      async function convertTrackToMp3(track) {
+        if (typeof window.lamejs === 'undefined') {
+          throw new Error('MP3 編碼引擎 (lamejs) 尚未載入，請確認網路連線後重新整理。');
+        }
+        if (track.status === 'decoding' || track.status === 'encoding') return;
+
+        const targetBitrate = state.settings.bitrate;
+        const targetRate = state.settings.sampleRate;
+        const targetChannels = state.settings.channels;
+
+        track.status = 'decoding';
+        track.progress = 8;
+        track.errorMsg = '';
+        updateTrackCardUI(track);
+        refreshGlobalControls();
+
+        // Step 1: Decode audio stream from MP4/media file via Web Audio API
+        const arrayBuffer = await track.file.arrayBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        let decodedBuffer;
+        try {
+          decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+        } finally {
+          await audioCtx.close().catch(() => {});
+        }
+
+        track.duration = decodedBuffer.duration;
+        track.progress = 22;
+        updateTrackCardUI(track);
+
+        // Step 2: Resample, mix channels, and apply gain / fade via OfflineAudioContext
+        const targetLength = Math.max(1, Math.ceil(decodedBuffer.duration * targetRate));
+        const offlineCtx = new OfflineAudioContext(targetChannels, targetLength, targetRate);
+
+        const source = offlineCtx.createBufferSource();
+        source.buffer = decodedBuffer;
+
+        const gainNode = offlineCtx.createGain();
+        const baseGain = state.settings.gain;
+        const dur = decodedBuffer.duration;
+
+        gainNode.gain.setValueAtTime(baseGain, 0);
+
+        if (state.settings.fadeIn && dur > 2.2) {
+          gainNode.gain.setValueAtTime(0.001, 0);
+          gainNode.gain.linearRampToValueAtTime(baseGain, 2.0);
+        }
+        if (state.settings.fadeOut && dur > 2.2) {
+          gainNode.gain.setValueAtTime(baseGain, Math.max(0, dur - 2.0));
+          gainNode.gain.linearRampToValueAtTime(0.001, dur);
+        }
+
+        source.connect(gainNode);
+        gainNode.connect(offlineCtx.destination);
+        source.start(0);
+
+        const renderedBuffer = await offlineCtx.startRendering();
+
+        track.status = 'encoding';
+        track.progress = 35;
+        updateTrackCardUI(track);
+
+        // Step 3: Encode PCM to MP3 using lamejs in non-blocking chunks
+        const leftPCM = floatTo16BitPCM(renderedBuffer.getChannelData(0));
+        const rightPCM = targetChannels === 2
+          ? floatTo16BitPCM(renderedBuffer.getChannelData(renderedBuffer.numberOfChannels > 1 ? 1 : 0))
+          : null;
+
+        const encoder = new window.lamejs.Mp3Encoder(targetChannels, targetRate, targetBitrate);
+        const mp3Chunks = [];
+        const blockSize = 1152;
+        const totalSamples = leftPCM.length;
+        let blockCounter = 0;
+
+        for (let i = 0; i < totalSamples; i += blockSize) {
+          const leftChunk = leftPCM.subarray(i, i + blockSize);
+          let mp3buf;
+          if (targetChannels === 2) {
+            const rightChunk = rightPCM.subarray(i, i + blockSize);
+            mp3buf = encoder.encodeBuffer(leftChunk, rightChunk);
+          } else {
+            mp3buf = encoder.encodeBuffer(leftChunk);
+          }
+          if (mp3buf.length > 0) {
+            mp3Chunks.push(new Uint8Array(mp3buf));
+          }
+
+          blockCounter++;
+          if (blockCounter % 45 === 0) {
+            const ratio = i / totalSamples;
+            track.progress = Math.min(95, Math.round(35 + ratio * 60));
+            updateTrackCardUI(track);
+            await yieldToMain();
+          }
+        }
+
+        const endBuf = encoder.flush();
+        if (endBuf.length > 0) {
+          mp3Chunks.push(new Uint8Array(endBuf));
+        }
+
+        const totalMp3Len = mp3Chunks.reduce((acc, c) => acc + c.length, 0);
+        const mp3RawBytes = new Uint8Array(totalMp3Len);
+        let writeOffset = 0;
+        for (const chunk of mp3Chunks) {
+          mp3RawBytes.set(chunk, writeOffset);
+          writeOffset += chunk.length;
+        }
+
+        track.mp3RawBytes = mp3RawBytes;
+        track.convertedBitrate = targetBitrate;
+        finalizeTrackOutput(track);
+      }
+
+      function finalizeTrackOutput(track) {
+        if (!track.mp3RawBytes) return;
+        const wasPlayingThis = state.playingId === track.id && !dom.previewAudio.paused;
+        const prevTime = wasPlayingThis ? dom.previewAudio.currentTime : 0;
+
+        if (track.mp3Url) {
+          URL.revokeObjectURL(track.mp3Url);
+        }
+        const taggedBlob = buildTaggedMp3Blob(track.mp3RawBytes, track.tags, track.cover);
+        track.mp3Blob = taggedBlob;
+        track.mp3Url = URL.createObjectURL(taggedBlob);
+        track.status = 'done';
+        track.progress = 100;
+
+        if (wasPlayingThis) {
+          dom.previewAudio.src = track.mp3Url;
+          dom.previewAudio.currentTime = prevTime;
+          dom.previewAudio.play().catch(() => {});
+        }
+
+        updateTrackCardUI(track);
+        refreshGlobalControls();
+      }
+
+      /* ========================================================================
+         8. File Ingestion & Queue Management
+         ======================================================================== */
+      function probeMediaDuration(track) {
+        const probe = document.createElement('audio');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => {
+          if (Number.isFinite(probe.duration) && probe.duration > 0) {
+            track.duration = probe.duration;
+            const timeEl = document.getElementById(`time-${track.id}`);
+            if (timeEl && state.playingId !== track.id) {
+              timeEl.textContent = `00:00 / ${formatDuration(track.duration)}`;
+            }
+          }
+          probe.removeAttribute('src');
+        };
+        probe.src = track.sourceUrl;
+      }
+
+      async function addFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        const currentYear = String(new Date().getFullYear());
+        let addedCount = 0;
+
+        for (const file of files) {
+          if (!file.type.startsWith('video/') && !file.type.startsWith('audio/') && !/\.(mp4|m4a|mov|webm|mkv|avi|wav|ogg|flac|aac)$/i.test(file.name)) {
+            showToast(`略過不支援的檔案：${file.name}`);
+            continue;
+          }
+
+          const id = `trk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const baseTitle = stripExtension(file.name);
+          const sourceUrl = URL.createObjectURL(file);
+
+          const track = {
+            id,
+            file,
+            sourceUrl,
+            duration: 0,
+            status: 'idle',
+            progress: 0,
+            errorMsg: '',
+            convertedBitrate: null,
+            mp3RawBytes: null,
+            mp3Blob: null,
+            mp3Url: null,
+            cover: null,
+            tags: {
+              title: baseTitle,
+              artist: '',
+              album: '',
+              year: currentYear,
+              track: String(state.tracks.length + 1),
+              genre: '',
+              comment: ''
+            }
+          };
+
+          state.tracks.push(track);
+          addedCount++;
+          probeMediaDuration(track);
+
+          // Automatically capture default video frame thumbnail in background
+          if (isVideoFile(file)) {
+            extractVideoFrameCover(sourceUrl).then(cover => {
+              if (cover && !track.cover) {
+                track.cover = cover;
+                updateTrackCoverUI(track);
+              }
+            });
+          }
+        }
+
+        if (addedCount > 0) {
+          renderTrackList();
+          refreshGlobalControls();
+          showToast(`已加入 ${addedCount} 個檔案，可編輯標籤、上傳或擷取封面並轉換`);
+        }
+      }
+
+      // Prevent browser from navigating away if files are dropped outside dropzones
+      window.addEventListener('dragover', e => {
+        e.preventDefault();
+      });
+      window.addEventListener('drop', e => {
+        e.preventDefault();
+      });
+
+      // Main Dropzone events
+      dom.dropzone.addEventListener('click', () => dom.fileInput.click());
+      dom.dropzone.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          dom.fileInput.click();
+        }
+      });
+
+      dom.fileInput.addEventListener('change', e => {
+        addFiles(e.target.files);
+        dom.fileInput.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dom.dropzone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropzone.classList.add('drag-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dom.dropzone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropzone.classList.remove('drag-active');
+        });
+      });
+
+      dom.dropzone.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          addFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Global Cover File Input Handler
+      function triggerCoverUploadForTrack(trackId) {
+        state.pendingCoverTrackId = trackId;
+        dom.globalCoverFileInput.value = '';
+        dom.globalCoverFileInput.click();
+      }
+
+      dom.globalCoverFileInput.addEventListener('change', async e => {
+        const imgFile = e.target.files && e.target.files[0];
+        const trackId = state.pendingCoverTrackId;
+        state.pendingCoverTrackId = null;
+        if (!imgFile || !trackId) return;
+
+        const track = state.tracks.find(t => t.id === trackId);
+        if (!track) return;
+
+        try {
+          const normalized = await normalizeImageFileToCover(imgFile);
+          await applyCoverToTrack(track, normalized, '已上傳專輯封面並嵌入 ID3 標籤！');
+        } catch (err) {
+          showToast(err.message || '封面圖片處理失敗');
+        }
+        dom.globalCoverFileInput.value = '';
+      });
+
+      /* ========================================================================
+         9. Rendering & Interactive Track Card Bindings
+         ======================================================================== */
+      function refreshGlobalControls() {
+        const total = state.tracks.length;
+        const isWorking = state.isBatchConverting || state.tracks.some(t => t.status === 'decoding' || t.status === 'encoding');
+        const hasPending = state.tracks.some(t => t.status === 'idle' || t.status === 'error');
+        const hasDone = state.tracks.some(t => t.status === 'done');
+
+        dom.queueCount.textContent = `${total} 個檔案`;
+        dom.convertAllBtn.disabled = isWorking || !hasPending;
+        dom.downloadZipBtn.disabled = isWorking || !hasDone;
+        dom.clearAllBtn.disabled = isWorking || total === 0;
+      }
+
+      function renderTrackList() {
+        if (state.tracks.length === 0) {
+          dom.trackList.innerHTML = '';
+          dom.trackList.appendChild(dom.emptyState);
+          return;
+        }
+
+        dom.trackList.innerHTML = state.tracks.map(track => {
+          const isVideo = isVideoFile(track.file);
+          const hasCover = Boolean(track.cover);
+          const isCurrentlyPlaying = state.playingId === track.id && !dom.previewAudio.paused;
+          const coverHtml = hasCover
+            ? `<img src="${track.cover.dataUrl}" alt="${escapeHtml(track.tags.title)} 專輯封面" />`
+            : `<span class="material-symbols-rounded" style="font-size:34px;">add_photo_alternate</span>
+               <span class="cover-empty-hint">上傳或拖放封面</span>`;
+
+          return `
+            <article class="track-card" id="card-${track.id}">
+              <div class="track-main-row">
+                <!-- Album Art Cover Uploader (Click, Keyboard, or Drag & Drop Image) -->
+                <div class="cover-box ${hasCover ? 'has-cover' : ''}" tabindex="0" role="button" data-action="pick-cover" data-id="${track.id}" title="點擊或拖放圖片以設定專輯封面" aria-label="設定 ${escapeHtml(track.tags.title)} 的專輯封面">
+                  ${coverHtml}
+                  <div class="cover-overlay">
+                    <span class="material-symbols-rounded" style="font-size:20px;">upload_file</span>
+                    <span>上傳圖片</span>
+                  </div>
+                </div>
+
+                <!-- File Info & Mini Preview Player -->
+                <div class="track-meta">
+                  <div class="track-filename" title="${escapeHtml(track.file.name)}">${escapeHtml(track.file.name)}</div>
+                  <div class="track-specs">
+                    <span class="spec-badge">原始：${formatBytes(track.file.size)}</span>
+                    <span class="spec-badge" id="mp3size-${track.id}" style="${track.mp3Blob ? '' : 'display:none;'}">
+                      MP3：${track.mp3Blob ? formatBytes(track.mp3Blob.size) : ''}
+                    </span>
+                    <span class="cover-status-badge" id="coverbadge-${track.id}" style="${hasCover ? '' : 'display:none;'}">
+                      <span class="material-symbols-rounded" style="font-size:14px;">image</span>
+                      封面已就緒
+                    </span>
+                    <span class="status-badge status-idle" id="status-${track.id}">等待轉換</span>
+                  </div>
+
+                  <div class="mini-player">
+                    <button type="button" class="play-mini-btn" data-action="toggle-play" data-id="${track.id}" aria-label="試聽音訊">
+                      <span class="material-symbols-rounded" style="font-size:18px;" id="playicon-${track.id}">${isCurrentlyPlaying ? 'pause' : 'play_arrow'}</span>
+                    </button>
+                    <input type="range" class="seek-bar" id="seek-${track.id}" min="0" max="100" value="0" step="0.1" aria-label="音訊播放進度" />
+                    <span class="time-label" id="time-${track.id}">00:00 / ${formatDuration(track.duration)}</span>
+                  </div>
+                </div>
+
+                <!-- Primary Convert / Download / Remove Controls -->
+                <div class="track-actions">
+                  <div class="action-row" id="actions-${track.id}">
+                    <button type="button" class="btn btn-filled btn-sm" data-action="convert-one" data-id="${track.id}">
+                      <span class="material-symbols-rounded" style="font-size:18px;">sync</span>
+                      轉換 MP3
+                    </button>
+                    <button type="button" class="icon-pill-btn" data-action="remove" data-id="${track.id}" title="移除此項目" aria-label="移除 ${escapeHtml(track.file.name)}">
+                      <span class="material-symbols-rounded" style="font-size:18px;">close</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Conversion Progress Bar -->
+              <div class="progress-wrap" id="progwrap-${track.id}">
+                <div class="progress-track">
+                  <div class="progress-fill" id="progfill-${track.id}"></div>
+                </div>
+              </div>
+
+              <!-- Integrated ID3v2.3 Music Tag Editor -->
+              <div class="tag-editor-section">
+                <div class="tag-editor-header">
+                  <div class="tag-editor-title">
+                    <span class="material-symbols-rounded" style="font-size:19px;">sell</span>
+                    ID3v2.3 音樂標籤與封面編輯
+                  </div>
+                  <div class="tag-tools">
+                    <button type="button" class="btn btn-outlined btn-sm" data-action="pick-cover" data-id="${track.id}">
+                      <span class="material-symbols-rounded" style="font-size:16px;">add_photo_alternate</span>
+                      上傳專輯圖片
+                    </button>
+                    ${isVideo ? `
+                      <button type="button" class="btn btn-outlined btn-sm" data-action="open-frame-picker" data-id="${track.id}">
+                        <span class="material-symbols-rounded" style="font-size:16px;">movie_filter</span>
+                        取影片畫面為封面
+                      </button>
+                    ` : ''}
+                    <button type="button" class="btn btn-danger-outlined btn-sm" id="removecover-${track.id}" data-action="remove-cover" data-id="${track.id}" style="${hasCover ? '' : 'display:none;'}">
+                      <span class="material-symbols-rounded" style="font-size:16px;">hide_image</span>
+                      移除封面
+                    </button>
+                    <button type="button" class="btn btn-tonal btn-sm" data-action="apply-all-tags" data-id="${track.id}" title="將此曲目的歌手、專輯、年份、曲風與封面套用至所有佇列檔案">
+                      <span class="material-symbols-rounded" style="font-size:16px;">content_copy</span>
+                      套用資訊至全部
+                    </button>
+                  </div>
+                </div>
+
+                <div class="tag-grid">
+                  <div class="m3-field">
+                    <label for="tag-title-${track.id}">歌曲名稱 (Title)</label>
+                    <input type="text" class="m3-input" id="tag-title-${track.id}" data-tag="title" data-id="${track.id}" value="${escapeHtml(track.tags.title)}" placeholder="輸入歌曲名稱" />
+                  </div>
+                  <div class="m3-field">
+                    <label for="tag-artist-${track.id}">演出者 / 歌手 (Artist)</label>
+                    <input type="text" class="m3-input" id="tag-artist-${track.id}" data-tag="artist" data-id="${track.id}" value="${escapeHtml(track.tags.artist)}" placeholder="輸入演出者" />
+                  </div>
+                  <div class="m3-field">
+                    <label for="tag-album-${track.id}">專輯名稱 (Album)</label>
+                    <input type="text" class="m3-input" id="tag-album-${track.id}" data-tag="album" data-id="${track.id}" value="${escapeHtml(track.tags.album)}" placeholder="輸入專輯名稱" />
+                  </div>
+                  <div class="m3-field">
+                    <label for="tag-genre-${track.id}">音樂類型 (Genre)</label>
+                    <input type="text" class="m3-input" id="tag-genre-${track.id}" list="genreSuggestions" data-tag="genre" data-id="${track.id}" value="${escapeHtml(track.tags.genre)}" placeholder="選擇或輸入曲風" />
+                  </div>
+                  <div class="m3-field">
+                    <label for="tag-year-${track.id}">發行年份 (Year)</label>
+                    <input type="text" class="m3-input" id="tag-year-${track.id}" data-tag="year" data-id="${track.id}" value="${escapeHtml(track.tags.year)}" placeholder="例如 2026" maxlength="4" />
+                  </div>
+                  <div class="m3-field">
+                    <label for="tag-track-${track.id}">曲目編號 (Track #)</label>
+                    <input type="text" class="m3-input" id="tag-track-${track.id}" data-tag="track" data-id="${track.id}" value="${escapeHtml(track.tags.track)}" placeholder="例如 1" />
+                  </div>
+                  <div class="m3-field full-span">
+                    <label for="tag-comment-${track.id}">備註 / 簡介 (Comment)</label>
+                    <input type="text" class="m3-input" id="tag-comment-${track.id}" data-tag="comment" data-id="${track.id}" value="${escapeHtml(track.tags.comment)}" placeholder="可填寫來源網址、歌詞摘錄或備註" />
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        for (const track of state.tracks) {
+          updateTrackCardUI(track);
+        }
+      }
+
+      function updateTrackCoverUI(track) {
+        const box = document.querySelector(`.cover-box[data-id="${track.id}"]`);
+        const badge = document.getElementById(`coverbadge-${track.id}`);
+        const removeBtn = document.getElementById(`removecover-${track.id}`);
+        if (!box) return;
+
+        if (track.cover) {
+          box.classList.add('has-cover');
+          box.innerHTML = `
+            <img src="${track.cover.dataUrl}" alt="${escapeHtml(track.tags.title)} 專輯封面" />
+            <div class="cover-overlay">
+              <span class="material-symbols-rounded" style="font-size:20px;">upload_file</span>
+              <span>更換圖片</span>
+            </div>
+          `;
+          if (badge) badge.style.display = 'inline-flex';
+          if (removeBtn) removeBtn.style.display = 'inline-flex';
+        } else {
+          box.classList.remove('has-cover');
+          box.innerHTML = `
+            <span class="material-symbols-rounded" style="font-size:34px;">add_photo_alternate</span>
+            <span class="cover-empty-hint">上傳或拖放封面</span>
+            <div class="cover-overlay">
+              <span class="material-symbols-rounded" style="font-size:20px;">upload_file</span>
+              <span>上傳圖片</span>
+            </div>
+          `;
+          if (badge) badge.style.display = 'none';
+          if (removeBtn) removeBtn.style.display = 'none';
+        }
+      }
+
+      function updateTrackCardUI(track) {
+        const statusEl = document.getElementById(`status-${track.id}`);
+        const progWrap = document.getElementById(`progwrap-${track.id}`);
+        const progFill = document.getElementById(`progfill-${track.id}`);
+        const actionsEl = document.getElementById(`actions-${track.id}`);
+        const mp3SizeEl = document.getElementById(`mp3size-${track.id}`);
+        if (!statusEl || !actionsEl) return;
+
+        statusEl.className = 'status-badge';
+        if (track.status === 'idle') {
+          statusEl.classList.add('status-idle');
+          statusEl.textContent = '等待轉換';
+          progWrap.classList.remove('active');
+        } else if (track.status === 'decoding') {
+          statusEl.classList.add('status-working');
+          statusEl.textContent = `解碼音軌中 (${track.progress}%)`;
+          progWrap.classList.add('active');
+          progFill.style.width = `${track.progress}%`;
+          actionsEl.innerHTML = `
+            <button type="button" class="btn btn-filled btn-sm" disabled>
+              <span class="material-symbols-rounded" style="font-size:18px;">hourglass_top</span>
+              解碼中...
+            </button>
+          `;
+        } else if (track.status === 'encoding') {
+          statusEl.classList.add('status-working');
+          statusEl.textContent = `編碼 MP3 中 (${track.progress}%)`;
+          progWrap.classList.add('active');
+          progFill.style.width = `${track.progress}%`;
+          actionsEl.innerHTML = `
+            <button type="button" class="btn btn-filled btn-sm" disabled>
+              <span class="material-symbols-rounded" style="font-size:18px;">graphic_eq</span>
+              編碼中 ${track.progress}%
+            </button>
+          `;
+        } else if (track.status === 'done') {
+          const usedBitrate = track.convertedBitrate || state.settings.bitrate;
+          statusEl.classList.add('status-done');
+          statusEl.textContent = `轉換完成 · ${usedBitrate} kbps`;
+          progWrap.classList.remove('active');
+          if (track.mp3Blob && mp3SizeEl) {
+            mp3SizeEl.style.display = 'inline-block';
+            mp3SizeEl.textContent = `MP3：${formatBytes(track.mp3Blob.size)}`;
+          }
+          const outName = `${sanitizeFilename(track.tags.title)}.mp3`;
+          actionsEl.innerHTML = `
+            <a class="btn btn-success btn-sm" href="${track.mp3Url}" download="${escapeHtml(outName)}">
+              <span class="material-symbols-rounded" style="font-size:18px;">download</span>
+              下載 MP3
+            </a>
+            <button type="button" class="btn btn-tonal btn-sm" data-action="convert-one" data-id="${track.id}" title="使用目前位元率重新轉檔">
+              <span class="material-symbols-rounded" style="font-size:18px;">refresh</span>
+              重轉
+            </button>
+            <button type="button" class="icon-pill-btn" data-action="remove" data-id="${track.id}" title="移除此項目" aria-label="移除 ${escapeHtml(track.file.name)}">
+              <span class="material-symbols-rounded" style="font-size:18px;">close</span>
+            </button>
+          `;
+        } else if (track.status === 'error') {
+          statusEl.classList.add('status-error');
+          statusEl.textContent = track.errorMsg || '轉換失敗';
+          progWrap.classList.remove('active');
+          actionsEl.innerHTML = `
+            <button type="button" class="btn btn-filled btn-sm" data-action="convert-one" data-id="${track.id}">
+              <span class="material-symbols-rounded" style="font-size:18px;">refresh</span>
+              重試轉換
+            </button>
+            <button type="button" class="icon-pill-btn" data-action="remove" data-id="${track.id}" title="移除此項目">
+              <span class="material-symbols-rounded" style="font-size:18px;">close</span>
+            </button>
+          `;
+        }
+      }
+
+      /* ========================================================================
+         10. Event Delegation for Track Cards, Tag Inputs & Cover Drag-and-Drop
+         ======================================================================== */
+      dom.trackList.addEventListener('input', e => {
+        const target = e.target;
+        if (target.matches('[data-tag]')) {
+          const track = state.tracks.find(t => t.id === target.dataset.id);
+          if (!track) return;
+          track.tags[target.dataset.tag] = target.value;
+
+          if (track.status === 'done' && track.mp3RawBytes) {
+            finalizeTrackOutput(track);
+          }
+        } else if (target.matches('.seek-bar')) {
+          const id = target.id.replace('seek-', '');
+          const track = state.tracks.find(t => t.id === id);
+          if (!track) return;
+
+          if (state.playingId !== id) {
+            togglePreviewPlayback(track, Number(target.value));
+          } else if (Number.isFinite(dom.previewAudio.duration) && dom.previewAudio.duration > 0) {
+            dom.previewAudio.currentTime = (Number(target.value) / 100) * dom.previewAudio.duration;
+          }
+        }
+      });
+
+      // Drag and drop image directly onto cover-box
+      dom.trackList.addEventListener('dragover', e => {
+        const coverBox = e.target.closest('.cover-box');
+        if (coverBox) {
+          e.preventDefault();
+          e.stopPropagation();
+          coverBox.classList.add('drag-cover-active');
+        }
+      });
+
+      dom.trackList.addEventListener('dragleave', e => {
+        const coverBox = e.target.closest('.cover-box');
+        if (coverBox) {
+          coverBox.classList.remove('drag-cover-active');
+        }
+      });
+
+      dom.trackList.addEventListener('drop', async e => {
+        const coverBox = e.target.closest('.cover-box');
+        if (!coverBox) return;
+        e.preventDefault();
+        e.stopPropagation();
+        coverBox.classList.remove('drag-cover-active');
+
+        const track = state.tracks.find(t => t.id === coverBox.dataset.id);
+        const droppedFiles = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        const imgFile = droppedFiles.find(isImageFile);
+        if (!track) return;
+
+        if (!imgFile) {
+          showToast('請拖放 JPG、PNG 或 WebP 圖片檔案作為專輯封面');
+          return;
+        }
+
+        try {
+          const normalized = await normalizeImageFileToCover(imgFile);
+          await applyCoverToTrack(track, normalized, '已拖放設定專輯封面並嵌入 ID3 標籤！');
+        } catch (err) {
+          showToast(err.message || '封面圖片處理失敗');
+        }
+      });
+
+      // Keyboard activation for cover-box
+      dom.trackList.addEventListener('keydown', e => {
+        const coverBox = e.target.closest('.cover-box');
+        if (coverBox && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          triggerCoverUploadForTrack(coverBox.dataset.id);
+        }
+      });
+
+      dom.trackList.addEventListener('click', async e => {
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl) return;
+
+        const action = actionEl.dataset.action;
+        const id = actionEl.dataset.id;
+        const track = state.tracks.find(t => t.id === id);
+        if (!track) return;
+
+        if (action === 'pick-cover') {
+          triggerCoverUploadForTrack(id);
+        } else if (action === 'open-frame-picker') {
+          openFramePickerModal(track);
+        } else if (action === 'remove-cover') {
+          track.cover = null;
+          updateTrackCoverUI(track);
+          if (track.status === 'done' && track.mp3RawBytes) {
+            finalizeTrackOutput(track);
+          }
+          showToast('已移除專輯封面');
+        } else if (action === 'apply-all-tags') {
+          for (const other of state.tracks) {
+            if (other.id === track.id) continue;
+            other.tags.artist = track.tags.artist;
+            other.tags.album = track.tags.album;
+            other.tags.year = track.tags.year;
+            other.tags.genre = track.tags.genre;
+            other.tags.comment = track.tags.comment;
+            if (track.cover) {
+              other.cover = {
+                dataUrl: track.cover.dataUrl,
+                bytes: new Uint8Array(track.cover.bytes),
+                mime: track.cover.mime
+              };
+            } else {
+              other.cover = null;
+            }
+            if (other.status === 'done' && other.mp3RawBytes) {
+              finalizeTrackOutput(other);
+            }
+          }
+          renderTrackList();
+          showToast('已將歌手、專輯、年份、曲風與封面套用至所有曲目');
+        } else if (action === 'convert-one') {
+          try {
+            await convertTrackToMp3(track);
+            showToast(`「${track.tags.title}」轉換完成！`);
+          } catch (err) {
+            track.status = 'error';
+            track.errorMsg = err.message || '音訊解碼失敗';
+            updateTrackCardUI(track);
+            refreshGlobalControls();
+            showToast(`轉換失敗：${track.errorMsg}`);
+          }
+        } else if (action === 'remove') {
+          if (track.status === 'decoding' || track.status === 'encoding') return;
+          if (state.playingId === track.id) {
+            dom.previewAudio.pause();
+            state.playingId = null;
+          }
+          if (track.sourceUrl) URL.revokeObjectURL(track.sourceUrl);
+          if (track.mp3Url) URL.revokeObjectURL(track.mp3Url);
+          state.tracks = state.tracks.filter(t => t.id !== id);
+          renderTrackList();
+          refreshGlobalControls();
+        } else if (action === 'toggle-play') {
+          togglePreviewPlayback(track);
+        }
+      });
+
+      /* ========================================================================
+         11. Mini Audio Preview Player Logic
+         ======================================================================== */
+      function togglePreviewPlayback(track, initialSeekPct = null) {
+        if (state.playingId === track.id && initialSeekPct === null) {
+          if (dom.previewAudio.paused) {
+            dom.previewAudio.play().then(() => updatePlayIcon(track.id, true)).catch(() => {});
+          } else {
+            dom.previewAudio.pause();
+            updatePlayIcon(track.id, false);
+          }
+          return;
+        }
+
+        if (state.playingId && state.playingId !== track.id) {
+          updatePlayIcon(state.playingId, false);
+        }
+
+        state.playingId = track.id;
+        dom.previewAudio.src = track.mp3Url || track.sourceUrl;
+
+        const startPlayback = () => {
+          if (initialSeekPct !== null && Number.isFinite(dom.previewAudio.duration) && dom.previewAudio.duration > 0) {
+            dom.previewAudio.currentTime = (initialSeekPct / 100) * dom.previewAudio.duration;
+          }
+          dom.previewAudio.play().then(() => {
+            updatePlayIcon(track.id, true);
+          }).catch(() => {
+            state.playingId = null;
+            updatePlayIcon(track.id, false);
+            showToast('瀏覽器無法直接預覽此媒體格式');
+          });
+        };
+
+        if (initialSeekPct !== null) {
+          dom.previewAudio.addEventListener('loadedmetadata', startPlayback, { once: true });
+        } else {
+          startPlayback();
+        }
+      }
+
+      function updatePlayIcon(id, isPlaying) {
+        const icon = document.getElementById(`playicon-${id}`);
+        if (icon) icon.textContent = isPlaying ? 'pause' : 'play_arrow';
+      }
+
+      dom.previewAudio.addEventListener('timeupdate', () => {
+        if (!state.playingId) return;
+        const seek = document.getElementById(`seek-${state.playingId}`);
+        const timeEl = document.getElementById(`time-${state.playingId}`);
+        const cur = dom.previewAudio.currentTime || 0;
+        const dur = dom.previewAudio.duration || 0;
+        if (seek && dur > 0) {
+          seek.value = ((cur / dur) * 100).toFixed(1);
+        }
+        if (timeEl) {
+          timeEl.textContent = `${formatDuration(cur)} / ${formatDuration(dur)}`;
+        }
+      });
+
+      dom.previewAudio.addEventListener('ended', () => {
+        if (state.playingId) {
+          updatePlayIcon(state.playingId, false);
+          state.playingId = null;
+        }
+      });
+
+      /* ========================================================================
+         12. Batch Convert, Batch ZIP Download & Clear All
+         ======================================================================== */
+      dom.convertAllBtn.addEventListener('click', async () => {
+        const targets = state.tracks.filter(t => t.status === 'idle' || t.status === 'error');
+        if (!targets.length || state.isBatchConverting) return;
+
+        state.isBatchConverting = true;
+        refreshGlobalControls();
+        let successCount = 0;
+
+        for (const track of targets) {
+          try {
+            await convertTrackToMp3(track);
+            successCount++;
+          } catch (err) {
+            track.status = 'error';
+            track.errorMsg = err.message || '轉換失敗';
+            updateTrackCardUI(track);
+          }
+        }
+
+        state.isBatchConverting = false;
+        refreshGlobalControls();
+        showToast(`批次轉換完成：成功 ${successCount} / ${targets.length} 個檔案`);
+      });
+
+      dom.downloadZipBtn.addEventListener('click', async () => {
+        const completed = state.tracks.filter(t => t.status === 'done' && t.mp3Blob);
+        if (!completed.length) return;
+
+        if (typeof window.JSZip === 'undefined') {
+          for (const trk of completed) {
+            const a = document.createElement('a');
+            a.href = trk.mp3Url;
+            a.download = `${sanitizeFilename(trk.tags.title)}.mp3`;
+            a.click();
+          }
+          return;
+        }
+
+        dom.downloadZipBtn.disabled = true;
+        showToast('正在打包 MP3 檔案為 ZIP...');
+
+        try {
+          const zip = new window.JSZip();
+          const usedNames = new Set();
+
+          for (const trk of completed) {
+            let base = sanitizeFilename(trk.tags.title);
+            let finalName = `${base}.mp3`;
+            let counter = 2;
+            while (usedNames.has(finalName.toLowerCase())) {
+              finalName = `${base} (${counter++}).mp3`;
+            }
+            usedNames.add(finalName.toLowerCase());
+            zip.file(finalName, trk.mp3Blob);
+          }
+
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          const zipUrl = URL.createObjectURL(zipBlob);
+          const a = document.createElement('a');
+          a.href = zipUrl;
+          a.download = `MP3_Converted_${new Date().toISOString().slice(0, 10)}.zip`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(zipUrl), 10000);
+          showToast('ZIP 壓縮包已開始下載！');
+        } catch {
+          showToast('打包 ZIP 時發生錯誤');
+        } finally {
+          refreshGlobalControls();
+        }
+      });
+
+      dom.clearAllBtn.addEventListener('click', () => {
+        if (state.isBatchConverting) return;
+        dom.previewAudio.pause();
+        state.playingId = null;
+        for (const t of state.tracks) {
+          if (t.sourceUrl) URL.revokeObjectURL(t.sourceUrl);
+          if (t.mp3Url) URL.revokeObjectURL(t.mp3Url);
+        }
+        state.tracks = [];
+        renderTrackList();
+        refreshGlobalControls();
+        showToast('已清空所有轉換佇列');
+      });
+    })();
+  </script>
+</body>
+</html>
