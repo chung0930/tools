@@ -448,7 +448,7 @@
                             </h1>
 
                             <p class="text-on-surface-variant text-base md:text-lg max-w-[65ch]">
-                                成人 240 題、國中 240 題題庫，AI 依你的答案即時選下一題：明確的面向少問，接近中線或前後矛盾的自動追問。題數、情境、作答方式、報告詳細度全部由你選，並搭載 20 子面向、情境地圖、身份軸 A／T 與八維實測。
+                                成人 360 題、國中 320 題題庫，AI 依你的答案即時選下一題：明確的面向少問，接近中線或前後矛盾的自動追問。題數、情境、作答方式、報告詳細度全部由你選，並搭載 20 子面向、情境地圖、身份軸 A／T 與八維實測。
                             </p>
                         </div>
 
@@ -892,6 +892,13 @@
                         </ul>
                         <p class="lab-sub">題目與權重為本站依研究方向自行設計，未經信效度驗證。</p>
                     </div>
+                </div>
+            </section>
+
+            <section id="view-labx" class="view-pane">
+                <div class="lab-wrap">
+                    <button type="button" class="lab-chip" onclick="openLabHub()">← 返回愛情實驗室</button>
+                    <div id="labx-body" class="space-y-4"></div>
                 </div>
             </section>
 
@@ -3634,6 +3641,7 @@ E?old|2|old|T|以前吵架後，{T}會願意和好。
             JP: [['系統條理', '隨性彈性'], ['事先規劃', '開放探索'], ['提早啟動', '壓力驅動'], ['規律安排', '即興應變'], ['按部就班', '邊做邊調整']]
         };
         const AI_CTX = { G: '日常', S: '社交聚會', W: '工作', L: '學習', R: '親密關係', F: '家庭', P: '私人獨處', T: '旅行休閒', M: '金錢消費', D: '衝突壓力', C: '創意興趣', N: '網路社群' };
+        const AI_SUBCTX = { S1: '派對聚會', S2: '陌生人', S3: '小圈好友', W1: '會議發表', W2: '同事合作', W3: '主管客戶', L1: '考試複習', L2: '報告發表', L3: '自學探索', R1: '約會', R2: '吵架和好', R3: '親密日常', F1: '父母家人', F2: '節日聚餐', P1: '獨處假日', P2: '深夜思考', T1: '旅行出遊', M1: '購物消費', M2: '理財投資', D1: '被批評談判', D2: '誤會衝突', C1: '創作興趣', N1: '社群訊息', N2: '遊戲線上', G1: '日常抉擇' };
         const AI_DIMS = ['EI', 'SN', 'TF', 'JP'];
         const AI_A = { 1: 0.95, 2: 1.25, 3: 1.55 };
 
@@ -3646,9 +3654,12 @@ E?old|2|old|T|以前吵架後，{T}會願意和好。
         }
         function aiParseBank(raw, prefix, type) {
             return raw.trim().split('\n').map((line, i) => {
-                const [dim, facet, dir, ctx, a, text] = line.split('|');
+                const parts = line.split('|');
+                const [dim, facet, dir, ctxRaw] = parts;
+                const a = parts.length >= 6 ? parts[4] : 2;
+                const text = parts.length >= 6 ? parts[5] : parts[4];
                 const purity = aiPurityWeight(text);
-                return { id: prefix + i, dim, facet: +facet, dir: +dir, ctx, a: Math.min(1.75, (AI_A[+a] || 1.25) * purity), purity, text, module: 'core', type: type || 'daily' };
+                return { id: prefix + i, dim, facet: +facet, dir: +dir, ctx: ctxRaw[0], sub: ctxRaw.length > 1 ? ctxRaw : null, a: Math.min(1.75, (AI_A[+a] || 1.25) * purity), purity, text, module: 'core', type: type || 'daily' };
             });
         }
         // 成人題庫 240 題：日常題 160 + 情境題 80（每維 60、每子面向 12、正反各半）
@@ -3891,7 +3902,127 @@ JP|3|-1|P|2|生活保留變化和未知，會讓我覺得有活力。
 JP|4|1|C|2|做一個作品時，我喜歡照計畫完成再發表。
 JP|4|1|W|3|專案進行中，我希望每個階段都有明確結論。
 JP|4|-1|C|2|做作品時我邊做邊改，常常和原計畫不同。
-JP|4|-1|W|3|專案進行中保留彈性，比太早定案更重要。`, 'AS', 'scenario'));
+JP|4|-1|W|3|專案進行中保留彈性，比太早定案更重要。`, 'AS', 'scenario'))
+            .concat(aiParseBank(`EI|0|1|S1|朋友生日派對有一半不認識的人，你會主動跟陌生人聊天。
+EI|0|-1|S1|朋友生日派對有一半不認識的人，你多半黏著熟人。
+EI|0|1|W2|新同事第一天，你會主動帶他認識環境。
+EI|0|-1|W2|新同事第一天，你等他來問才幫忙。
+EI|0|1|N1|社群看到有趣貼文，你會留言跟陌生人討論。
+EI|0|-1|N1|社群看到有趣貼文，你按讚就滑走。
+EI|1|1|W1|會議上你有不同意見，你會當場說出來。
+EI|1|-1|W1|會議上你有不同意見，你會後私下才說。
+EI|1|1|R3|跟伴侶日常相處，你想到什麼就說什麼。
+EI|1|-1|R3|跟伴侶日常相處，你很多話先在心裡轉一圈。
+EI|1|1|F2|家庭聚餐時，你是聊得最開的那個。
+EI|1|-1|F2|家庭聚餐時，你多半聽長輩聊。
+EI|2|1|S1|大型聚會結束後，你還想續攤。
+EI|2|-1|S1|大型聚會結束後，你只想回家休息。
+EI|2|1|S3|你喜歡跟三五好友深度聊天勝過大團體。
+EI|2|-1|S3|你喜歡大團體熱鬧勝過小圈深聊。
+EI|2|1|N2|線上遊戲你喜歡跟陌生隊友開語音。
+EI|2|-1|N2|線上遊戲你只跟熟人開語音。
+EI|3|1|T1|旅行時你喜歡排滿行程到處跑。
+EI|3|-1|T1|旅行時你喜歡留白慢慢逛。
+EI|3|1|L2|報告發表時你享受被注視的感覺。
+EI|3|-1|L2|報告發表時你只想趕快講完。
+EI|3|1|P1|假日獨處一整天，你會覺得無聊想找人。
+EI|3|-1|P1|假日獨處一整天，你覺得很充電。
+EI|4|1|W3|面對客戶或主管，你表現得很外放自信。
+EI|4|-1|W3|面對客戶或主管，你表現得低調謹慎。
+EI|4|1|S2|電梯裡遇到鄰居，你會主動打招呼聊天。
+EI|4|-1|S2|電梯裡遇到鄰居，你點頭就好。
+EI|4|1|R1|約會時你負責帶氣氛、找話題。
+EI|4|-1|R1|約會時你希望對方帶氣氛。
+SN|0|1|W1|開會簡報你先看數據和具體數字。
+SN|0|-1|W1|開會簡報你先看整體概念和方向。
+SN|0|1|L1|準備考試你先背重點事實和公式。
+SN|0|-1|L1|準備考試你先理解原理再記細節。
+SN|0|1|M1|買東西你先看規格和實際功能。
+SN|0|-1|M1|買東西你先想像用起來的感覺。
+SN|1|1|T1|旅行規劃你看實際路線和時間。
+SN|1|-1|T1|旅行規劃你先想像那個地方的氛圍。
+SN|1|1|R3|跟伴侶聊未來，你談具體計畫。
+SN|1|-1|R3|跟伴侶聊未來，你談夢想和可能性。
+SN|1|1|P2|深夜獨處時你想的是明天要做的事。
+SN|1|-1|P2|深夜獨處時你想的是人生和未來。
+SN|2|1|W2|工作遇到問題，你用過去經驗解決。
+SN|2|-1|W2|工作遇到問題，你想全新的方法。
+SN|2|1|L3|自學新技能，你照教學一步步做。
+SN|2|-1|L3|自學新技能，你先搞懂背後原理。
+SN|2|1|C1|創作時你參考實際範例和技巧。
+SN|2|-1|C1|創作時你憑靈感和想像發揮。
+SN|3|1|M2|理財你看實際報酬和風險數字。
+SN|3|-1|M2|理財你看趨勢和未來可能性。
+SN|3|1|F1|跟家人討論事情，你講實際狀況。
+SN|3|-1|F1|跟家人討論事情，你講想法和感受背後的原因。
+SN|3|1|N1|看新聞你先注意事件細節。
+SN|3|-1|N1|看新聞你先想背後的脈絡和影響。
+SN|4|1|W3|面對客戶需求，你用 proven 的標準做法。
+SN|4|-1|W3|面對客戶需求，你想客製化新方案。
+SN|4|1|G1|日常做決定，你選穩妥熟悉的選項。
+SN|4|-1|G1|日常做決定，你選新鮮沒試過的選項。
+SN|4|1|L2|做報告你用老師教的架構。
+SN|4|-1|L2|做報告你自創呈現方式。
+TF|0|1|D1|被批評時，你先分析批評有沒有道理。
+TF|0|-1|D1|被批評時，你先感受到受傷。
+TF|0|1|W1|會議決策你看邏輯和證據。
+TF|0|-1|W1|會議決策你看大家的感受和共識。
+TF|0|1|M2|投資虧損時，你冷靜檢討策略。
+TF|0|-1|M2|投資虧損時，你情緒很受影響。
+TF|1|1|W2|同事犯錯，你照規定處理。
+TF|1|-1|W2|同事犯錯，你看他的狀況彈性處理。
+TF|1|1|F1|家人爭執時，你講道理分對錯。
+TF|1|-1|F1|家人爭執時，你先安撫情緒。
+TF|1|1|R2|跟伴侶吵架，你堅持原則不退讓。
+TF|1|-1|R2|跟伴侶吵架，你願意退一步顧感情。
+TF|2|1|D2|被誤會時，你直接澄清對質。
+TF|2|-1|D2|被誤會時，你怕傷和氣先忍著。
+TF|2|1|L2|同學報告有錯，你直接指出。
+TF|2|-1|L2|同學報告有錯，你私下委婉提醒。
+TF|2|1|N1|網路看到錯誤言論，你會留言糾正。
+TF|2|-1|N1|網路看到錯誤言論，你滑走不理。
+TF|3|1|W3|給下屬或同事回饋，你直接講缺點。
+TF|3|-1|W3|給下屬或同事回饋，你先肯定再建議。
+TF|3|1|R3|伴侶做錯事，你直接說哪裡不對。
+TF|3|-1|R3|伴侶做錯事，你先體諒他的心情。
+TF|3|1|S3|朋友低潮，你幫他分析問題。
+TF|3|-1|S3|朋友低潮，你陪他抒發情緒。
+TF|4|1|M1|買東西殺價或退貨，你態度堅定。
+TF|4|-1|M1|買東西殺價或退貨，你不好意思開口。
+TF|4|1|D1|跟人談判，你不輕易讓步。
+TF|4|-1|D1|跟人談判，你希望雙贏和氣。
+TF|4|1|F2|家庭聚餐意見不同，你堅持己見。
+TF|4|-1|F2|家庭聚餐意見不同，你配合長輩。
+JP|0|1|W1|開會前你準備好議程和資料。
+JP|0|-1|W1|開會前你大概知道要談什麼就好。
+JP|0|1|P1|假日你排好行程表。
+JP|0|-1|P1|假日你睡醒再決定做什麼。
+JP|0|1|M2|你有固定的記帳或理財習慣。
+JP|0|-1|M2|你花錢憑感覺，很少記帳。
+JP|1|1|T1|旅行前你訂好所有住宿交通。
+JP|1|-1|T1|旅行前你只訂第一晚，之後再說。
+JP|1|1|R1|約會你先訂餐廳排好流程。
+JP|1|-1|R1|約會你到了再看想去哪。
+JP|1|1|L1|考試前你排好複習進度。
+JP|1|-1|L1|考試前你看心情讀。
+JP|2|1|W2|工作任務你提早完成。
+JP|2|-1|W2|工作任務你壓線完成。
+JP|2|1|F2|節日前你提早準備禮物。
+JP|2|-1|F2|節日前你最後一刻才買禮物。
+JP|2|1|G1|繳費或辦事你一收到就處理。
+JP|2|-1|G1|繳費或辦事你拖到期限前。
+JP|3|1|P2|你的作息很固定。
+JP|3|-1|P2|你的作息看心情變化。
+JP|3|1|S1|聚會你準時甚至提早到。
+JP|3|-1|S1|聚會你常遲到一點。
+JP|3|1|C1|興趣練習你排固定時間。
+JP|3|-1|C1|興趣練習你有靈感才做。
+JP|4|1|L2|做報告你先列大綱再寫。
+JP|4|-1|L2|做報告你邊寫邊調整。
+JP|4|1|W3|專案進行中你照計畫走。
+JP|4|-1|W3|專案進行中你隨狀況改方向。
+JP|4|1|R3|跟伴侶生活你喜歡有固定節奏。
+JP|4|-1|R3|跟伴侶生活你喜歡隨興變化。`, 'AF', 'scenario'));
         // 國中題庫 240 題：原 32 + 日常 48 + 校園情境 40 + 國中日常 80 + 國中情境 40
         const AI_STUDENT_FACET_MAP = [2, 2, 0, 0, 4, 4, 1, 3, 0, 4, 3, 1, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 3, 3, 2, 2, 0, 0, 1, 1, 3, 4];
         const AI_STUDENT_BANK = STUDENT_QUESTIONS.map((q, i) => ({
@@ -4104,7 +4235,87 @@ JP|2|-1|L|2|暑假作業你開學前才開始趕。
 JP|3|1|F|2|家人出遊行程排滿滿，你覺得很充實。
 JP|3|-1|F|2|家人出遊行程排滿滿，你覺得太累想留白。
 JP|4|1|L|2|做科展或報告，你先訂進度表照著走。
-JP|4|-1|L|2|做科展或報告，你靈感來了就一口氣做。`, 'SJS', 'scenario'));
+JP|4|-1|L|2|做科展或報告，你靈感來了就一口氣做。`, 'SJS', 'scenario'))
+          .concat(aiParseBank(`EI|0|1|S1|班級同樂會你會主動跟不熟的同學玩。
+EI|0|-1|S1|班級同樂會你只跟熟的朋友在一起。
+EI|0|1|S2|補習班新同學你會主動打招呼。
+EI|0|-1|S2|補習班新同學你等對方先開口。
+EI|1|1|L2|上台報告你敢大聲講完。
+EI|1|-1|L2|上台報告你很緊張想快點結束。
+EI|1|1|F1|在家你會主動跟爸媽聊學校的事。
+EI|1|-1|F1|在家你很少主動說學校的事。
+EI|2|1|S1|運動會人山人海你覺得很嗨。
+EI|2|-1|S1|運動會人山人海你想找安靜角落。
+EI|2|1|N2|打遊戲你喜歡跟陌生人組隊開麥。
+EI|2|-1|N2|打遊戲你只跟熟人組隊。
+EI|3|1|T1|校外教學你想每個景點都跑遍。
+EI|3|-1|T1|校外教學你想慢慢逛一個地方。
+EI|3|1|P1|假日沒人約你會覺得無聊。
+EI|3|-1|P1|假日自己在家你覺得很舒服。
+EI|4|1|S3|朋友說你很好揪、很熱情。
+EI|4|-1|S3|朋友說你很安靜低調。
+EI|4|1|W1|班會討論你常舉手發言。
+EI|4|-1|W1|班會討論你多半聽別人說。
+SN|0|1|L1|段考複習你先背公式和重點。
+SN|0|-1|L1|段考複習你先理解原理。
+SN|0|1|L3|看課外書你喜歡真實知識類。
+SN|0|-1|L3|看課外書你喜歡奇幻想像類。
+SN|1|1|P2|睡前你想明天要帶什麼東西。
+SN|1|-1|P2|睡前你想像未來的自己。
+SN|1|1|C1|美術課你畫看得到的東西。
+SN|1|-1|C1|美術課你畫想像中的世界。
+SN|2|1|L3|學新遊戲你照教學一步步來。
+SN|2|-1|L3|學新遊戲你自己摸索玩法。
+SN|2|1|W2|分組做事你用以前成功的方法。
+SN|2|-1|W2|分組做事你想試新方法。
+SN|3|1|T1|去新地方你喜歡親自探索。
+SN|3|-1|T1|去新地方你先查資料想像。
+SN|3|1|N1|看影片你注意實際內容細節。
+SN|3|-1|N1|看影片你想背後的意思。
+SN|4|1|L2|寫作文你照老師教的架構寫。
+SN|4|-1|L2|寫作文你自創寫法。
+SN|4|1|G1|選社團你選熟悉穩妥的。
+SN|4|-1|G1|選社團你選沒試過的新奇的。
+TF|0|1|D1|被老師批評你先想自己哪裡錯。
+TF|0|-1|D1|被老師批評你先覺得委屈。
+TF|0|1|W2|分組意見不同你看誰的想法合理。
+TF|0|-1|W2|分組意見不同你看誰比較難過。
+TF|1|1|S3|朋友犯規你覺得應該照規則罰。
+TF|1|-1|S3|朋友犯規你覺得看情況原諒。
+TF|1|1|F1|跟爸媽爭執你講道理。
+TF|1|-1|F1|跟爸媽爭執你先哭或生氣。
+TF|2|1|D2|被同學誤會你直接解釋清楚。
+TF|2|-1|D2|被同學誤會你忍著不說。
+TF|2|1|L2|同學答案錯了你直接糾正。
+TF|2|-1|L2|同學答案錯了你怕他難過不說。
+TF|3|1|S3|朋友考不好你幫他分析錯題。
+TF|3|-1|S3|朋友考不好你先安慰他。
+TF|3|1|R3|好朋友做錯事你直接說。
+TF|3|-1|R3|好朋友做錯事你先體諒他。
+TF|4|1|M1|買東西退換貨你敢開口。
+TF|4|-1|M1|買東西退換貨你不好意思。
+TF|4|1|S1|選幹部有爭議你主張投票。
+TF|4|-1|S1|選幹部有爭議你希望大家開心。
+JP|0|1|L1|段考前你排讀書計畫。
+JP|0|-1|L1|段考前你想到什麼讀什麼。
+JP|0|1|P1|假日你先排好要做什麼。
+JP|0|-1|P1|假日你睡醒再說。
+JP|1|1|T1|校外教學前你想知道完整行程。
+JP|1|-1|T1|校外教學到時候再說。
+JP|1|1|S3|約朋友出去你先約好時間地點。
+JP|1|-1|S3|約朋友出去大概約就好。
+JP|2|1|L3|作業你回家先寫完。
+JP|2|-1|L3|作業你拖到睡前才寫。
+JP|2|1|F2|母親節禮物你提早準備。
+JP|2|-1|F2|母親節禮物你當天才想。
+JP|3|1|P2|你每天作息很固定。
+JP|3|-1|P2|你作息看心情。
+JP|3|1|S1|上學你提早到教室。
+JP|3|-1|S1|上學你常壓線進教室。
+JP|4|1|L2|做報告你先列大綱。
+JP|4|-1|L2|做報告你邊做邊想。
+JP|4|1|C1|練樂器或運動你排固定時間。
+JP|4|-1|C1|練樂器或運動你有空才練。`, 'SF', 'scenario'));
         const AI_MODULE_RAW = `AT|0|1|G|3|做完決定後，我很少反覆懷疑自己選錯了。
 AT|0|1|W|2|被批評時，我能平靜看待，不太會一直放在心上。
 AT|0|1|S|2|在人多的場合，我不太擔心別人怎麼看我。
@@ -4212,7 +4423,9 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             answerScale: '7', style: 'mixed', aiLevel: 'smart', report: 'full', tone: 'warm',
             at: false, cog: false, aiNote: true, showConfidence: true, allowSkip: true,
             scaleWording: 'agree', certainty: false, attentionCheck: false, bigFive: true, loveCard: true,
-            well: false, val: false, perspective: 'self', fontSize: 'm', motion: true
+            well: false, val: false, perspective: 'self', fontSize: 'm', motion: true,
+            excludeCtx: [], subContexts: [], secFacet: true, secCtx: true, secEvidence: true, secQuality: true, secMethod: true,
+            privacy: false, breakReminder: false, vibrate: false, themeColor: 'default'
         };
         try {
             const savedCfg = JSON.parse(localStorage.getItem('psyche_ai_config') || 'null');
@@ -4262,6 +4475,10 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             const sizes = { s: '15px', m: '16px', l: '18px', xl: '20px' };
             document.documentElement.style.fontSize = sizes[quizConfig.fontSize] || '16px';
             document.documentElement.classList.toggle('ai-reduce-motion', !quizConfig.motion);
+            const themeColors = { default: '', pink: '#c2185b', blue: '#1565c0', green: '#2e7d32', purple: '#6a1b9a', orange: '#e65100' };
+            const tc = themeColors[quizConfig.themeColor];
+            if (tc) document.documentElement.style.setProperty('--md-sys-color-primary', tc);
+            else document.documentElement.style.removeProperty('--md-sys-color-primary');
         }
         function aiPick(key, value) {
             quizConfig[key] = value;
@@ -4273,6 +4490,18 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
         function aiToggleCtx(ctx) {
             const i = quizConfig.contexts.indexOf(ctx);
             if (i >= 0) quizConfig.contexts.splice(i, 1); else quizConfig.contexts.push(ctx);
+            aiSaveConfig(); aiRenderSetup();
+        }
+        function aiToggleSubCtx(ctx) {
+            if (!Array.isArray(quizConfig.subContexts)) quizConfig.subContexts = [];
+            const i = quizConfig.subContexts.indexOf(ctx);
+            if (i >= 0) quizConfig.subContexts.splice(i, 1); else quizConfig.subContexts.push(ctx);
+            aiSaveConfig(); aiRenderSetup();
+        }
+        function aiToggleExcludeCtx(ctx) {
+            if (!Array.isArray(quizConfig.excludeCtx)) quizConfig.excludeCtx = [];
+            const i = quizConfig.excludeCtx.indexOf(ctx);
+            if (i >= 0) quizConfig.excludeCtx.splice(i, 1); else quizConfig.excludeCtx.push(ctx);
             aiSaveConfig(); aiRenderSetup();
         }
         function aiCustomChanged(v) { quizConfig.custom = +v; quizConfig.length = 'custom'; aiSaveConfig(); aiRenderSetup(); }
@@ -4289,8 +4518,8 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             const isAi = quizConfig.engine === 'ai', isStudent = quizConfig.audience === 'student';
             const bankSize = aiBank().length;
             const lengths = isStudent
-                ? [['auto', 'AI 自動', '約 24–80 題'], ['20', '20 題', '快速'], ['32', '32 題', '標準'], ['48', '48 題', '深度'], ['80', '80 題', '進階'], ['120', '120 題', '專家'], ['160', '160 題', '超深度'], ['240', '240 題', '全題庫']]
-                : [['auto', 'AI 自動', '約 28–80 題'], ['24', '24 題', '快速'], ['48', '48 題', '標準'], ['72', '72 題', '進階'], ['96', '96 題', '深度'], ['160', '160 題', '專家'], ['240', '240 題', '全題庫']];
+                ? [['auto', 'AI 自動', '約 24–80 題'], ['20', '20 題', '快速'], ['32', '32 題', '標準'], ['48', '48 題', '深度'], ['80', '80 題', '進階'], ['120', '120 題', '專家'], ['160', '160 題', '超深度'], ['240', '240 題', '專家'], ['320', '320 題', '全題庫']]
+                : [['auto', 'AI 自動', '約 28–80 題'], ['24', '24 題', '快速'], ['48', '48 題', '標準'], ['72', '72 題', '進階'], ['96', '96 題', '深度'], ['160', '160 題', '專家'], ['240', '240 題', '超深度'], ['360', '360 題', '全題庫']];
             const coreEst = quizConfig.length === 'auto' ? (isStudent ? '24–80' : '28–80')
                 : quizConfig.length === 'custom' ? quizConfig.custom : quizConfig.length;
             const totalEst = isAi ? `${coreEst}${aiModuleCount() ? ' + ' + aiModuleCount() : ''}` : (quizConfig.classic === 'sbti20' ? 20 : quizConfig.classic === 'student32' ? 32 : 60);
@@ -4300,9 +4529,9 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             box.innerHTML = `
             <div class="space-y-1.5">
                 <span class="block text-xs font-bold text-on-surface-variant">選擇測驗方式（題目與選項都由你決定）</span>
-                <button type="button" class="morph-btn w-full py-2.5 px-3 font-bold text-sm text-on-surface bg-surface-container" aria-pressed="${isAi && !isStudent}" onclick="selectMode('ai-adult')">AI 自適應版（成人）<span class="block text-[11px] opacity-80 font-normal">240 題題庫 • 日常題＋情境題 • 依答案即時選下一題</span></button>
+                <button type="button" class="morph-btn w-full py-2.5 px-3 font-bold text-sm text-on-surface bg-surface-container" aria-pressed="${isAi && !isStudent}" onclick="selectMode('ai-adult')">AI 自適應版（成人）<span class="block text-[11px] opacity-80 font-normal">360 題題庫 • 日常＋情境＋細分場景 • 依答案即時選下一題</span></button>
                 <div class="grid grid-cols-2 gap-2 p-1.5 bg-surface-container rounded-2xl">
-                    <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${isAi && isStudent}" onclick="selectMode('ai-student')">AI 國中版<span class="block text-[11px] opacity-80 font-normal">240 題國中校園題庫</span></button>
+                    <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${isAi && isStudent}" onclick="selectMode('ai-student')">AI 國中版<span class="block text-[11px] opacity-80 font-normal">320 題國中校園題庫</span></button>
                     <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${!isAi}" onclick="selectMode('classic')">經典固定版<span class="block text-[11px] opacity-80 font-normal">原 20 / 32 / 60 題</span></button>
                 </div>
             </div>
@@ -4314,7 +4543,11 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             ${aiGroup('想多問的情境（可多選，不選＝均衡；共 12 種）',
                 Object.entries(AI_CTX).map(([v, l]) => `<button type="button" class="lab-chip" aria-pressed="${quizConfig.contexts.includes(v)}" onclick="aiToggleCtx('${v}')">${l}</button>`).join(''))}
             ${aiGroup('你的身份（調整情境比重）', identities.map(([v, l]) => aiChip('identity', v, l)).join(''))}
-            ${aiGroup('作答方式', [['7', '7 段光譜', '推薦'], ['5', '5 段', '簡潔'], ['9', '9 段', '最細'], ['3', '3 段', '快速'], ['choice', '二選一', '兩句選一句']].map(([v, l, s]) => aiChip('answerScale', v, l, s)).join(''))}
+            ${aiGroup('作答方式', [['7', '7 段光譜', '推薦'], ['5', '5 段', '簡潔'], ['9', '9 段', '最細'], ['3', '3 段', '快速'], ['choice', '二選一', '兩句選一句'], ['slider', '連續滑桿', '任意細度'], ['sjt', '情境四選一', 'SJT・無中立・抗假裝']].map(([v, l, s]) => aiChip('answerScale', v, l, s)).join(''))}
+            ${aiGroup('細分情境（可多選，AI 多問這些場景；共 25 種）',
+                Object.entries(AI_SUBCTX).map(([v, l]) => `<button type="button" class="lab-chip" aria-pressed="${(quizConfig.subContexts || []).includes(v)}" onclick="aiToggleSubCtx('${v}')">${l}</button>`).join(''))}
+            ${aiGroup('不想被問的情境（可多選，AI 會避開）',
+                Object.entries(AI_CTX).map(([v, l]) => `<button type="button" class="lab-chip" aria-pressed="${(quizConfig.excludeCtx || []).includes(v)}" onclick="aiToggleExcludeCtx('${v}')">${l}</button>`).join(''))}
             ${aiGroup('題目風格', [['mixed', '混合', '日常＋情境'], ['scenario', '情境故事多', ''], ['daily', '日常直白多', ''], ['deep', '深度追問', '鑑別度高']].map(([v, l, s]) => aiChip('style', v, l, s)).join(''))}
             ${aiGroup('AI 主動程度', [['gentle', '溫和', '早點結束'], ['smart', '智能', '推薦'], ['aggressive', '積極追問', '矛盾必追']].map(([v, l, s]) => aiChip('aiLevel', v, l, s)).join(''))}
             ${!isStudent ? aiGroup('附加模組（選填）', `
@@ -4337,6 +4570,17 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 <button type="button" class="lab-chip" aria-pressed="${quizConfig.aiNote}" onclick="aiToggle('aiNote')">AI 思考提示</button>
                 <button type="button" class="lab-chip" aria-pressed="${quizConfig.showConfidence}" onclick="aiToggle('showConfidence')">即時信心</button>
                 <button type="button" class="lab-chip" aria-pressed="${quizConfig.allowSkip}" onclick="aiToggle('allowSkip')">可跳過換題</button>`)}
+            ${aiGroup('報告區塊（自己決定報告要出現什麼）', `
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.secFacet !== false}" onclick="aiToggle('secFacet')">20 子面向</button>
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.secCtx !== false}" onclick="aiToggle('secCtx')">情境地圖</button>
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.secEvidence !== false}" onclick="aiToggle('secEvidence')">證據與反方證據</button>
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.secQuality !== false}" onclick="aiToggle('secQuality')">作答品質</button>
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.secMethod !== false}" onclick="aiToggle('secMethod')">方法與限制</button>`)}
+            ${aiGroup('隱私與節奏', `
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.privacy}" onclick="aiToggle('privacy')">隱私模式<small>不存歷史紀錄</small></button>
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.breakReminder}" onclick="aiToggle('breakReminder')">休息提醒<small>每 20 題提醒</small></button>
+                <button type="button" class="lab-chip" aria-pressed="${quizConfig.vibrate}" onclick="aiToggle('vibrate')">答題震動<small>手機觸覺回饋</small></button>`)}
+            ${aiGroup('主題色', [['default', '預設'], ['pink', '粉紅'], ['blue', '藍'], ['green', '綠'], ['purple', '紫'], ['orange', '橘']].map(([v, l]) => aiChip('themeColor', v, l)).join(''))}
             ` : `
             ${aiGroup('經典題庫', aiChip('classic', 'sbti20', 'SBTI 快速版', '20 題') + aiChip('classic', 'pro60', '終極深度版', '60 題') + aiChip('classic', 'student32', '學生版', '32 題'))}`}`;
             const title = aiEl('mode-summary-title'), desc = aiEl('mode-summary-desc');
@@ -4481,7 +4725,9 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             ga.forEach(g => { if (gb.has(g)) inter++; });
             return inter / Math.max(1, Math.min(ga.size, gb.size));
         }
-        function aiContextWeight(ctx) {
+        function aiContextWeight(ctx, q) {
+            if ((quizConfig.excludeCtx || []).includes(ctx)) return 0.03;
+            if (q && q.sub && (quizConfig.subContexts || []).length) return (quizConfig.subContexts.includes(q.sub) ? 2.2 : 0.6);
             let w = 1;
             const purposeW = (AI_PURPOSE[quizConfig.purpose] || {}).ctx || {};
             if (purposeW[ctx]) w *= purposeW[ctx];
@@ -4511,6 +4757,9 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 const k = q.dim + q.dir; dirCounts[k] = (dirCounts[k] || 0) + 1;
             });
             const recentTexts = activeQuestions.slice(-4).map(q => q.text);
+            const recentSubs = activeQuestions.slice(-6).map(q => q.sub).filter(Boolean);
+            let exposure = {};
+            try { exposure = JSON.parse(localStorage.getItem('psyche_ai_exposure') || '{}'); } catch (e) {}
             const lastQ = activeQuestions[activeQuestions.length - 1];
             const scored = [];
             bank.forEach(q => {
@@ -4537,8 +4786,11 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 let simPenalty = 1;
                 recentTexts.forEach(t => { if (aiTextSimilarity(t, q.text) > 0.42) simPenalty = Math.min(simPenalty, 0.3); });
                 if (lastQ && lastQ.dim === q.dim && lastQ.facet === q.facet) simPenalty *= 0.55;
+                // 曝光控制：重測時少用看過很多次的題；細分場景多樣性：同場景連續出現降權
+                const exposurePenalty = 1 / (1 + (exposure[q.id] || 0) * 0.4);
+                const subPenalty = q.sub && recentSubs.includes(q.sub) ? 0.55 : 1;
                 const score = dimNeed * (0.25 + info) * Math.pow(facetNeed, 0.7) * dimBalance * dirBalance
-                    * aiContextWeight(q.ctx) * styleW * verifyW * simPenalty;
+                    * aiContextWeight(q.ctx, q) * styleW * verifyW * simPenalty * exposurePenalty * subPenalty;
                 if (!reason) {
                     if ((facetCounts[q.dim + q.facet] || 0) === 0 && answered >= 8) reason = 'facet';
                     else if (borderline > 0.55 && answered >= 12) reason = 'borderline';
@@ -4577,6 +4829,10 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             let r = Math.random() * total, pick = top[0];
             for (const x of top) { r -= x.score; if (r <= 0) { pick = x; break; } }
             if (pick.reason === 'verify') aiVerifyDone[pick.q.dim] = true;
+            try {
+                exposure[pick.q.id] = (exposure[pick.q.id] || 0) + 1;
+                localStorage.setItem('psyche_ai_exposure', JSON.stringify(exposure));
+            } catch (e) {}
             return pick;
         }
         const AI_REASON_TEXT = {
@@ -4785,7 +5041,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 ? (quizConfig.audience === 'student' ? 'AI 學生版' : 'AI 自適應版') + (q.module === 'at' ? '・身份軸' : q.module === 'cog' ? '・八維實測' : '')
                 : (quizConfig.classic === 'sbti20' ? 'SBTI 快速版' : quizConfig.classic === 'student32' ? '學生版' : '終極深度版');
             // 不顯示維度名稱，避免暗示作答方向
-            aiEl('quiz-dim-hint').innerText = isAi ? `${AI_CTX[q.ctx] || '日常'}・${q.type === 'scenario' ? '情境題' : '日常題'}` : '請依第一直覺作答';
+            aiEl('quiz-dim-hint').innerText = isAi ? `${AI_CTX[q.ctx] || '日常'}${q.sub && AI_SUBCTX[q.sub] ? '・' + AI_SUBCTX[q.sub] : ''}・${q.type === 'scenario' ? '情境題' : '日常題'}` : '請依第一直覺作答';
             aiEl('quiz-counter').innerText = totalLabel;
             let pct;
             if (isAi && quizConfig.length === 'auto') {
@@ -4816,7 +5072,26 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             container.innerHTML = '';
             const existing = userAnswers[currentIndex];
             const scaleRow = aiEl('ai-scale-labels');
-            if (isAi && quizConfig.answerScale === 'choice' && q.module === 'core') {
+            if (isAi && quizConfig.answerScale === 'sjt' && q.module === 'core') {
+                // SJT 情境判斷格式：兩種相反做法四級迫選，無中立選項，降低順從與假裝
+                if (scaleRow) scaleRow.hidden = true;
+                aiChoicePair = aiOppositeItem(q);
+                container.className = 'grid grid-cols-1 gap-3 w-full max-w-2xl mx-auto';
+                const opts = [
+                    [q.text, 2.4, '我幾乎一定會這樣'],
+                    [q.text, 0.8, '我比較偏向這樣'],
+                    [aiChoicePair ? aiChoicePair.text : '跟上面相反的做法', -0.8, '我比較偏向這樣'],
+                    [aiChoicePair ? aiChoicePair.text : '跟上面相反的做法', -2.4, '我幾乎一定會這樣']
+                ];
+                opts.forEach(([text, val, hint]) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button'; btn.className = 'lab-chip text-left';
+                    btn.setAttribute('aria-pressed', existing === val ? 'true' : 'false');
+                    btn.innerHTML = `<small>${hint}</small>${aiEsc(text)}`;
+                    btn.onclick = () => selectAnswer(val);
+                    container.appendChild(btn);
+                });
+            } else if (isAi && quizConfig.answerScale === 'choice' && q.module === 'core') {
                 if (scaleRow) scaleRow.hidden = true;
                 aiChoicePair = aiOppositeItem(q);
                 container.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl mx-auto';
@@ -4837,6 +5112,17 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 mid.innerText = '兩個都差不多／看情況';
                 mid.onclick = () => selectAnswer(0);
                 container.appendChild(mid);
+            } else if (isAi && quizConfig.answerScale === 'slider' && q.module === 'core') {
+                if (scaleRow) scaleRow.hidden = false;
+                const scaleRowEl2 = aiEl('ai-scale-labels');
+                if (scaleRowEl2) { scaleRowEl2.children[0].innerText = '非常同意'; scaleRowEl2.children[1].innerText = '中立'; scaleRowEl2.children[2].innerText = '非常不同意'; }
+                container.className = 'w-full max-w-xl mx-auto';
+                const cur = existing !== null && existing !== undefined ? existing : 0;
+                container.innerHTML = `<input type="range" min="-3" max="3" step="0.25" value="${cur}" class="w-full" aria-label="連續滑桿作答" id="ai-slider-input">
+                    <div style="text-align:center;font-weight:800" id="ai-slider-val">${cur > 0.25 ? '偏同意' : cur < -0.25 ? '偏不同意' : '中立'}（${cur}）</div>
+                    <button type="button" class="lab-primary" style="margin-top:8px" onclick="selectAnswer(parseFloat(document.getElementById('ai-slider-input').value))">就這個答案</button>`;
+                const inp = container.querySelector('#ai-slider-input');
+                inp.oninput = () => { const v = parseFloat(inp.value); container.querySelector('#ai-slider-val').innerText = `${v > 0.25 ? '偏同意' : v < -0.25 ? '偏不同意' : '中立'}（${v}）`; };
             } else {
                 if (scaleRow) scaleRow.hidden = false;
                 container.className = 'flex items-center justify-between w-full max-w-xl mx-auto px-0.5 sm:px-2';
@@ -4890,13 +5176,18 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
         }
         function selectAnswer(value) {
             if (aiAnswerLock) return;
+            if (quizConfig.vibrate && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+            if (quizConfig.breakReminder) {
+                const answeredNow = userAnswers.filter(a => a !== null && a !== undefined).length + 1;
+                if (answeredNow > 0 && answeredNow % 20 === 0) setTimeout(() => alert(`已經答了 ${answeredNow} 題，休息一下、喝口水再繼續，答案會更準。`), 350);
+            }
             aiAnswerLock = true;
             const prevValue = userAnswers[currentIndex];
             userAnswers[currentIndex] = value;
             aiCertainty[currentIndex] = quizConfig.certainty ? aiCertaintyPick : 1;
             aiAnswerTimes[currentIndex] = Date.now() - aiQuestionShownAt;
             // 二選一模式選了對照句：把對照題標記已用，避免之後重複出現
-            if (quizConfig.answerScale === 'choice' && aiChoicePair) aiExcluded.add(aiChoicePair.id);
+            if ((quizConfig.answerScale === 'choice' || quizConfig.answerScale === 'sjt') && aiChoicePair) aiExcluded.add(aiChoicePair.id);
             const changedEarlier = prevValue !== null && prevValue !== undefined && prevValue !== value
                 && currentIndex < activeQuestions.length - 1;
             if (changedEarlier && quizConfig.engine === 'ai') {
@@ -5180,7 +5471,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                     <div class="ai-card"><h3>類型機率 Top 3</h3>${top3}
                         <p class="lab-sub">四維後驗機率相乘；接近中線時第二候選機率會很高，屬正常。</p></div>
                     <div class="ai-card"><h3>四維判定信心</h3>${dimRows}
-                        <p class="lab-sub">作答品質 ${a.quality.score}/100。${aiEsc(a.quality.note)}</p></div>
+                        ${quizConfig.secQuality !== false ? `<p class="lab-sub">作答品質 ${a.quality.score}/100。${aiEsc(a.quality.note)}</p>` : ''}</div>
                 </div>`;
             if (quizConfig.report !== 'simple') {
                 const facetHtml = AI_DIMS.map(dim => `
@@ -5189,16 +5480,21 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                         ? `<div class="ai-bar-row"><span>${aiEsc(f.poles[0])}</span><span class="lab-sub">未測</span><span>${aiEsc(f.poles[1])}</span><b>—</b></div>`
                         : aiBar(f.score, f.poles[0], f.poles[1])).join('')}
                     </div>`).join('');
-                html += `<h3 class="ai-h3">20 個子面向（正值偏左、負值偏右）</h3><div class="ai-grid">${facetHtml}</div>`;
+                if (quizConfig.secFacet !== false) html += `<h3 class="ai-h3">20 個子面向（正值偏左、負值偏右）</h3><div class="ai-grid">${facetHtml}</div>`;
                 // 情境地圖
                 const ctxRows = Object.entries(a.ctxMap).filter(([, v]) => Object.keys(v).length)
                     .map(([ctx, v]) => `<div class="ai-dim-row"><b>${AI_CTX[ctx]}</b>${AI_DIMS.map(d => `<span>${d[0]}/${d[1]} ${v[d] ? (v[d].score > 0 ? '+' : '') + v[d].score : '—'}</span>`).join('')}</div>`).join('');
-                if (ctxRows) html += `<div class="ai-card"><h3>情境地圖（同一人在不同場合的傾向）</h3>${ctxRows}<p class="lab-sub">正值偏第一極（E/S/T/J）、負值偏第二極。落差大代表你會看場合切換。</p></div>`;
+                if (ctxRows && quizConfig.secCtx !== false) html += `<div class="ai-card"><h3>情境地圖（同一人在不同場合的傾向）</h3>${ctxRows}<p class="lab-sub">正值偏第一極（E/S/T/J）、負值偏第二極。落差大代表你會看場合切換。</p></div>`;
                 const ev = list => list.map(e => `<li>「${aiEsc(e.q.text)}」<small>（${AI_CTX[e.q.ctx]}・${e.q.dim[0]}/${e.q.dim[1]}・${aiEsc(AI_FACETS[e.q.dim][e.q.facet].join('/'))}）</small></li>`).join('');
-                html += `<div class="ai-grid">
+                if (quizConfig.secEvidence !== false) html += `<div class="ai-grid">
                     <div class="ai-card"><h3>為什麼判 ${a.typeCode}（影響最大的答案）</h3><ul class="ai-evidence">${ev(a.supportEvidence)}</ul></div>
                     <div class="ai-card"><h3>反方證據（讓 AI 猶豫的答案）</h3><ul class="ai-evidence">${a.counterEvidence.length ? ev(a.counterEvidence) : '<li>幾乎沒有反方證據，傾向很一致。</li>'}</ul></div>
                 </div>`;
+            }
+            if (quizConfig.report !== 'simple' && a.supportEvidence.length) {
+                html += `<div class="ai-card"><h3>最鮮明的行為線索（nuance 層級）</h3>
+                    <p class="lab-sub">研究顯示，單一行為線索（nuance）對生活結果的預測力甚至高於子面向與維度分數（Stewart 等人，2022，N=6,126）。以下是你最鮮明的具體行為傾向：</p>
+                    <ul class="ai-evidence">${a.supportEvidence.slice(0, 3).map(e => `<li>「${aiEsc(e.q.text)}」<small>（${AI_CTX[e.q.ctx]}${e.q.sub && AI_SUBCTX[e.q.sub] ? '・' + AI_SUBCTX[e.q.sub] : ''}）</small></li>`).join('')}</ul></div>`;
             }
             if (a.at) html += `<div class="ai-card"><h3>身份軸：${a.typeCode}-${a.at.label[0]}（${aiEsc(a.at.label)}，${a.at.pct}%）</h3>
                 <p class="lab-sub">A/T 不是官方 MBTI 的一部分，是 16Personalities 的 NERIS 模型加的第五軸，概念接近大五人格的情緒穩定性。T 不代表不好，通常也代表自我要求高、對問題敏感。</p></div>`;
@@ -5264,7 +5560,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 }).join('');
                 html += `<details class="ai-card"><summary><b>研究型：選題軌跡（${activeQuestions.length} 題）</b></summary>${traceRows}</details>`;
             }
-            html += `<details class="ai-card"><summary><b>研究依據與限制</b></summary>
+            if (quizConfig.secMethod !== false) html += `<details class="ai-card"><summary><b>研究依據與限制</b></summary>
                 <ul class="ai-evidence">
                 <li>選題採電腦化自適應測驗（CAT）概念：先以 Fisher 資訊與子面向不確定度初選，再以期望資訊增益（EIG）精算重排；估計含題目位置參數、作答風格校正與穩健似然（容許偶爾誤讀），信心經溫度校準避免過度自信，以信心決定停止。參考 <a href="https://www.okanbulut.com/mirtverse/book/banks-cat.html" target="_blank" rel="noopener">IRT 與 CAT 教材</a>。</li>
                 <li>20 子面向參考 MBTI Step II 的 facet 結構（每維 5 面向）。參考 <a href="https://www.themyersbriggs.com/en-us/access-resources/articles/the-mbti-step-ii-assessment?hs_amp=true" target="_blank" rel="noopener">The Myers-Briggs Company</a>。本題目為原創，非官方題庫。</li>
@@ -5274,6 +5570,10 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 <li>描述「很像我」不等於測得準：Barnum 效應顯示，模糊的通用描述也會被評為高度準確。所以本報告附上影響最大的實際答案與反方證據，讓你檢查判斷依據。</li>
                 <li>自評與熟人評價的相關約 .29–.51（Connelly & Ones, 2010）。想更準，可請一位真正了解你的人也做一次「他眼中的你」對照。</li>
                 <li>人格特質在成年後相對穩定、但仍會緩慢改變，學生時期變化較大（Bleidorn 等人, 2022）。隔幾個月重測比連續重測有意義。</li>
+                <li>情境四選一（SJT）格式參考情境判斷測驗研究：具體情境＋行為選項比抽象自評更接近真實行為，迫選格式也較不易假裝（Wetzel 等人，2021）。</li>
+                <li>量表點數研究（Preston &amp; Colman, 2000）顯示 7–10 點信效度最佳、超過 7 點增益有限；中立選項讓真中立者不被迫亂選。</li>
+                <li>選題含曝光控制與內容平衡（van der Linden 的 shadow test 概念簡化版）：重測少用看過的題，場景不過度重複。</li>
+                <li>子面向與行為線索層級的預測力高於單一維度分數（Stewart 等人，2022），所以報告同時呈現維度、子面向與具體線索。</li>
                 <li>本測驗為自我反思工具，不是心理診斷，也不適合用於徵才或重大決策。</li>
                 </ul></details>`;
             block.innerHTML = html;
@@ -5342,6 +5642,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             } catch (e) { return []; }
         }
         function aiSaveHistoryEntry(analysis, typeCode, pcts) {
+            if (quizConfig.privacy) return null; // 隱私模式：不存歷史
             const entry = {
                 id: 'h' + Date.now(), date: new Date().toISOString(), typeCode, pcts,
                 mode: selectedMode, gender: selectedGender, nickname: userNickname,
@@ -5650,6 +5951,441 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             if (rpState.log.length > 52) rpState.log = rpState.log.slice(-52);
             rpSave(); rpRenderResult();
         }
+
+
+        // ---------- 愛情實驗室擴充：原三測加題 + 十個新工具 ----------
+        LAB.crush.items += `
+3|init|T|{T}會記得你說過想去的地方，並提議一起去。
+3|init|C|你沒回訊息一陣子，{T}會？|完全沒反應;隔天隨口問;主動關心你怎麼了;擔心你出事並想辦法確認
+3|init|T|{T}在社群上常對你的貼文按讚或留言。
+3|init|R|{T}只在需要幫忙時才找你。
+3|body|T|{T}跟你說話時常不自覺撥頭髮、整理衣服。
+3|body|T|你們的手或肩膀不小心碰到時，{T}不會急著躲開。
+3|body|C|合照時{T}的位置？|離我最遠;隨便站;常站我附近;主動站我旁邊
+3|body|R|{T}跟你說話時常看時間或心不在焉。
+3|open|T|{T}跟你聊過自己的家庭或成長故事。
+3|open|T|{T}會問你理想的相處方式或感情觀。
+3|open|C|深夜聊天時，話題通常？|很快就結束;普通閒聊;聊心情和想法;聊到捨不得睡
+3|open|R|{T}從不讓你知道{T}的弱點或糗事。
+3|resp|T|你生病或不舒服時，{T}有具體的關心行動。
+3|resp|T|{T}會記得你的重要日子並提前準備。
+3|resp|C|你跟{T}意見不同時，{T}？|直接否定你;不太理會;聽你說完;認真討論並在意你的感受
+3|resp|R|你難過時{T}常開玩笑帶過，讓你更難受。
+3|time|T|{T}願意把假日或休息時間留給你。
+3|time|T|{T}主動約過你做只有你們兩個人的活動。
+3|time|C|{T}忙碌時對你的態度？|完全消失;回很慢很短;會說明並補聊;再忙也會留一點時間給你
+3|time|R|{T}從不主動約你，都是你約才出來。
+3|spec|T|{T}對你的稱呼或語氣，跟對別人明顯不同。
+3|spec|T|{T}會把你介紹給{T}重要的朋友。
+3|spec|C|你跟異性朋友出去，{T}知道後？|完全不在意;隨口問問;追問是誰、做什麼;明顯吃醋或低落
+3|spec|R|{T}對你的好，跟對所有人都一模一樣。
+3|init|T|{T}會找機會單獨跟你說話。
+3|body|T|{T}看到你時表情明顯變亮。
+3|open|T|{T}說過希望你更了解{T}。
+3|resp|T|{T}會主動幫你解決小麻煩。
+3|time|T|{T}把跟你見面排進自己的行程裡。
+3|spec|T|{T}記得你喜歡的歌、食物或小習慣，並用在你身上。
+`;
+        LAB.match.items += `
+3|commit|T|我們對關係的定位（交往、結婚、未來）看法一致。
+3|commit|R|我常懷疑{T}隨時會離開。
+3|commit|C|遇到重大決定（工作、搬家）時，{T}會？|自己決定;事後才說;會跟我討論;把我的需求一起算進去
+3|commit|T|{T}願意為關係調整自己的計畫。
+3|appr|T|{T}常具體稱讚我做得好的地方。
+3|appr|T|我付出時，{T}看得見也說得出口。
+3|appr|R|{T}常把我的付出當成理所當然。
+3|appr|C|我有好消息時，{T}的反應？|潑冷水;平淡;替我開心;比我還興奮並幫我慶祝
+3|conf|T|吵架後我們能找到雙方都接受的結論。
+3|conf|R|吵架時會翻舊帳或人身攻擊。
+3|conf|C|情緒上來時，我們通常？|大吵或冷戰很久;一方消失;能暫停再談;暫停後會回來把話說完
+3|conf|T|{T}道歉時是真心的，也會改。
+3|inti|T|我能跟{T}說心裡最脆弱的想法。
+3|inti|T|{T}懂我的情緒，不用我解釋太多。
+3|inti|R|我們很少聊內心話，只聊日常瑣事。
+3|inti|C|睡前或獨處時，我們的聊天？|各滑各的手機;偶爾聊;常聊近況;聊到忘了時間
+3|pass|T|我們還會約會、製造小驚喜。
+3|pass|T|跟{T}在一起我常笑。
+3|pass|R|相處變得很例行公事，沒有心動感。
+3|pass|C|假日我們通常？|各過各的;一起但各做各的;一起做熟悉的事;一起嘗試新鮮事
+3|trust|T|我信任{T}說的話。
+3|trust|R|我常想查{T}的手機或行蹤。
+3|trust|T|{T}答應的事幾乎都會做到。
+3|trust|C|{T}跟異性朋友往來時，我？|很不安常吵架;有點介意;大致信任;完全信任且界線清楚
+3|support|T|我壓力大時，{T}是我的後盾。
+3|support|T|{T}低潮時，我願意陪{T}一起面對。
+3|support|R|遇到困難時，我們常互相責怪。
+3|support|C|我生病或出狀況時，{T}？|不太管;口頭關心;會幫忙;主動照顧並安排好一切
+3|life|T|我們金錢觀大致合得來。
+3|life|T|家務與生活分工讓雙方都覺得公平。
+3|life|R|家人介入常讓我們吵架。
+3|life|C|對未來的規劃（居住、孩子、生活方式），我們？|完全不同;很少談;大方向一致;細節都談過且有共識
+3|commit|T|就算吵架，我也相信我們不會輕易分開。
+3|appr|T|{T}讓我覺得自己被珍惜。
+3|conf|T|我們吵架的次數和強度在可接受範圍。
+3|inti|T|{T}是我最想分享生活的人。
+3|pass|T|我對{T}仍有吸引力與心動。
+3|trust|T|在{T}面前我可以完全做自己。
+3|support|T|我們是同一隊的感覺很強。
+3|life|T|跟{T}一起生活讓我覺得安心。
+`;
+        LAB.self.items += `
+3|anx|L|對方跟別人聊天很開心，我會忍不住多想。
+3|anx|L|我常需要確認自己在對方心中的位置。
+3|anx|Lr|對方忙碌時，我能安心做自己的事。
+3|anx|L|我害怕表達需求會讓對方覺得我很煩。
+3|anx|L|關係一有風吹草動，我就想立刻談清楚。
+3|anx|Lr|我相信自己值得被愛，不用一直證明。
+3|anx|L|我會因為對方一個冷淡的表情想很久。
+3|anx|L|我常在心裡演練最壞的結局。
+3|avo|L|對方想談未來時，我會想逃開。
+3|avo|L|我覺得太依賴別人是很危險的事。
+3|avo|Lr|我願意讓伴侶知道我需要他。
+3|avo|L|親密接觸太多會讓我覺得窒息。
+3|avo|L|我習慣把情緒自己消化，不告訴任何人。
+3|avo|Lr|跟伴侶分享脆弱讓我覺得更靠近。
+3|avo|L|我常覺得單身時比較自在。
+3|avo|L|對方哭的時候，我不知道怎麼回應。
+3|flt|L|吵架時我會說出傷人的話，事後後悔。
+3|flt|L|我會用冷戰懲罰對方。
+3|flt|Lr|我能在吵架時說出我真正的需求。
+3|flt|L|被批評時我會立刻想找對方的錯。
+3|flt|Lr|我願意先道歉，即使不全是我的錯。
+3|flt|L|衝突時我常想分手或放棄溝通。
+3|flt|Lr|我能把問題和人分開談。
+3|flt|L|我會在朋友面前抱怨伴侶的不是。
+`;
+
+        const LABX = {
+            style: { name: '我的愛情風格', sub: 'Lee 愛情風格：熱情、遊戲、友伴、務實、佔有、奉獻', dims: { eros: ['熱情型 Eros', '心動與吸引是你的燃料，注意新鮮感退了之後的經營。'], ludus: ['遊戲型 Ludus', '你享受曖昧與自由，記得對方可能想要承諾，先講清楚。'], storge: ['友伴型 Storge', '你從友情慢慢長出愛情，穩定但要主動表達心動。'], pragma: ['務實型 Pragma', '你重視條件與生活契合，別忘了心動也是真實需求。'], mania: ['佔有型 Mania', '你愛得濃烈也容易不安，安全感要靠溝通不是控制。'], agape: ['奉獻型 Agape', '你很會照顧人，也要記得自己的需求同樣重要。'] }, items: `
+eros|0|一見鍾情的感覺對我很重要。
+eros|0|身體吸引力是愛情的基礎之一。
+eros|0|我喜歡跟喜歡的人有強烈的化學反應。
+eros|0|心動的感覺退了，我會懷疑是不是不愛了。
+eros|0|我享受追求與被追求的刺激。
+ludus|0|我不想太早被一段關係綁住。
+ludus|0|同時跟幾個人曖昧我覺得還好。
+ludus|0|談戀愛應該輕鬆好玩，不要太沉重。
+ludus|0|我不喜歡對方管我的行蹤。
+ludus|0|承諾對我來說壓力很大。
+storge|0|最好的愛情是從朋友慢慢變成的。
+storge|0|我喜歡跟伴侶像好朋友一樣相處。
+storge|0|共同興趣比心動更重要。
+storge|0|我不急著確認關係，慢慢來就好。
+storge|0|細水長流比轟轟烈烈更吸引我。
+pragma|0|選對象要看經濟與生活條件。
+pragma|0|價值觀和未來規劃合不合很重要。
+pragma|0|我會評估對方適不適合一起生活。
+pragma|0|愛情不能只有感覺，也要現實考量。
+pragma|0|家人認同對我選對象有影響。
+mania|0|我常擔心對方不夠愛我。
+mania|0|對方跟別人太好我會吃醋。
+mania|0|我需要對方常常證明愛我。
+mania|0|愛上一個人後，我的世界繞著他轉。
+mania|0|分手會讓我很久走不出來。
+agape|0|為了喜歡的人，我願意犧牲自己的需求。
+agape|0|對方快樂比我快樂更重要。
+agape|0|我會無條件支持伴侶的夢想。
+agape|0|照顧對方讓我覺得幸福。
+agape|0|即使吵架，我也先想怎麼對對方好。` },
+            comm: { name: '溝通與衝突角色', sub: '你吵架時是哪一種：主張、退縮、攻擊、冷處理', dims: { assert: ['健康主張', '你能說出需求又尊重對方，這是最穩的模式。'], demand: ['追討型', '你越追對方越逃，試著先降溫再談。'], withdraw: ['退縮型', '你一衝突就關機，練習說「我需要20分鐘，之後回來談」。'], attack: ['攻擊防衛', '批評與諷刺最傷關係，改用「我覺得…我需要…」。'] }, items: `
+assert|0|我能平靜說出我的需求。
+assert|0|我會聽完對方再回應。
+assert|0|我能承認自己的錯。
+assert|0|我談問題時不翻舊帳。
+assert|0|我尊重對方說不的權利。
+assert|0|吵完我會主動修復。
+demand|0|對方不回應時我會一直追問。
+demand|0|我常覺得都是我在努力溝通。
+demand|0|我會用訊息轟炸逼對方回應。
+demand|0|對方想冷靜時我更焦慮。
+demand|0|我常說「你每次都這樣」。
+demand|0|不立刻談清楚我睡不著。
+withdraw|0|吵架時我想逃離現場。
+withdraw|0|我常沉默不說話。
+withdraw|0|談感情問題讓我很累。
+withdraw|0|我會假裝沒事其實心裡很悶。
+withdraw|0|對方情緒激動時我整個關機。
+withdraw|0|我寧可忍耐也不想吵。
+attack|0|生氣時我會諷刺對方。
+attack|0|我會批評對方的個性。
+attack|0|被指責時我立刻反擊。
+attack|0|我會翻舊帳。
+attack|0|吵架時我說話很傷人。
+attack|0|我覺得吵架就是要贏。` },
+            flags: { name: '紅旗綠旗辨識', sub: '這段關係健康嗎：尊重、控制、安全', dims: { green: ['綠旗（尊重支持）', '這些是健康關係的地基，繼續保持。'], control: ['控制傾向（越高越危險）', '控制不是愛，是警訊；若有威脅或暴力，請找信任的人或專業協助。'], safe: ['安全感', '能安心做自己，是關係最重要的指標。'] }, items: `
+green|0|對方尊重我說不。
+green|0|對方支持我的朋友與興趣。
+green|0|對方會道歉也會改。
+green|0|我們能好好談不同意見。
+green|0|對方讓我覺得被珍惜。
+green|0|對方誠實，不玩消失。
+green|0|對方記得我的界線。
+green|0|跟對方在一起我變得更好。
+control|0|對方想看我的手機。
+control|0|對方不准我跟某些人來往。
+control|0|對方常貶低我。
+control|0|對方用分手或自傷威脅我。
+control|0|對方生氣時會摔東西或大吼。
+control|0|對方控制我的穿著或行蹤。
+control|0|我怕惹對方生氣而小心翼翼。
+control|0|對方把錯都推給我。
+safe|0|我在對方面前能做自己。
+safe|0|我不怕表達不同意見。
+safe|0|對方情緒穩定，不會突然爆發。
+safe|0|我信任對方。
+safe|0|關係讓我安心多於焦慮。
+safe|0|我有自己的生活空間。
+safe|0|朋友家人都覺得這段關係健康。
+safe|0|我願意把這段關係介紹給重要的人。` },
+            jealous: { name: '嫉妒與安全感', sub: '吃醋的強度、來源與調節能力', dims: { intensity: ['嫉妒強度', '強度高時先分清楚事實與想像。'], source: ['不安全感來源', '來源多半跟過去經驗與自尊有關，不是對方的錯。'], regulate: ['調節能力', '能自我安撫並好好溝通，嫉妒就不可怕。'] }, items: `
+intensity|0|對方跟異性聊天我會很在意。
+intensity|0|我常想查對方的手機。
+intensity|0|看到對方被別人喜歡我會不安。
+intensity|0|我會因為吃醋跟對方吵架。
+intensity|0|對方沒回訊息我會胡思亂想。
+intensity|0|我希望對方只屬於我一個人。
+source|0|我怕自己不夠好會被取代。
+source|0|過去被背叛的經驗影響我。
+source|0|我常拿自己跟別人比較。
+source|0|我對自己的外表或能力沒自信。
+source|0|我覺得愛情很容易消失。
+source|0|我需要很多保證才安心。
+regulate|0|吃醋時我能先冷靜再溝通。
+regulate|0|我能說出我需要什麼而不是指責。
+regulate|0|我有自己的生活重心。
+regulate|0|我信任對方的界線。
+regulate|0|我能分辨事實和想像。
+regulate|0|不安時我會找朋友聊而不是監控對方。` },
+            confess: { name: '告白時機評估', sub: '訊號、基礎、場合與心態準備好了嗎', dims: { signal: ['對方訊號', '訊號弱時先累積互動，不要硬衝。'], base: ['關係基礎', '基礎越穩，告白越像確認而不是賭博。'], timing: ['時機場合', '選輕鬆、私下、對方狀態好的時候。'], mindset: ['退路心態', '能接受被拒絕，才告白得有尊嚴。'] }, items: `
+signal|0|對方常主動找我。
+signal|0|對方對我明顯比對別人特別。
+signal|0|我們單獨相處時氣氛很好。
+signal|0|對方暗示過喜歡我這種類型。
+base|0|我們已經是很好的朋友。
+base|0|我們聊過比較私人的話題。
+base|0|我們一起經歷過一些事情。
+base|0|對方信任我。
+timing|0|最近對方心情和狀態不錯。
+timing|0|我有適合單獨說話的場合。
+timing|0|對方目前單身且沒有曖昧對象。
+timing|0|告白後我們還能自然相處的機會多。
+mindset|0|被拒絕我也能接受。
+mindset|0|我不會用告白逼對方答應。
+mindset|0|我準備好尊重對方的答案。
+mindset|0|不管結果如何，我都想說清楚。` },
+            longdist: { name: '長距離關係健檢', sub: '信任、聯絡品質與未來計畫', dims: { trust: ['信任', '長距離靠信任撐，查勤只會消耗它。'], contact: ['聯絡品質', '固定儀式感比整天黏著更有效。'], future: ['未來計畫', '有結束距離的計畫，等待才有意義。'] }, items: `
+trust|0|我信任對方在遠方的生活。
+trust|0|我們對界線有共識。
+trust|0|我不常胡思亂想。
+trust|0|對方誠實分享日常。
+trust|0|我們吵架能遠端好好談。
+trust|0|我相信這段關係值得等。
+contact|0|我們有固定視訊或通話時間。
+contact|0|聯絡品質好，不只是報備。
+contact|0|我們會分享生活小事。
+contact|0|見面時我們很珍惜。
+contact|0|聯絡頻率雙方都舒服。
+contact|0|我們有一起做的遠端活動。
+future|0|我們有結束長距離的計畫。
+future|0|下次見面的時間已確定。
+future|0|雙方都願意為未來調整。
+future|0|家人朋友支持我們。
+future|0|經濟與時間上撐得住。
+future|0|我們談過未來的生活樣子。` },
+            breakup: { name: '分手復原指數', sub: '你放下了多少，還卡在哪裡', dims: { accept: ['接受現實', '接受是復原的第一步，不接受就一直內耗。'], life: ['生活重建', '把生活填回來，心才有位置長好。'], open: ['重新開放', '能祝福過去，才真的準備好下一段。'] }, items: `
+accept|0|我接受這段關係已經結束。
+accept|0|我不再幻想對方回頭。
+accept|0|我能平靜地想起過去。
+accept|0|我不常偷看對方的社群。
+accept|0|我理解分手的原因。
+accept|0|我不再責怪自己或對方。
+life|0|我的作息和生活回到正軌。
+life|0|我有自己的興趣和朋友。
+life|0|我把注意力放回自己身上。
+life|0|我的情緒大多穩定。
+life|0|我對未來有新的計畫。
+life|0|我照顧好自己的身體。
+open|0|我能祝福對方過得好。
+open|0|我對新的人保持開放。
+open|0|我學到了下一段要什麼。
+open|0|我不再拿新人跟前任比較。
+open|0|我相信自己值得被愛。
+open|0|想到戀愛我期待多於害怕。` },
+            date: { name: '約會邀約準備', sub: '邀約成功要素：熟悉度、具體計畫、氛圍、心態', dims: { familiar: ['熟悉度', '先有自然互動，邀約才不突兀。'], plan: ['具體計畫', '時間地點活動越具體，答應率越高。'], vibe: ['相處氛圍', '輕鬆好玩比浪漫大餐更重要。'], mindset: ['邀約心態', '被拒絕是資訊，不是失敗。'] }, items: `
+familiar|0|我們平常聊得來。
+familiar|0|對方對我有基本好感。
+familiar|0|我們有共同話題或興趣。
+familiar|0|單獨相處不會尷尬。
+plan|0|我有具體的時間和地點。
+plan|0|活動是對方會有興趣的。
+plan|0|行程輕鬆，不會太久。
+plan|0|我有備案或改約的彈性。
+vibe|0|跟我相處對方常笑。
+vibe|0|我能自然聊天不冷場。
+vibe|0|我會注意對方的感受。
+vibe|0|我打扮得體、狀態不錯。
+mindset|0|被拒絕我能大方接受。
+mindset|0|我不會給對方壓力。
+mindset|0|我把邀約當認識的機會。
+mindset|0|不管結果，我都尊重對方。` },
+            matchx: { name: '關係進階健檢', sub: '金錢、分工、家庭界線、手機界線、未來、壓力', dims: { money: ['金錢觀', '金錢是情侶吵架前三名，越早談越好。'], chore: ['生活分工', '公平感比絕對平均重要。'], family: ['家庭界線', '先是伴侶，才是各自家庭的孩子。'], phone: ['手機與隱私界線', '信任不是查出來的，是約定出來的。'], future: ['未來共識', '大方向一致，小差異可協調。'], stress: ['壓力因應', '一起扛壓力的伴侶，滿意度明顯更高。'] }, items: `
+money|0|我們消費觀念接近。
+money|0|花費分擔方式雙方都接受。
+money|0|我們能談錢不吵架。
+money|0|存錢與理財目標一致。
+money|0|沒有隱瞞的債務或大筆支出。
+chore|0|家務分工公平。
+chore|0|對方會主動做事不用催。
+chore|0|生活習慣差異可接受。
+chore|0|我們對整潔的要求接近。
+chore|0|累的時候能互相cover。
+family|0|家人介入時我們站同一邊。
+family|0|節日安排雙方都接受。
+family|0|對方尊重我的家人。
+family|0|我們有自己的小家庭界線。
+family|0|家人意見不會主導我們的決定。
+phone|0|我們對手機隱私有共識。
+phone|0|相處時不會一直滑手機。
+phone|0|異性朋友界線清楚。
+phone|0|社群互動讓雙方都安心。
+phone|0|我們不需要查勤。
+future|0|居住城市有共識。
+future|0|生不生小孩看法一致。
+future|0|職涯規劃能互相配合。
+future|0|生活方式想像接近。
+future|0|我們常一起規劃未來。
+stress|0|壓力大時我們互相支持。
+stress|0|遇到困難我們一起想辦法。
+stress|0|對方低潮時我接得住。
+stress|0|我低潮時對方接得住。
+stress|0|我們不會把外面的氣出在對方身上。` },
+            crushx: { name: '曖昧進階判讀', sub: '線上互動、在意嫉妒、未來暗示、朋友圈、距離', dims: { online: ['線上互動', '線上熱絡不等于喜歡，要看線下是否也主動。'], jealous: ['在意與嫉妒', '在意是訊號，但也要看對方是否尊重你。'], future: ['未來暗示', '把你放進未來計畫，是很強的訊號。'], circle: ['朋友圈整合', '願意讓你進入他的生活圈，代表認真。'], distance: ['身體距離', '距離感要和對方對別人的樣子比較。'] }, items: `
+online|0|對方常主動傳訊息給我。
+online|0|對方回訊息認真不敷衍。
+online|0|對方會分享日常照片給我。
+online|0|深夜我們常聊天。
+online|0|對方記得我說過的小事。
+jealous|0|我跟別人太好時對方會在意。
+jealous|0|對方問過我的感情狀況。
+jealous|0|有人追我時對方反應明顯。
+jealous|0|對方不想我跟某人太接近。
+jealous|0|對方會試探我喜歡的類型。
+future|0|對方提過以後想跟我做的事。
+future|0|對方把我算進他的計畫。
+future|0|對方聊過理想的相處方式。
+future|0|對方說希望更了解我。
+future|0|對方暗示我們可以更進一步。
+circle|0|對方介紹朋友給我認識。
+circle|0|對方的朋友知道我的存在。
+circle|0|聚會時對方會照顧我。
+circle|0|對方邀請我參加他的活動。
+circle|0|他的朋友會起鬨我們。
+distance|0|對方常選擇坐我旁邊。
+distance|0|對方跟我說話距離比別人近。
+distance|0|不小心碰到時對方不躲開。
+distance|0|對方眼神常停在我身上。
+distance|0|跟我相處時對方身體很放鬆。` }
+        };
+        let labxState = null;
+        function labxItems(key) {
+            return LABX[key].items.trim().split('\n').map(l => { const [dim, rev, text] = l.split('|'); return { dim, rev: +rev, text }; });
+        }
+        function openLabX(key) {
+            labxState = { key, idx: 0, answers: [] };
+            navigateTo('labx');
+            renderLabX();
+        }
+        function renderLabX() {
+            const box = aiEl('labx-body'); if (!box || !labxState) return;
+            const test = LABX[labxState.key], items = labxItems(labxState.key);
+            if (labxState.idx >= items.length) return renderLabXResult();
+            const q = items[labxState.idx];
+            const labels = ['完全不符合', '很不符合', '有點不符合', '一半一半', '有點符合', '很符合', '完全符合'];
+            box.innerHTML = `<div class="lab-card">
+                <h2>${test.name}</h2><p class="lab-sub">${test.sub}・第 ${labxState.idx + 1} / ${items.length} 題</p>
+                <div class="lab-track" style="margin:12px 0"><i style="width:${labxState.idx / items.length * 100}%"></i></div>
+                <p style="font-size:1.1rem;font-weight:700">${aiEsc(q.text)}</p>
+                ${labels.map((l, i) => `<button type="button" class="lab-option" onclick="labxAnswer(${i})">${l}</button>`).join('')}
+                <div class="lab-row" style="margin-top:10px">
+                ${labxState.idx > 0 ? '<button type="button" class="lab-chip" onclick="labxBack()">← 上一題</button>' : ''}
+                <button type="button" class="lab-chip" onclick="labxAnswer(null)">不確定／不適用，跳過</button>
+                </div>
+            </div>`;
+        }
+        function labxAnswer(v) { labxState.answers[labxState.idx] = v; labxState.idx++; renderLabX(); }
+        function labxBack() { labxState.idx = Math.max(0, labxState.idx - 1); renderLabX(); }
+        function renderLabXResult() {
+            const box = aiEl('labx-body');
+            const test = LABX[labxState.key], items = labxItems(labxState.key);
+            const scores = {};
+            Object.keys(test.dims).forEach(d => {
+                const vals = items.map((q, i) => q.dim === d && labxState.answers[i] !== null && labxState.answers[i] !== undefined ? (q.rev ? 6 - labxState.answers[i] : labxState.answers[i]) : null).filter(v => v !== null);
+                scores[d] = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length / 6 * 100) : 50;
+            });
+            const entries = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+            const avg = Math.round(entries.reduce((s, [, v]) => s + v, 0) / entries.length);
+            const danger = labxState.key === 'flags' && scores.control >= 55;
+            try {
+                const saved = JSON.parse(localStorage.getItem('psyche_labx_v1') || '{}');
+                saved[labxState.key] = { date: Date.now(), scores, avg };
+                localStorage.setItem('psyche_labx_v1', JSON.stringify(saved));
+            } catch (e) {}
+            box.innerHTML = `<div class="lab-card lab-hero"><div class="lab-sub">${test.name}</div>
+                <div class="lab-score">${avg}<span>/100</span></div>
+                <h2>最突出：${test.dims[entries[0][0]][0]}（${entries[0][1]}）</h2>
+                <p class="lab-sub">分數是相對傾向，不是診斷。跟上次比有沒有變化，比絕對數字更重要。</p></div>
+                ${danger ? '<div class="lab-card lab-warning">控制傾向偏高：控制不是愛的表現。若有威脅、暴力或讓你害怕的行為，請告訴信任的人，必要時尋求專業協助（台灣家暴專線 113）。</div>' : ''}
+                <div class="lab-card"><h3>各面向</h3>${entries.map(([d, v]) => `
+                    <div class="lab-bar-row"><div><span>${test.dims[d][0]}</span><b>${v}</b></div>
+                    <div class="lab-track"><i style="width:${v}%"></i></div>
+                    <p class="lab-sub">${test.dims[d][1]}</p></div>`).join('')}</div>
+                <div class="lab-row">
+                    <button type="button" class="lab-chip" onclick="openLabX('${labxState.key}')">再測一次</button>
+                    <button type="button" class="lab-chip" onclick="openLabHub()">回愛情實驗室</button>
+                </div>`;
+        }
+        // 每日關係日記：回應性、感謝、修復、新鮮感（daily diary 研究）
+        function openDiary() {
+            navigateTo('labx');
+            renderDiary();
+        }
+        function diaryData() {
+            try { return JSON.parse(localStorage.getItem('psyche_diary_v1') || '[]'); } catch (e) { return []; }
+        }
+        function renderDiary() {
+            const box = aiEl('labx-body'); if (!box) return;
+            const data = diaryData();
+            const today = new Date().toISOString().slice(0, 10);
+            const dims = [['resp', '回應性（被理解、被在乎）'], ['grat', '感謝與肯定'], ['repair', '衝突修復'], ['novel', '新鮮感與共同活動'], ['close', '親近感']];
+            const last7 = data.slice(-7);
+            const avg = k => last7.length ? Math.round(last7.reduce((s, d) => s + (d[k] || 0), 0) / last7.length * 25) : null;
+            box.innerHTML = `<div class="lab-card"><h2>每日關係日記</h2>
+                <p class="lab-sub">研究用每日日記追蹤發現：當天的回應性、感謝與修復，跟當天的親密感與滿意度最有關。每天花 30 秒記錄，比一次測驗更能看出趨勢。</p>
+                ${dims.map(([k, label]) => `<div class="lab-bar-row"><div><span>${label}</span><b id="diary-val-${k}">2</b></div>
+                    <input type="range" min="0" max="4" step="1" value="2" class="w-full" aria-label="${label}"
+                        oninput="document.getElementById('diary-val-${k}').innerText=this.value" id="diary-${k}"></div>`).join('')}
+                <button type="button" class="lab-primary" style="margin-top:12px" onclick="saveDiary()">記錄今天（${today}）</button></div>
+                ${last7.length ? `<div class="lab-card"><h3>最近 ${last7.length} 天平均</h3>
+                    ${dims.map(([k, label]) => `<div class="lab-bar-row"><div><span>${label}</span><b>${avg(k)}</b></div><div class="lab-track"><i style="width:${avg(k)}%"></i></div></div>`).join('')}
+                    <p class="lab-sub">共記錄 ${data.length} 天。哪一項最低，下週就先練那一項：具體感謝、回應好消息、吵架後主動修復、或一起做一件新鮮事。</p></div>` : ''}`;
+        }
+        function saveDiary() {
+            const today = new Date().toISOString().slice(0, 10);
+            const entry = { date: today };
+            ['resp', 'grat', 'repair', 'novel', 'close'].forEach(k => entry[k] = +aiEl('diary-' + k).value);
+            const data = diaryData().filter(d => d.date !== today);
+            data.push(entry);
+            try { localStorage.setItem('psyche_diary_v1', JSON.stringify(data.slice(-90))); } catch (e) {}
+            renderDiary();
+        }
+        // 把十個新工具按鈕注入愛情實驗室大廳
+        (function injectLabX() {
+            const rpBtn = document.querySelector('button[onclick="openRelationshipPlanner()"]');
+            if (!rpBtn) return;
+            const html = Object.entries(LABX).map(([key, t]) =>
+                `<button type="button" class="lab-card lab-option" onclick="openLabX('${key}')"><h3>${t.name}</h3><span class="lab-sub">${t.sub}・${labxItems(key).length} 題</span></button>`).join('');
+            rpBtn.insertAdjacentHTML('afterend', html + `<button type="button" class="lab-card lab-option" onclick="openDiary()"><h3>每日關係日記</h3><span class="lab-sub">回應性、感謝、修復、新鮮感・每天 30 秒看趨勢</span></button>`);
+        })();
 
 
     </script>
