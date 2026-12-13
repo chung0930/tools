@@ -485,10 +485,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     </style>
 </head>
 <body class="min-h-dvh flex flex-col selection:bg-primary-container selection:text-on-primary-container">
-<script>
-function mbtiToast(msg){var t=document.createElement('div');t.textContent=msg;t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);z-index:99999;max-width:min(92vw,480px);padding:12px 18px;border-radius:14px;background:#1f2937;color:#fff;font-size:15px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;overflow-wrap:anywhere';document.body.appendChild(t);setTimeout(function(){t.remove()},3600)}
-function mbtiConfirm(msg,onYes){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px';o.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;color:#111827;border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)"><p style="margin:0 0 18px;line-height:1.6"></p><div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button type="button" data-no style="min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid #d1d5db;background:#fff;cursor:pointer">取消</button><button type="button" data-yes style="min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:#dc2626;color:#fff;cursor:pointer">確定清除</button></div></div>';o.querySelector('p').textContent=msg;document.body.appendChild(o);o.querySelector('[data-no]').onclick=function(){o.remove()};o.querySelector('[data-yes]').onclick=function(){o.remove();onYes()};o.querySelector('[data-no]').focus()}
-</script>
 
     <!-- 隱藏的 SVG 液態玻璃光學折射濾鏡 -->
     <svg aria-hidden="true" class="pointer-events-none fixed h-0 w-0 opacity-0">
@@ -591,7 +587,7 @@ function mbtiConfirm(msg,onYes){var o=document.createElement('div');o.style.cssT
                             </h1>
 
                             <p class="text-on-surface-variant text-base md:text-lg max-w-[65ch]">
-                                成人 440 題、國中 400 題題庫，AI 依你的答案即時選下一題：明確的面向少問，接近中線或前後矛盾的自動追問。題數、情境、作答方式、報告詳細度全部由你選，並搭載 20 子面向、情境地圖、身份軸 A／T 與八維實測。
+                                成人 440 題、國中 400 題、高中 320 題題庫，AI 依你的答案即時選下一題：明確的面向少問，接近中線或前後矛盾的自動追問。題數、情境、作答方式、報告詳細度全部由你選，並搭載 20 子面向、情境地圖、身份軸 A／T 與八維實測。
                             </p>
                         </div>
 
@@ -599,7 +595,7 @@ function mbtiConfirm(msg,onYes){var o=document.createElement('div');o.style.cssT
                             <div class="bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30">
                                 <svg class="w-5 h-5 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                                 <div class="font-bold text-sm text-on-surface">AI 自適應選題</div>
-                                <div class="text-xs text-on-surface-variant">成人 440・國中 400 題庫</div>
+                                <div class="text-xs text-on-surface-variant">成人 440・國中 400・高中 320 題庫</div>
                             </div>
                             <div class="bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30">
                                 <svg class="w-5 h-5 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -3710,9 +3706,9 @@ E?old|2|old|T|以前吵架後，{T}會願意和好。
             downloadShareImage();
             try {
                 await navigator.clipboard.writeText(currentShareText);
-                mbtiToast('已下載分享圖片，並複製結果文字到剪貼簿！');
+                alert('已下載分享圖片，並複製結果文字到剪貼簿！');
             } catch (err) {
-                mbtiToast('已下載分享圖片。');
+                alert('已下載分享圖片。');
             }
         }
 
@@ -4745,7 +4741,487 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
         const aiEl = id => document.getElementById(id);
         const aiEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const aiLogistic = x => 1 / (1 + Math.exp(-x));
-        const aiBank = () => quizConfig.audience === 'student' ? AI_STUDENT_BANK : AI_ADULT_BANK;
+        const AI_ELEM_BANK = aiParseBank(`EI|0|1|S|2|新學期換座位，我會先跟新同桌打招呼。
+EI|0|-1|S|2|新學期換座位，我等新同桌先跟我說話。
+EI|0|1|P|1|公園裡有小朋友玩球，我會問能不能一起玩。
+EI|0|-1|P|1|公園裡有小朋友玩球，我先在旁邊看一會兒。
+EI|0|1|C|2|去才藝班第一天，我會主動認識旁邊的人。
+EI|0|-1|C|2|去才藝班第一天，我先安靜坐好聽老師說。
+EI|0|1|F|1|家裡來了客人，我喜歡跟他們聊天。
+EI|0|-1|F|1|家裡來了客人，我喜歡先待在自己房間。
+EI|1|1|L|2|上課知道答案，我喜歡舉手大聲回答。
+EI|1|-1|L|2|上課知道答案，我喜歡先小聲告訴同桌。
+EI|1|1|N|1|在平板上看到有趣影片，我想馬上分享給朋友。
+EI|1|-1|N|1|在平板上看到有趣影片，我喜歡自己慢慢看完。
+EI|1|1|F|2|在家有想法，我會直接說給家人聽。
+EI|1|-1|F|2|在家有想法，我會先想很久再說。
+EI|1|1|P|1|玩遊戲有新點子，我馬上說出來。
+EI|1|-1|P|1|玩遊戲有新點子，我先在心裡想好再說。
+EI|2|1|S|2|班上很多同學，我都喜歡跟他們玩。
+EI|2|-1|S|2|我喜歡跟一兩個好朋友一起玩。
+EI|2|1|P|1|下課時，我喜歡找一大群人玩遊戲。
+EI|2|-1|P|1|下課時，我喜歡跟好朋友安靜聊天。
+EI|2|1|G|2|認識新朋友，我覺得很開心。
+EI|2|-1|G|2|跟很熟的朋友在一起，我最自在。
+EI|2|1|T|1|校外教學時，我喜歡跟不同同學坐一起。
+EI|2|-1|T|1|校外教學時，我喜歡跟最熟的朋友坐一起。
+EI|3|1|L|2|小組要報告，我喜歡上台說給大家聽。
+EI|3|-1|L|2|小組要報告，我喜歡幫忙畫圖和整理資料。
+EI|3|1|C|1|班上表演節目，我喜歡站在前面。
+EI|3|-1|C|1|班上表演節目，我喜歡在後面幫忙。
+EI|3|1|S|2|體育課分組比賽，我喜歡大聲幫隊友加油。
+EI|3|-1|S|2|體育課分組比賽，我喜歡安靜專心看比賽。
+EI|3|1|T|1|假日出去玩，我喜歡跟很多人一起去。
+EI|3|-1|T|1|假日出去玩，我喜歡只跟家人慢慢逛。
+EI|4|1|P|2|跟朋友玩一整天，我還是很有精神。
+EI|4|-1|P|2|跟朋友玩一整天，回家我想安靜休息。
+EI|4|1|G|1|人多熱鬧的地方，讓我很興奮。
+EI|4|-1|G|1|人多熱鬧的地方，讓我想找安靜角落。
+EI|4|1|P|2|放學後，我還想去公園找朋友玩。
+EI|4|-1|F|2|放學後，我想回家自己看書休息。
+EI|4|1|G|1|朋友說我很活潑，常常笑得很開心。
+EI|4|-1|G|1|朋友說我很安靜，說話輕輕的。
+SN|0|1|L|2|看故事時，我記得主角做了哪些事。
+SN|0|-1|L|2|看故事時，我喜歡想主角為什麼這樣做。
+SN|0|1|L|1|老師講課時，舉生活例子我最容易懂。
+SN|0|-1|L|1|老師講課時，我喜歡想它跟別的事有什麼關係。
+SN|0|1|T|2|去動物園，我喜歡仔細看動物的樣子。
+SN|0|-1|T|2|去動物園，我喜歡想動物平常怎麼生活。
+SN|0|1|N|1|看影片學做東西時，我喜歡記住每個步驟。
+SN|0|-1|N|1|看影片學做東西時，我喜歡想為什麼要這樣做。
+SN|1|1|P|2|我喜歡玩現在手邊就有的玩具。
+SN|1|-1|P|2|我喜歡想像玩具變成太空船去旅行。
+SN|1|1|C|1|畫圖時，我喜歡畫我真的看過的東西。
+SN|1|-1|C|1|畫圖時，我喜歡畫想像中的怪獸和城堡。
+SN|1|1|S|2|我喜歡聊今天學校發生的事。
+SN|1|-1|G|2|我喜歡聊長大以後想做的事。
+SN|1|1|G|1|看雲時，我會看它有多白、多大。
+SN|1|-1|G|1|看雲時，我會想像雲裡住著小精靈。
+SN|2|1|L|2|數學題，我喜歡一步一步慢慢算。
+SN|2|-1|L|2|數學題，我喜歡想更快的新方法。
+SN|2|1|P|1|拼積木時，我喜歡照圖片一步一步拼。
+SN|2|-1|P|1|拼積木時，我喜歡自己想新的拼法。
+SN|2|1|L|2|做實驗時，我喜歡照老師的步驟做。
+SN|2|-1|L|2|做實驗時，我好奇換一種材料會怎樣。
+SN|2|1|C|1|學摺紙時，我喜歡照圖慢慢摺。
+SN|2|-1|C|1|學摺紙時，我喜歡試著摺出新形狀。
+SN|3|1|P|2|學騎腳踏車，我喜歡直接上去試。
+SN|3|-1|P|2|學騎腳踏車，我先在腦中想怎麼騎。
+SN|3|1|T|1|去新公園，我喜歡到處走走看看。
+SN|3|-1|T|1|去新公園前，我喜歡先想像那裡的樣子。
+SN|3|1|C|2|學新歌時，我喜歡跟著唱很多次。
+SN|3|-1|C|2|學新歌時，我喜歡先想歌詞在說什麼故事。
+SN|3|1|F|1|吃新食物時，我喜歡先咬一小口試試。
+SN|3|-1|F|1|吃新食物前，我喜歡先猜它是什麼味道。
+SN|4|1|C|2|美勞課，我喜歡照老師的範例做。
+SN|4|-1|C|2|美勞課，我喜歡做跟別人不一樣的作品。
+SN|4|1|P|1|玩遊戲時，我喜歡用以前贏過的方法。
+SN|4|-1|P|1|玩遊戲時，我喜歡試從沒用過的新招。
+SN|4|1|F|2|去餐廳，我喜歡點吃過又喜歡的菜。
+SN|4|-1|F|2|去餐廳，我喜歡點從沒吃過的新菜。
+SN|4|1|L|1|寫故事時，我喜歡寫真的發生過的事。
+SN|4|-1|L|1|寫故事時，我喜歡編神奇的冒險故事。
+TF|0|1|S|2|朋友吵架時，我先想誰說得有道理。
+TF|0|-1|S|2|朋友吵架時，我先安慰哭的人。
+TF|0|1|L|1|同學答案和我不同，我先檢查誰算對了。
+TF|0|-1|L|1|同學答案和我不同，我先怕他會難過。
+TF|0|1|P|2|選遊戲規則時，我先想這樣公不公平。
+TF|0|-1|P|2|選遊戲規則時，我先想大家玩得開不開心。
+TF|0|1|F|1|家人意見不同時，我先想哪個方法最好。
+TF|0|-1|F|1|家人意見不同時，我先想誰的心情最不好。
+TF|1|1|S|2|班規寫好的事，大家都要照著做。
+TF|1|-1|S|2|同學生病時，班規可以有一點彈性。
+TF|1|1|P|1|玩遊戲輸了，就要照規則接受結果。
+TF|1|-1|P|1|玩遊戲有人快哭了，我願意改一下規則。
+TF|1|1|F|2|分餅乾時，每個人一樣多最公平。
+TF|1|-1|F|2|分餅乾時，肚子很餓的人可以多一點。
+TF|1|1|G|1|排隊時，先來的人就該先排前面。
+TF|1|-1|G|1|排隊時，腳受傷的人可以先排前面。
+TF|2|1|S|2|朋友寫錯字，我會直接告訴他。
+TF|2|-1|S|2|朋友寫錯字，我怕他難過，會小聲提醒。
+TF|2|1|L|1|老師講錯時，我敢舉手提醒。
+TF|2|-1|L|1|老師講錯時，我怕老師生氣，先忍住。
+TF|2|1|P|2|朋友的遊戲方法不對，我會直接說出來。
+TF|2|-1|P|2|朋友的遊戲方法不對，我先陪他玩完再說。
+TF|2|1|F|1|家人做錯事，我會直接說哪裡不對。
+TF|2|-1|F|1|家人做錯事，我會先想怎麼說才不傷人。
+TF|3|1|L|2|朋友考不好，我先幫他看錯在哪裡。
+TF|3|-1|L|2|朋友考不好，我先陪他說話鼓勵他。
+TF|3|1|C|1|小組作品有錯，我會指出來一起改。
+TF|3|-1|C|1|小組作品有錯，我先說大家做得好的地方。
+TF|3|1|G|2|朋友跌倒哭了，我先看傷口要怎麼處理。
+TF|3|-1|G|2|朋友跌倒哭了，我先抱抱他安慰他。
+TF|3|1|F|1|家人的東西壞了，我先想怎麼修好它。
+TF|3|-1|F|1|家人的東西壞了，我先安慰他不要難過。
+TF|4|1|S|2|被誤會時，我一定要把事情說清楚。
+TF|4|-1|S|2|被誤會時，我先冷靜，等大家心情好再說。
+TF|4|1|P|1|大家選不出遊戲時，投票決定最公平。
+TF|4|-1|P|1|大家選不出遊戲時，我希望大家都開心就好。
+TF|4|1|S|2|賽跑誰先到，我想請老師看清楚。
+TF|4|-1|S|2|賽跑誰先到，我不想吵架，大家開心就好。
+TF|4|1|F|1|家裡要選看什麼節目，我覺得輪流選最公平。
+TF|4|-1|F|1|家裡要選看什麼節目，我讓家人開心最重要。
+JP|0|1|S|2|我的書包常常整理得很整齊。
+JP|0|-1|S|2|我的書包常常亂亂的，要找東西翻很久。
+JP|0|1|F|1|出門前，我會檢查書包帶齊了沒。
+JP|0|-1|F|1|出門前，我抓起書包就走，忘了再說。
+JP|0|1|P|2|我的玩具都有固定的家。
+JP|0|-1|P|2|我的玩具隨手放，要玩時再找。
+JP|0|1|G|1|做事前，我喜歡先想好要做哪幾件。
+JP|0|-1|G|1|做事時，我想到什麼就先做什麼。
+JP|1|1|T|2|校外教學前，我想先知道去哪裡玩。
+JP|1|-1|T|2|校外教學去哪裡都好，到時候再說。
+JP|1|1|F|1|假日要做什麼，我喜歡先跟家人說好。
+JP|1|-1|F|1|假日要做什麼，睡醒再決定就好。
+JP|1|1|C|2|上才藝課前，我喜歡先知道今天學什麼。
+JP|1|-1|C|2|上才藝課學什麼都好，到了就知道。
+JP|1|1|N|1|玩平板新遊戲前，我喜歡先聽懂規則。
+JP|1|-1|N|1|玩平板新遊戲時，我喜歡邊玩邊學規則。
+JP|2|1|F|2|回家後，我喜歡先寫完功課再玩。
+JP|2|-1|F|2|回家後，我喜歡先玩，晚一點再寫功課。
+JP|2|1|L|1|要交的作品，我喜歡提早幾天做完。
+JP|2|-1|L|1|要交的作品，我常常最後一天才趕完。
+JP|2|1|F|2|明天要用的東西，我今晚就先準備好。
+JP|2|-1|F|2|明天要用的東西，我明早再找也來得及。
+JP|2|1|G|1|約好見面的時間，我喜歡提早到。
+JP|2|-1|G|1|約好見面的時間，我差不多到就好。
+JP|3|1|F|2|每天差不多的作息，讓我覺得安心。
+JP|3|-1|G|2|每天都一樣好無聊，我喜歡有新鮮事。
+JP|3|1|P|1|跟朋友約玩，我喜歡先說好時間地點。
+JP|3|-1|P|1|跟朋友約玩，時間地點大概就好。
+JP|3|1|F|2|睡覺前做一樣的事，我比較好睡。
+JP|3|-1|F|2|睡覺前做什麼都好，每天不同也沒關係。
+JP|3|1|T|1|上學走一樣的路，我覺得很安心。
+JP|3|-1|T|1|上學換一條新路走，我覺得很有趣。
+JP|4|1|C|2|畫圖前，我喜歡先想好要畫什麼。
+JP|4|-1|C|2|畫圖時，我喜歡邊畫邊想，想到哪畫到哪。
+JP|4|1|L|1|寫故事前，我喜歡先想好開頭和結尾。
+JP|4|-1|L|1|寫故事時，我喜歡邊寫邊想結局。
+JP|4|1|P|2|搭積木城堡前，我喜歡先想好樣子。
+JP|4|-1|P|2|搭積木城堡時，我喜歡隨手搭出新樣子。
+JP|4|1|C|1|做手工前，我喜歡先看說明再開始。
+JP|4|-1|C|1|做手工時，我喜歡直接試，錯了再改。`, 'EL', 'daily');
+        const AI_SENIOR_BANK = aiParseBank(`EI|0|1|S2|1|高一新生訓練分到陌生班級，你會主動跟鄰座同學交換聯絡方式。
+EI|0|1|S1|1|社團博覽會逛攤位時，你會自己走上前問學長姐社團在做什麼。
+EI|0|1|L2|2|分組報告組員彼此不熟，你會先開口提議建群組並約討論時間。
+EI|0|1|W|1|打工第一天休息時間，你會主動跟同事聊學校和排班的事。
+EI|0|1|N1|2|班級群組好幾天沒人說話，你會丟出話題把氣氛帶起來。
+EI|0|1|T|2|畢業旅行和不熟的同學同房，你會主動找話題聊到睡前。
+EI|0|1|G1|3|選組後進到新班級，你傾向主動認識人，而不是等別人來找你。
+EI|0|1|R1|2|對某位同學有好感時，你會找機會主動開啟對話。
+EI|0|-1|S2|1|新生訓練坐在陌生同學旁邊，你多半等對方先開口才接話。
+EI|0|-1|S3|1|社團迎新要自我介紹，你希望被點到再說，不會搶先舉手。
+EI|0|-1|L2|2|分組名單公布後，你通常等組長來聯絡你才加入討論。
+EI|0|-1|W|3|打工遇到不熟的同事，你先觀察幾天，不急著搭話交朋友。
+EI|0|-1|N1|1|班級群組在熱聊時，你多半看過就好，很少主動發言。
+EI|0|-1|T|2|畢業旅行自由活動，你寧可跟著熟朋友走，不去認識別班的人。
+EI|0|-1|G1|3|進入新環境時，你需要時間暖機，不會立刻主動連結別人。
+EI|0|-1|R1|3|喜歡一個人時，你傾向默默留意，很少主動製造接近的機會。
+EI|1|1|L2|1|課堂報告時，你能自然地看著全班把想法講完。
+EI|1|1|F1|1|學測模考考差那天，你回家會主動跟家人說自己的心情。
+EI|1|1|D1|3|被老師當眾指正作業錯誤，你會當場說明自己的想法。
+EI|1|1|S3|3|和朋友吵架後，你習慣把不滿直接說清楚，不想悶著。
+EI|1|1|C1|1|社團成果發表，你樂意上台介紹自己負責的作品。
+EI|1|1|N1|2|考上理想校系或拿到好成績，你會想立刻發限動分享。
+EI|1|1|G|3|開心或難過時，你的情緒通常很容易被身邊的人看出來。
+EI|1|1|L1|2|備審面試練習時，你能侃侃而談自己的經歷與動機。
+EI|1|-1|L2|1|課堂報告前你反覆默念稿子，上台只想趕快講完坐下。
+EI|1|-1|F1|3|升學壓力大到想哭時，你多半自己消化，不太跟家人提起。
+EI|1|-1|D1|2|被老師誤會遲交作業，你寧可私下解釋也不想當眾爭辯。
+EI|1|-1|S3|3|和朋友有心結時，你常先在心裡想很久，不輕易說出口。
+EI|1|-1|C1|1|自己的作品被選上展出，你不太想上台受矚目。
+EI|1|-1|N1|3|拿到好成績你也很少公開分享，覺得自己知道就好。
+EI|1|-1|G|3|就算內心波動很大，你外表通常看不出明顯變化。
+EI|1|-1|L1|3|備審面試要談個人特質時，你常覺得很難把自己說出口。
+EI|2|1|S1|1|園遊會或校慶人擠人，你反而覺得越熱鬧越好玩。
+EI|2|1|S2|3|跨校營隊或研習，你喜歡一次認識很多不同學校的人。
+EI|2|1|N2|1|玩多人遊戲時，你樂意跟陌生玩家組隊並開語音聊天。
+EI|2|1|W|2|當社團幹部要對外聯絡廠商或友校，你覺得這是拓展人脈的好機會。
+EI|2|1|T|1|畢業旅行晚會全校一起嗨，你會擠到前面跟著跳。
+EI|2|1|G|3|你覺得朋友越多越好，不同圈子都能聊得來。
+EI|2|1|L3|2|讀書會或學伴計畫，你喜歡找很多人一起討論、互相督促。
+EI|2|1|M|2|班費或社團經費要募款拉贊助，你願意去跟店家和校友開口。
+EI|2|-1|S1|1|校慶人潮太多時，你會想躲到圖書館或教室休息。
+EI|2|-1|S2|2|跨校活動結束後，你只會跟其中一兩個人保持聯絡。
+EI|2|-1|N2|1|玩遊戲你偏好跟固定幾個好友組隊，不愛隨機配對陌生人。
+EI|2|-1|W|3|比起認識一堆人，你更重視少數能談心事的深交朋友。
+EI|2|-1|T|2|畢業旅行你最喜歡的時光，是和幾個好友在房間深夜聊天。
+EI|2|-1|G|3|社交場合太多時你會覺得耗電，需要獨處才能恢復。
+EI|2|-1|L3|2|準備學測時你偏好自己讀，或只跟一兩位學伴互相打氣。
+EI|2|-1|S3|2|午餐時間你習慣跟固定小圈子吃飯，不太想加入大團體。
+EI|3|1|L2|1|老師徵求志願者上台解題，你常是先舉手的那幾個。
+EI|3|1|S1|2|班級要辦謝師宴或同樂會，你會跳出來負責策劃和主持。
+EI|3|1|W|1|打工店裡突然忙起來，你喜歡在外場跑來跑去招呼客人。
+EI|3|1|T|2|畢業旅行行程排得很滿，你覺得這樣才不浪費、玩得夠本。
+EI|3|1|C1|3|想到社團活動的新點子，你會馬上找人試做看看效果。
+EI|3|1|P1|1|連假沒人約你出門，你會覺得悶，主動揪朋友去逛街或打球。
+EI|3|1|G1|3|遇到升學抉擇時，你傾向先行動打聽、參觀校系再慢慢想。
+EI|3|1|D2|2|跟同學有誤會，你想立刻約出來當面談開。
+EI|3|-1|L2|3|老師拋出討論問題時，你習慣先在心裡想完整才發言。
+EI|3|-1|S1|3|參加完熱鬧的校慶活動，你需要安靜時間整理自己的感受。
+EI|3|-1|W|1|打工選工作內容，你偏好後場整理或補貨，少跟客人互動。
+EI|3|-1|T|2|畢業旅行你寧可少去幾個景點，慢慢逛、拍照、發呆。
+EI|3|-1|C1|3|創作前你會先在腦中構思很久，不急著動手或分享。
+EI|3|-1|P1|1|連假整天待在家讀書追劇，你覺得充實又放鬆。
+EI|3|-1|G1|3|面對選組或填志願，你需要長時間獨自思考才做決定。
+EI|3|-1|D2|3|跟同學有誤會，你想先冷靜幾天，想清楚再談。
+EI|4|1|S3|1|朋友形容你很好揪，臨時約你通常都會到。
+EI|4|1|L2|2|小組討論氣氛沉悶時，你會開玩笑把大家逗笑。
+EI|4|1|S1|1|運動會大隊接力，你會在場邊大聲幫同學加油。
+EI|4|1|F1|2|家庭聚餐有親戚來，你會主動招呼、陪長輩聊天。
+EI|4|1|N1|1|你在社群上常留言互動，朋友的貼文幾乎都會回。
+EI|4|1|W|2|擔任社團幹部時，你樂意站在台前帶氣氛、喊口號。
+EI|4|1|G|3|你在人群中通常是被注意到的那一個，存在感很強。
+EI|4|1|R1|3|跟喜歡的人相處，你會表現得很熱情，讓對方感受到。
+EI|4|-1|S3|1|朋友形容你安靜低調，不太會成為全場焦點。
+EI|4|-1|L2|2|小組討論時你多半專心聽，偶爾才補充一句。
+EI|4|-1|S1|1|運動會你偏好在看台默默看比賽，不太想大聲吶喊。
+EI|4|-1|F1|2|家庭聚餐親戚很多時，你會找個角落安靜吃飯滑手機。
+EI|4|-1|N1|1|你的社群帳號很少發文，多半只是瀏覽別人的動態。
+EI|4|-1|W|3|就算當幹部，你也偏好幕後做事，不想站到台前。
+EI|4|-1|G|3|你不喜歡被眾人注視，平平淡淡不被打擾最舒服。
+EI|4|-1|R1|3|跟喜歡的人相處，你表現得很含蓄，不太敢太熱情。
+SN|0|1|L1|1|準備學測時，我喜歡先把歷屆題的題型、配分和常錯選項整理成表，再照表複習
+SN|0|1|L2|2|分組報告要交代研究結果時，我會先列出實際查到的數據和日期，不太想先講大道理
+SN|0|1|G|1|同學問我畢旅那天行程怎麼排，我會直接講幾點集合、坐哪台車、午餐在哪吃
+SN|0|1|F1|2|家人問我備審資料準備得怎樣，我會拿出已經完成的頁數和還缺哪幾份證明給他們看
+SN|0|1|W|1|打工交班時，我希望上一班把庫存剩幾杯、哪台機器有問題都寫清楚，不要只說大概還好
+SN|0|1|L3|2|自學英文單字時，例句裡有真實場景和搭配詞，我比只看中文意思更容易記住
+SN|0|1|S3|3|小圈朋友在聊社團成發，我會先確認場地租借時間和器材清單，再討論氣氛想要怎樣
+SN|0|1|T|2|規劃畢旅自由活動時，我會先查地圖上的距離和公車班次，不喜歡只憑感覺說應該很近
+SN|0|-1|L3|2|讀歷史時，我常會去想同一事件背後權力怎麼流動，而不是只背年份和人名
+SN|0|-1|G1|3|選系時比起查各校錄取分數，我更常想像自己十年後想成為什麼樣的人，再回推現在的選擇
+SN|0|-1|L2|2|做專題時，我喜歡先想一個能解釋很多現象的核心概念，再去找資料驗證它
+SN|0|-1|P2|3|深夜睡不著時，我腦中常冒出如果時間可以倒流、平行世界存在這類沒有標準答案的問題
+SN|0|-1|S|1|和朋友聊天時，聊到人生意義或未來社會會變怎樣，我通常比聊最近買了什麼更有興趣
+SN|0|-1|C1|2|寫作文時，我喜歡用一個象徵或隱喻貫穿全篇，讓具體事件背後還有一層意思
+SN|0|-1|L1|2|學測國文閱讀題裡，我對作者真正想暗示什麼的推敲，比找原文哪一句出現過更吸引我
+SN|0|-1|N1|3|在社群上看到一則熱門貼文，我常先想它反映了什麼世代心態，而不是只看按讚數多少
+SN|1|1|G1|2|選社團時，我會先看練習時間會不會撞到補習、要繳多少社費，再決定要不要加入
+SN|1|1|M|1|存錢買平板前，我會算打工幾週能存到、還要留多少交通和午餐錢，不會先幻想買了多好用
+SN|1|1|L1|2|學測剩一百天時，我寧可把每天能讀完的章節排實在，也不排一張看起來很厲害但做不完的表
+SN|1|1|T|1|畢旅想去的景點如果車程太遠又要另外付費，我通常會直接換成順路又便宜的選擇
+SN|1|1|W|2|打工排班衝突時，我會先看哪一班真的缺人、時薪多少，再決定要不要跟店長喬
+SN|1|1|F|2|家人討論假日出遊時，我會先提醒預算和塞車時間，避免大家興沖沖訂了卻後悔
+SN|1|1|L|1|老師說專題可以自由發揮時，我還是會先確認評分標準和截止日，免得做得太天馬行空被扣分
+SN|1|1|S|3|朋友揪我臨時去外縣市玩，我會先想明天要不要早起、回程車票買不買得到，再答應
+SN|1|-1|C|2|社團要辦迎新時，我腦中會先浮現好幾種沒人做過的主題，哪怕執行起來有點麻煩也想試
+SN|1|-1|P2|3|睡前我常想像如果自己考上完全不同領域的科系，人生會走出什麼另一條路
+SN|1|-1|G1|2|選系諮詢時，就算老師說某科系出路不穩，只要我覺得它有未來可能性，我還是會認真考慮
+SN|1|-1|L2|1|分組專題一開始，我喜歡先丟出大膽的假設和願景，細節能不能做到之後再想辦法
+SN|1|-1|R|3|和喜歡的人聊天時，我會忍不住想像以後一起去哪旅行、過什麼生活，哪怕現在還沒在一起
+SN|1|-1|N|2|看到新的AI工具或科技新聞，我會先想它五年後可能改變學校和工作的方式
+SN|1|-1|T|2|畢旅前查景點時，那種還沒被很多人發現、照片很少的地方反而更吸引我去探險
+SN|1|-1|L3|1|自學新技能時，我常先想學會後能做出什麼酷作品，而不是先算要花多少小時練習基本功
+SN|2|1|L1|1|數學卡關時，我喜歡看老師完整算一遍例題的步驟，照著同樣方法練幾題就會了
+SN|2|1|W|1|打工學做飲料時，店長直接示範一次手勢和比例，比講一堆原理讓我學得快
+SN|2|1|L3|2|準備備審時，我會找學長姐的範本來看版面怎麼排、字數怎麼抓，再套用到自己的資料
+SN|2|1|G|2|手機或平板出問題時，我先照網路上別人實測有效的步驟修，不太想先研究它為什麼壞
+SN|2|1|L2|2|專題要做問卷時，我覺得先發給十個人試填看哪裡看不懂，比先讀問卷設計理論更重要
+SN|2|1|F1|1|家人教我煮菜或修東西時，我喜歡站在旁邊看他做一次，下次自己照做就好
+SN|2|1|S|3|社團學長姐分享升學經驗時，我最想聽的是他們實際怎麼排讀書時間、哪裡踩過雷
+SN|2|1|M|2|買參考書前，我會先翻同學用過的那本看題目難度和解答清不清楚，再決定要不要買
+SN|2|-1|L|2|上物理或化學課時，我喜歡先懂公式背後的模型，知道為什麼這樣推，題目變形也不怕
+SN|2|-1|L3|3|自學程式或剪輯時，我會先看整體架構和概念圖，弄懂邏輯後再去記快捷鍵和語法
+SN|2|-1|L1|2|學測複習社會科時，我會把不同章節用因果關係串成一張圖，而不是一課一課分開背
+SN|2|-1|C1|2|做美術或設計作業前，我喜歡先想作品想表達的理念和風格脈絡，再決定用什麼技法
+SN|2|-1|G1|3|選系時我會去看這個領域的核心理論在研究什麼，而不只看畢業後能做哪些工作
+SN|2|-1|D|2|和同學意見不合時，我會想先找出雙方主張背後的原則差在哪，而不是只爭誰的做法比較方便
+SN|2|-1|N1|1|在網路上學新東西時，講者先講清楚整體框架的那種影片，我比純操作教學更看得下去
+SN|2|-1|L2|3|專題報告時，我希望能提出一個自己的解釋模型，哪怕數據還不完整，也比只整理資料有成就感
+SN|3|1|T|1|畢旅去一個沒去過的城市，我喜歡自己走走看看、吃當地小吃，親身感受比看攻略影片更實在
+SN|3|1|L|2|生物或地科實驗課能親手操作時，我記得的東西比只看課本圖示多很多
+SN|3|1|W|2|打工第一週，我寧可多站幾次櫃檯被客人問倒，也不想只在旁邊看訓練影片
+SN|3|1|S3|1|判斷一個社團適不適合我，我會先去參加一次社課感受氣氛，而不是只看社群介紹
+SN|3|1|R|3|和對方合不合得來，我覺得一起出去玩一次、遇到突發狀況時的反應，比聊天聊很久更準
+SN|3|1|G|1|買鞋或制服外套時，我一定要試穿走幾步，尺寸表寫得再清楚我也不敢直接網購
+SN|3|1|F|2|家人說某間補習班很好，我還是想先去試聽一堂，親自感受老師講法合不合我
+SN|3|1|L3|2|背英文或歷史時，把內容講給同學聽或自己演一次，比默默重讀好幾遍更記得住
+SN|3|-1|L1|2|學測題目沒見過時，我喜歡用刪去法和題幹線索推測答案，不一定要做過一模一樣的題型
+SN|3|-1|P2|3|一個人想事情時，我常在腦中模擬各種情境的後果，還沒真的發生就先想好幾種應對
+SN|3|-1|G1|2|選系前沒辦法每間都去參觀，我會看課程地圖和學長姐訪談，在腦中拼出那個科系的樣子
+SN|3|-1|S|2|新同學還沒熟之前，我會從他說話的方式和選的社團，推測他大概是什麼個性的人
+SN|3|-1|L2|3|專題資料不完整時，我能接受先用合理推論補上缺口，之後再慢慢找證據修正
+SN|3|-1|C|1|看小說或電影時，結局還沒揭曉我就喜歡猜伏筆和人物動機，猜中比看完本身還有趣
+SN|3|-1|D|2|和朋友吵架後，我會回想整段對話推敲他真正介意的是什麼，而不是只記得他說了哪句重話
+SN|3|-1|N|3|看到一則新聞標題，我會先推測事件背後可能的原因和後續發展，再點進去看內容對不對
+SN|4|1|L1|1|學測複習我有一套固定順序和作息，照著走比較安心，臨時大改反而容易亂掉
+SN|4|1|W|1|打工時店裡有標準流程，我就照流程做，不太會自己發明新做法，免得被店長念
+SN|4|1|L2|2|分組報告的格式老師有給範例時，我照範例排就好，不需要為了特別而改得面目全非
+SN|4|1|F1|2|過年或家族聚餐的傳統做法，我覺得照往年來就很好，不用每年都想新花樣
+SN|4|1|G|1|每天上學的路線和早餐店我很少換，熟悉的安排讓我不用一早花腦力做決定
+SN|4|1|S|2|班上辦活動時，用去年學長姐辦過、證明可行的流程，我覺得比重新設計安全得多
+SN|4|1|L3|3|讀書方法找到一套有效的之後，我會持續用下去，不太會因為看到新方法就馬上換掉
+SN|4|1|T|2|畢旅行程跟著旅行社或老師排好的走就好，我不太想自己另外加一堆沒驗證過的行程
+SN|4|-1|C1|2|社團成發或校慶表演時，我最想做的是沒人做過的呈現方式，重複去年的節目會讓我提不起勁
+SN|4|-1|L2|2|專題題目大家都做類似的時，我會想換一個角度切入，哪怕資料比較難找也值得
+SN|4|-1|G1|3|升學選系時，我不太想只因為成績落點或家人期待就選熱門科系，會想走一條自己的路
+SN|4|-1|L|1|老師規定報告格式時，我常想在允許範圍內加一點自己的設計，讓它不要跟全班長得一樣
+SN|4|-1|N1|2|經營社群帳號或班帳時，我喜歡嘗試新的貼文形式，跟著別人一樣的模板發文很無聊
+SN|4|-1|P|3|獨處時我常會想如果學校制度可以重來，我會怎麼重新設計課程和考試方式
+SN|4|-1|D|2|班上規矩或分組方式讓我覺得不合理時，我會想提出新方案，而不是覺得反正一直都這樣
+SN|4|-1|M|1|打工賺到錢後，與其照大家都買的東西花掉，我更想把錢投入一個自己想嘗試的新興趣或計畫
+TF|0|1|L|2|學測模考成績掉了，我先把錯題依粗心、觀念不清、時間不夠分類，再決定補救順序。
+TF|0|1|G|1|做決定前，我習慣先列出每個選項的成本、風險和可能結果，比較完再選。
+TF|0|1|C|3|社團預算不夠辦成發時，我先算場地、器材、宣傳各能砍多少，不先煩惱誰會失望。
+TF|0|1|S|2|朋友跟我抱怨分組被雷，我會先問清楚誰負責什麼、哪個環節出錯，幫他理出解決辦法。
+TF|0|1|W|2|打工排班跟補習撞期，我先查時薪、通勤和缺課損失，哪邊代價低就選哪邊。
+TF|0|1|F1|3|爸媽希望我選他們看好的科系，我先查錄取分數、課程內容和出路數據，再跟他們討論。
+TF|0|1|L2|1|小組報告進度落後，我先拆任務、估每份要花幾小時，重新分配才不會開天窗。
+TF|0|1|D2|2|被同學誤會在背後講壞話，我先把時間、地點、原話整理清楚，用事實還原經過。
+TF|0|-1|L|2|學測模考成績掉了，我先找人聊聊那種挫敗感，情緒穩下來才有力氣檢討錯題。
+TF|0|-1|G|1|做決定前，我會先想這個選擇會不會讓重要的人難受，感受對了才比較安心。
+TF|0|-1|C|3|社團預算不夠辦成發，我先安撫練了很久的社員，怕他們覺得努力被白費了。
+TF|0|-1|S|2|朋友跟我抱怨分組被雷，我先聽他罵完、陪他難過，晚點再一起想怎麼辦。
+TF|0|-1|W|2|打工排班跟補習撞期，我會先想店長和同事臨時找不到人的壓力，不忍心直接拒絕。
+TF|0|-1|F1|3|爸媽希望我選他們看好的科系，我先想他們擔心我未來的那份心情，不想讓他們失望。
+TF|0|-1|L2|1|小組報告進度落後，有人快哭了，我先陪他緩一緩，覺得人撐住比進度更重要。
+TF|0|-1|D2|2|被同學誤會在背後講壞話，我最在意的是他怎麼看我，很想先修復彼此的信任。
+TF|1|1|L|3|考試時旁邊同學想抄我的答案，再熟我也不給，作弊就是作弊，沒什麼好商量。
+TF|1|1|C|2|我是社團幹部，好朋友遲交社費，我照樣照規矩催繳，不能因為交情就開先例。
+TF|1|1|G|1|答應別人的事就算後來很累，我也會做完，承諾不能看心情打折。
+TF|1|1|W|2|打工時同事拜託我幫他打卡，我會拒絕，造假一次之後規矩就守不住了。
+TF|1|1|S3|3|小圈子裡有人偷看別人的私訊截圖拿來笑，我覺得不對就直說，不會因為怕被排擠裝沒事。
+TF|1|1|L2|2|分組報告有人完全沒做事，我主張他的名字不該掛上去，付出和分數要成比例。
+TF|1|1|T|1|老師給分標準前後不一致，我會拿著考卷去問清楚，希望全班都用同一套標準。
+TF|1|1|N1|2|社群上大家轉發未證實的八卦，我不會跟著按讚留言，對就是對、錯就是錯。
+TF|1|-1|L|3|考試時同學慌到快哭、偷瞄我的答案，我知道不對，但會很掙扎，怕他這科直接被當掉。
+TF|1|-1|C|2|我是社團幹部，好朋友家裡出事遲交社費，我會先幫他墊或緩一緩，規矩可以彈性一點。
+TF|1|-1|G|1|答應別人的事如果對方真的有難處，我願意改期或取消，不想把人逼到絕路。
+TF|1|-1|W|2|打工同事臨時家裡有急事拜託我代班，就算我很累，也會先體諒他再想辦法。
+TF|1|-1|S3|3|小圈子裡有人講錯話惹大家不高興，我會替他緩頰，怕他從此被冷落、沒朋友。
+TF|1|-1|L2|2|分組報告有人沒做事是因為照顧生病的家人，我主張先給他補做的機會，不要直接除名。
+TF|1|-1|T|1|老師給分嚴格但有同學家裡出事，我希望老師能通融一次，別讓一次意外毀掉整學期。
+TF|1|-1|N1|2|朋友在社群發了不恰當的文被圍剿，我會私訊提醒他刪掉，而不是公開跟著罵。
+TF|2|1|L|2|老師說某個解法一定最快，我會自己驗算別的方法，確認真的比較好才信。
+TF|2|1|G|3|看到升學講座說某科系保證高薪，我先查畢業生數據和課程，懷疑宣傳有誇大。
+TF|2|1|C|1|社團學長說去年都這樣辦，我會問為什麼不能改，舊做法不代表就是對的。
+TF|2|1|S|2|朋友說某個補習班老師超神，我會追問他實際進步多少、跟誰比，不輕易跟著報名。
+TF|2|1|F|3|爸媽說讀某校以後才有出息，我會反問依據是什麼，想聽到理由而不是一句為你好。
+TF|2|1|M|1|滑到短影音說三天背完學測單字，我先想這合不合理，多半會找反例來驗證。
+TF|2|1|L2|2|小組報告的結論大家都點頭，我還是會挑出證據最弱的地方，要求補資料再定稿。
+TF|2|1|P|3|班上投票決定畢旅地點，我會質疑票數算法公不公平，少數人的需求有沒有被算進去。
+TF|2|-1|L|2|老師說某個解法最快，我通常先照著學，相信老師的經驗，之後熟了再說。
+TF|2|-1|G|3|升學講座推薦某科系時，我容易被學長姐的真誠分享打動，覺得他們是真心想幫忙。
+TF|2|-1|C|1|社團學長說去年都這樣辦，我傾向先配合，維持團隊和氣比爭論做法更重要。
+TF|2|-1|S|2|朋友熱情推薦補習班，我會想他是為我好，先去試聽看看，不想直接潑他冷水。
+TF|2|-1|F|3|爸媽勸我選穩定的路，我會先接納他們的擔心，覺得順著長輩經驗走也是一種安心。
+TF|2|-1|M|1|看到同學分享讀書撇步，我會先存下來試試看，相信大家分享都是出於好意。
+TF|2|-1|L2|2|小組報告大家都同意結論時，我不太會再挑毛病，怕拖慢進度又傷感情。
+TF|2|-1|P|3|班上投票決定畢旅地點，就算不是我想要的，我也接受結果，不想讓氣氛變僵。
+TF|3|1|L2|3|同學報告講得卡卡的，我會直接指出哪幾頁邏輯跳太快、數據沒出處，改了才會進步。
+TF|3|1|C|2|社員練團一直搶拍，我會當場點出來，與其好聽話，不如讓他知道問題在哪。
+TF|3|1|G|1|我給別人建議時習慣先講缺點，優點不用特別提，重點是把問題修好。
+TF|3|1|W|3|打工新人結帳老是少錢，我會明確告訴他錯在哪一步，含糊帶過只會再犯。
+TF|3|1|S|2|朋友穿搭或髮型怪怪的問我意見，我會老實說哪裡不搭，不會只說好看。
+TF|3|1|L|1|我檢討自己的考卷時專挑錯的地方看，答對的題目沒什麼好慶祝的。
+TF|3|1|D1|2|被老師批評報告太淺，我先想他說得對不對，對的話就認，回去補深一點。
+TF|3|1|R|3|另一半或好朋友做事拖拖拉拉，我會直接講這樣會害到大家，不太會包裝說法。
+TF|3|-1|L2|3|同學報告講得卡卡的，我先誇他準備得很用心，再小聲建議哪裡可以更順。
+TF|3|-1|C|2|社員練團一直搶拍，我先肯定他有進步，再陪他慢慢對拍，怕他失去信心。
+TF|3|-1|G|1|我給別人建議時習慣先講做得好的地方，讓對方有力量再面對要改的部分。
+TF|3|-1|W|3|打工新人結帳少錢，我先安慰他別慌，陪他重算一次，怕他被罵到不敢來上班。
+TF|3|-1|S|2|朋友問我新髮型好不好看，就算不太適合，我也會先找一個優點真心誇他。
+TF|3|-1|L|1|我檢討考卷時會先看自己進步的地方，告訴自己努力有回報，再看錯題。
+TF|3|-1|D1|2|被老師批評報告太淺，我會難過很久，很希望老師也能看見我花的心力。
+TF|3|-1|R2|3|跟好朋友吵架和好後，我會先說我很珍惜這段關係，再慢慢談彼此不舒服的地方。
+TF|4|1|G|2|該做決定的時候我不拖，選好志願順序就送出，反覆改只會更焦慮。
+TF|4|1|C|3|社團幹部開會吵不出結果，我會拍板定案並分配工作，先動起來再修正。
+TF|4|1|S|1|朋友一直猶豫要不要告白，我會勸他想清楚就去做，拖著對誰都不好。
+TF|4|1|L|2|學測倒數時我砍掉弱科的冷門單元，集中火力搶能拿的分，不貪心全都要。
+TF|4|1|F|3|跟爸媽談升學談不攏，我會堅定說出我的選擇和理由，不會因為他們失望就改口。
+TF|4|1|W|1|打工店長臨時要我加班到深夜，我會直接拒絕並說明隔天要考試，界線要講清楚。
+TF|4|1|R2|2|跟朋友吵架後如果是我錯，我乾脆道歉並講明以後怎麼做，不想冷戰拖好幾天。
+TF|4|1|D|3|有人在班上公開酸我，我會當場回應、把話說清楚，不會默默忍下來。
+TF|4|-1|G|2|填志願時我改了又改，很怕選錯讓爸媽失望，常常拖到最後一刻才送出。
+TF|4|-1|C|3|社團幹部開會意見不合，我傾向再多聽一輪，怕拍板定案會讓某一方覺得被忽視。
+TF|4|-1|S|1|朋友猶豫要不要告白，我會陪他慢慢想，覺得感情的事急不得、順其自然就好。
+TF|4|-1|L|2|學測倒數時每科都想顧好，砍掉任何一科都覺得對不起自己，常常讀到很晚。
+TF|4|-1|F|3|跟爸媽談升學談不攏，我會先退一步，怕吵起來傷感情，之後再找機會慢慢溝通。
+TF|4|-1|W|1|打工店長臨時要我加班，就算隔天考試，我也很難開口拒絕，怕給同事添麻煩。
+TF|4|-1|R2|2|跟朋友吵架後我不太敢先開口，怕說錯話更僵，會等氣氛緩和再傳訊息試探。
+TF|4|-1|D|3|有人在班上公開酸我，我多半先忍住笑笑帶過，不想把場面弄得更難看。
+JP|0|1|L1|3|學測倒數一百天時，把各科複習範圍排成看得見的進度，我才覺得心裡有底。
+JP|0|1|L2|3|分組報告一開始，我希望先把資料、簡報、口頭報告的歸屬分清楚，後面才不會亂。
+JP|0|1|W|2|打工排班表一出來，我會先把班次抄進自己的行事曆，免得和補習撞期。
+JP|0|1|G1|3|升學志願還沒定案時我會有點懸著，排好優先順序後整個人就安定下來。
+JP|0|1|C|1|社團成發的器材、服裝、音樂檔案，我習慣分門別類放好，臨場才找得到。
+JP|0|1|D|1|書桌上講義、模考卷、備審資料各有位置，讀書時我比較能專心。
+JP|0|1|S|1|班上活動要繳的回條和費用，我喜歡當天就處理掉，不讓它掛在心上。
+JP|0|1|M1|2|買參考書或文具前，我會先確認自己缺什麼，不喜歡買回來才發現重複。
+JP|0|-1|L1|3|學測複習我不太照表操課，哪一科今天有感覺就先讀哪一科。
+JP|0|-1|L2|2|分組報告分工太死反而綁手綁腳，我喜歡誰有空、誰有想法就先接手。
+JP|0|-1|W|1|打工班表只要大概記得就好，真的撞到行程再跟店長喬。
+JP|0|-1|G1|3|志願序太早定死會讓我不安，我想保留到最後再依成績和心情調整。
+JP|0|-1|C|2|社團道具隨手放也沒關係，成發前大家一起翻找反而有默契感。
+JP|0|-1|D|1|書桌亂一點我反而找得到東西，太整齊會讓我覺得不像自己的空間。
+JP|0|-1|S|2|回條、通知先塞書包就好，截止前想起來再交也不遲。
+JP|0|-1|M1|2|逛書店看到有興趣的參考書就先買，回家再想怎麼用。
+JP|1|1|T1|3|畢旅出發前，我想先知道每天去哪、住哪、幾點集合，才玩得安心。
+JP|1|1|L1|3|模考前一週，我會先決定每天複習哪幾章，而不是當天才想。
+JP|1|1|G|2|寒暑假還沒開始，我就喜歡先想好要讀書、打工還是參加營隊的大方向。
+JP|1|1|L2|3|報告主題定下來後，我想先列出大綱和蒐集資料的順序再動手。
+JP|1|1|W|1|下個月打工能排幾班，我希望提早跟店長確認，好安排讀書時間。
+JP|1|1|S|1|選修課開放選課前，我會先研究課程內容和學分，不想當天亂選。
+JP|1|1|R|1|和朋友約假日出去，我希望前一天就說好時間地點，不要當天才喬。
+JP|1|1|G1|3|備審資料要放哪些經歷，我想早點想清楚，才知道還缺什麼要補。
+JP|1|-1|T1|3|畢旅最好留一點空白，到了當地看到有趣的地方就臨時加進去。
+JP|1|-1|L1|2|模考複習不用排太細，讀到哪裡卡住就多停留一點。
+JP|1|-1|G|2|假期先不要排滿，睡醒看心情決定今天要做什麼比較自在。
+JP|1|-1|L2|3|報告先找資料再說，讀著讀著主題自然會變得更清楚。
+JP|1|-1|W|1|打工排班能配合多少算多少，之後有事再換班就好。
+JP|1|-1|S|1|選修課聽名字有興趣就先選，上了幾次才知道適不適合。
+JP|1|-1|R|1|假日和朋友先約個大概，到了當天再看想去哪裡。
+JP|1|-1|G1|3|備審先把經歷都留著，申請時再看哪個故事最打動人。
+JP|2|1|L1|3|學測倒數還很久時我就開始分段複習，不想最後幾週才拚命趕。
+JP|2|1|L2|2|報告截止還有兩週，我就想先把初稿寫出來，留時間修改。
+JP|2|1|W|2|打工要請假換班，我會提早好幾天講，不喜歡臨時通知別人。
+JP|2|1|S|3|模考報名、繳費這類事，我習慣一開放就辦好，拖著反而心煩。
+JP|2|1|C|3|社團成發前，我希望提早彩排到順，不想靠最後一晚的腎上腺素。
+JP|2|1|G|1|事情先做完我才能真正放鬆，玩的時候也不會一直惦記。
+JP|2|1|F|1|家人交代要買的東西，我出門順路就先買好，不想拖到被催。
+JP|2|1|D|2|明天要帶的體育服、講義，我前一晚就放進書包，早上比較從容。
+JP|2|-1|L1|3|倒數越接近學測，我的專注力反而越強，太早拚會先疲乏。
+JP|2|-1|L2|2|報告常常是截止前幾天想法才湧出來，壓力讓我寫得更快。
+JP|2|-1|W|1|打工臨時有事再換班就好，太早講反而變數更多。
+JP|2|-1|S|2|模考繳費等截止前再處理也來得及，我不喜歡事情一來就被綁住。
+JP|2|-1|C|3|社團成發最後衝刺的氣氛最帶勁，大家一起熬夜趕工反而有成就感。
+JP|2|-1|G|1|先玩再說，事情留到最後一口氣做完的感覺很痛快。
+JP|2|-1|F|1|家人交代的事等提醒我再做，太早做完也容易忘記放哪。
+JP|2|-1|L|2|作業我常等到有靈感或快截止才動筆，提早寫反而卡住。
+JP|3|1|D|3|學測衝刺期作息固定下來，我的讀書狀態比較穩，不想每天重排。
+JP|3|1|L1|3|每天固定時段讀英文和數學，比想到才讀更讓我安心。
+JP|3|1|W|2|打工班次如果每週差不多，我比較能安排補習和休息。
+JP|3|1|T1|1|畢旅行程照表走就好，臨時改來改去會讓我有點煩躁。
+JP|3|1|S|3|學校臨時改課表或考試時間，我需要一點時間重新調整心情。
+JP|3|1|R|1|和朋友的讀書會固定時間地點，我比較能持續參加。
+JP|3|1|G|1|生活有固定節奏時，我覺得自己有在往目標前進。
+JP|3|1|C|2|社團練習時間定下來後，我不喜歡常常改期，會打亂讀書計畫。
+JP|3|-1|D|3|作息每天都一樣會讓我悶，偶爾熬夜讀、偶爾早睡反而有精神。
+JP|3|-1|L1|2|讀書時段不用固定，今天想拚數學、明天想看國文都可以。
+JP|3|-1|W|2|打工班次有變化沒關係，生活比較不會一成不變。
+JP|3|-1|T1|1|畢旅遇到下雨或塞車，臨時改行程說不定會發現更好玩的地方。
+JP|3|-1|S|3|學校臨時改安排我適應很快，甚至覺得有點新鮮。
+JP|3|-1|R|1|讀書會不用固定，誰有空誰就揪，氣氛比較輕鬆。
+JP|3|-1|G|1|生活留一點變化和驚喜，我才覺得日子有在往前滾動。
+JP|3|-1|C|2|社團練習改期也沒關係，配合大家當下的狀況就好。
+JP|4|1|L1|2|複習一章時，我喜歡先讀完概念、再做題、最後訂正，順序不要跳。
+JP|4|1|L2|3|分組報告我希望先定架構再分工寫，邊寫邊改主題會讓我不安。
+JP|4|1|G1|3|選志願時我一步步比對分數、科系、城市，定案後就不想再翻盤。
+JP|4|1|C|1|社團辦活動，我喜歡照流程表走，誰負責什麼都先講清楚。
+JP|4|1|W|2|打工學新工作時，我希望有人按步驟教我，不要一開始就自己摸索。
+JP|4|1|S|1|備審資料我會一項一項檢查格式和檔案，確認無誤才上傳。
+JP|4|1|N|1|線上報名營隊或檢定，我會看完說明再填，不喜歡填到一半才發現漏了。
+JP|4|1|M1|2|存錢買想要的東西，我喜歡先算好預算再下手，買了就不要後悔。
+JP|4|-1|L1|2|複習時我常先做題，卡住再回去翻概念，哪裡有問題先補哪裡。
+JP|4|-1|L2|3|分組報告邊做邊改很正常，討論出更好的角度就直接換方向。
+JP|4|-1|G1|3|志願序就算先排了，看到新科系或新想法我還是會想調整。
+JP|4|-1|C|1|社團活動不用把流程寫死，現場看氣氛調整反而更熱鬧。
+JP|4|-1|W|2|打工新工作我喜歡直接上手試，錯了被提醒一次就記住了。
+JP|4|-1|S|1|備審資料先上傳一版再說，之後想到更好的經歷再換掉。
+JP|4|-1|N|1|線上報名先填再說，漏了什麼系統會提醒，邊填邊補就好。
+JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡。`, 'SH', 'scenario');
+        const aiBank = () => quizConfig.identity === 'elem' ? AI_ELEM_BANK : quizConfig.identity === 'senior' && quizConfig.audience === 'student' ? AI_SENIOR_BANK : quizConfig.audience === 'student' ? AI_STUDENT_BANK : AI_ADULT_BANK;
         const aiCoreTarget = () => quizConfig.length === 'auto' ? Infinity
             : quizConfig.length === 'custom' ? quizConfig.custom : +quizConfig.length;
         const aiModuleCount = () => (quizConfig.engine === 'ai' && quizConfig.audience === 'adult')
@@ -4823,7 +5299,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             const isAi = quizConfig.engine === 'ai', isStudent = quizConfig.audience === 'student';
             const bankSize = aiBank().length;
             const lengths = isStudent
-                ? [['auto', 'AI 自動', '約 24–80 題'], ['20', '20 題', '快速'], ['32', '32 題', '標準'], ['48', '48 題', '深度'], ['80', '80 題', '進階'], ['120', '120 題', '專家'], ['160', '160 題', '超深度'], ['240', '240 題', '專家'], ['320', '320 題', '超深度'], ['400', '400 題', '全題庫']]
+                ? [['auto', 'AI 自動', '約 24–80 題'], ['20', '20 題', '快速'], ['32', '32 題', '標準'], ['48', '48 題', '深度'], ['80', '80 題', '進階'], ['120', '120 題', '專家'], ['160', '160 題', '超深度'], ['240', '240 題', '專家'], ['320', '320 題', bankSize === 320 ? '全題庫' : '超深度'], ['400', '400 題', '全題庫']].filter(([v]) => v === 'auto' || +v <= bankSize)
                 : [['auto', 'AI 自動', '約 28–80 題'], ['24', '24 題', '快速'], ['48', '48 題', '標準'], ['72', '72 題', '進階'], ['96', '96 題', '深度'], ['160', '160 題', '專家'], ['240', '240 題', '超深度'], ['360', '360 題', '超深度'], ['440', '440 題', '全題庫']];
             const coreEst = quizConfig.length === 'auto' ? (isStudent ? '24–80' : '28–80')
                 : quizConfig.length === 'custom' ? quizConfig.custom : quizConfig.length;
@@ -4836,7 +5312,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 <span class="block text-xs font-bold text-on-surface-variant">選擇測驗方式（題目與選項都由你決定）</span>
                 <button type="button" class="morph-btn w-full py-2.5 px-3 font-bold text-sm text-on-surface bg-surface-container" aria-pressed="${isAi && !isStudent}" onclick="selectMode('ai-adult')">AI 自適應版（成人）<span class="block text-[11px] opacity-80 font-normal">440 題題庫 • 日常＋情境＋細分場景 • 依答案即時選下一題</span></button>
                 <div class="grid grid-cols-2 gap-2 p-1.5 bg-surface-container rounded-2xl">
-                    <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${isAi && isStudent}" onclick="selectMode('ai-student')">AI 國中版<span class="block text-[11px] opacity-80 font-normal">400 題國中校園題庫</span></button>
+                    <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${isAi && isStudent}" onclick="selectMode('ai-student')">AI 學生版<span class="block text-[11px] opacity-80 font-normal">國中 400・高中 320・國小 160 題庫</span></button>
                     <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${!isAi}" onclick="selectMode('classic')">經典固定版<span class="block text-[11px] opacity-80 font-normal">原 20 / 32 / 60 題</span></button>
                 </div>
             </div>
@@ -4894,7 +5370,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                     title.innerText = '經典固定版';
                     desc.innerText = `固定題庫隨機排序，共 ${totalEst} 題。想依答案即時選題、邊界維度自動追問，請選 AI 自適應版。`;
                 } else {
-                    title.innerText = `${isStudent ? 'AI 國中版' : 'AI 自適應版'}（預估 ${totalEst} 題・${AI_PURPOSE[quizConfig.purpose].label}）`;
+                    title.innerText = `${isStudent ? ({ elem: 'AI 國小版', junior: 'AI 國中版', senior: 'AI 高中版' }[quizConfig.identity] || 'AI 學生版') : 'AI 自適應版'}（預估 ${totalEst} 題・${AI_PURPOSE[quizConfig.purpose].label}）`;
                     desc.innerText = (quizConfig.length === 'auto'
                         ? 'AI 邊答邊估計四維度與 20 子面向：明確的少問，接近中線或前後矛盾的自動追問，信心夠了就提前結束。'
                         : `從 ${bankSize} 題中依你的答案即時挑 ${coreEst} 題，優先補最不確定與還沒測到的子面向。`)
@@ -5485,7 +5961,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             if (quizConfig.vibrate && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
             if (quizConfig.breakReminder) {
                 const answeredNow = userAnswers.filter(a => a !== null && a !== undefined).length + 1;
-                if (answeredNow > 0 && answeredNow % 20 === 0) setTimeout(() => mbtiToast(`已經答了 ${answeredNow} 題，休息一下、喝口水再繼續，答案會更準。`), 350);
+                if (answeredNow > 0 && answeredNow % 20 === 0) setTimeout(() => alert(`已經答了 ${answeredNow} 題，休息一下、喝口水再繼續，答案會更準。`), 350);
             }
             aiAnswerLock = true;
             const prevValue = userAnswers[currentIndex];
@@ -5858,6 +6334,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 const perspLabels = { other: '熟人眼中的我', ideal: '理想的我', work: '工作中的我', love: '戀愛中的我' };
                 html += `<p class="lab-sub">本次作答視角：${perspLabels[quizConfig.perspective] || ''}。與「我自己」版本對照，落差本身就是資訊：自評與熟人評價相關約 .29–.51（Connelly & Ones, 2010）。</p>`;
             }
+            html += `<div class="lab-row"><button type="button" class="lab-chip" onclick="window.print()">列印／存成 PDF</button></div>`;
             if (quizConfig.report === 'research') {
                 const traceRows = activeQuestions.map((q, i) => {
                     const t = aiTrace[i] || {};
@@ -5899,7 +6376,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
         const AI_BACKUP_KEY = 'psyche_ai_state_backup';
         function aiQuestionById() {
             const map = {};
-            [...AI_ADULT_BANK, ...AI_STUDENT_BANK, ...AI_AT_BANK, ...AI_COG_BANK, ...AI_CHECK_BANK, ...AI_WELL_BANK, ...AI_VAL_BANK].forEach(q => { map[q.id] = q; });
+            [ ...AI_ADULT_BANK, ...AI_STUDENT_BANK, ...AI_SENIOR_BANK, ...AI_ELEM_BANK, ...AI_AT_BANK, ...AI_COG_BANK, ...AI_CHECK_BANK, ...AI_WELL_BANK, ...AI_VAL_BANK].forEach(q => { map[q.id] = q; });
             SBTI_QUESTIONS.forEach((q, i) => { map['C-sbti-' + i] = { ...q, id: 'C-sbti-' + i, module: 'core', type: 'daily', ctx: 'G', facet: 0, a: 1.25 }; });
             PRO_QUESTIONS.forEach((q, i) => { map['C-pro-' + i] = { ...q, id: 'C-pro-' + i, module: 'core', type: 'daily', ctx: 'G', facet: 0, a: 1.25 }; });
             STUDENT_QUESTIONS.forEach((q, i) => { map['C-student-' + i] = { ...q, id: 'C-student-' + i, module: 'core', type: 'daily', ctx: 'L', facet: AI_STUDENT_FACET_MAP[i] ?? 0, a: 1.15 }; });
@@ -5943,8 +6420,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             try {
                 const raw = localStorage.getItem(AI_HISTORY_KEY);
                 const hist = raw ? JSON.parse(raw) : [];
-                if (!Array.isArray(hist)) return [];
-                return hist.map((h, i) => (h && /^[A-Za-z0-9_-]+$/.test(h.id || '')) ? h : { ...h, id: 'h-imported-' + i });
+                return Array.isArray(hist) ? hist : [];
             } catch (e) { return []; }
         }
         function aiSaveHistoryEntry(analysis, typeCode, pcts) {
@@ -5984,11 +6460,11 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
                 ${hist.slice(0, 8).map(h => {
                     const d = new Date(h.date);
                     const label = h.config && h.config.engine === 'ai' ? (h.config.audience === 'student' ? 'AI 學生版' : 'AI 自適應') : '經典版';
-                    return `<div class="ai-dim-row"><span><b>${aiEsc(h.typeCode)}${h.analysis && h.analysis.at ? '-' + aiEsc(h.analysis.at.label[0]) : ''}</b> ${aiEsc(PERSONALITY_DB[h.typeCode] ? PERSONALITY_DB[h.typeCode].title : '')}</span>
+                    return `<div class="ai-dim-row"><span><b>${aiEsc(h.typeCode)}${h.analysis && h.analysis.at ? '-' + h.analysis.at.label[0] : ''}</b> ${aiEsc(PERSONALITY_DB[h.typeCode] ? PERSONALITY_DB[h.typeCode].title : '')}</span>
                         <span>${label}${h.analysis ? '・' + h.analysis.answeredTotal + ' 題' : ''}</span>
                         <span>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span>
-                        <span><button type="button" class="lab-chip" onclick="aiViewHistory('${aiEsc(h.id)}')">查看</button>
-                        <button type="button" class="lab-chip" onclick="aiDeleteHistory('${aiEsc(h.id)}')">刪除</button></span></div>`;
+                        <span><button type="button" class="lab-chip" onclick="aiViewHistory('${h.id}')">查看</button>
+                        <button type="button" class="lab-chip" onclick="aiDeleteHistory('${h.id}')">刪除</button></span></div>`;
                 }).join('')}
                 <div class="lab-row">
                     <button type="button" class="lab-chip" onclick="aiExportBackup()">匯出備份 JSON</button>
@@ -6014,12 +6490,11 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             aiRenderHistory();
         }
         function aiClearLocalData() {
-            mbtiConfirm('確定清除這台裝置上的測驗進度、紀錄與設定？此動作無法復原。', () => {
-                [STORAGE_KEY, AI_HISTORY_KEY, AI_BACKUP_KEY, 'psyche_ai_config'].forEach(k => localStorage.removeItem(k));
-                const btn = aiEl('btn-resume-saved'); if (btn) btn.classList.add('hidden');
-                aiRenderHistory();
-                mbtiToast('已清除本機資料。');
-            });
+            if (!confirm('確定清除這台裝置上的測驗進度、紀錄與設定？此動作無法復原。')) return;
+            [STORAGE_KEY, AI_HISTORY_KEY, AI_BACKUP_KEY, 'psyche_ai_config'].forEach(k => localStorage.removeItem(k));
+            const btn = aiEl('btn-resume-saved'); if (btn) btn.classList.add('hidden');
+            aiRenderHistory();
+            alert('已清除本機資料。');
         }
         function aiExportBackup() {
             const data = {
@@ -6039,17 +6514,12 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             file.text().then(text => {
                 const data = JSON.parse(text);
                 if (!data || data.app !== 'mbti-ai-adaptive') throw new Error('format');
-                if (Array.isArray(data.history)) {
-                    const clean = data.history.filter(h => h && /^[EI][SN][TF][JP]$/.test(h.typeCode || '')
-                        && h.pcts && ['EI','SN','TF','JP'].every(d => h.pcts[d] && isFinite(h.pcts[d].first) && isFinite(h.pcts[d].second)))
-                        .map(h => ({ ...h, nickname: String(h.nickname || '').slice(0, 30), date: String(h.date || '').slice(0, 30) }));
-                    aiSafeSet(AI_HISTORY_KEY, JSON.stringify(clean.slice(0, 20)));
-                }
+                if (Array.isArray(data.history)) aiSafeSet(AI_HISTORY_KEY, JSON.stringify(data.history.slice(0, 20)));
                 if (data.config && typeof data.config === 'object') { quizConfig = { ...quizConfig, ...data.config }; aiSaveConfig(); aiRenderSetup(); }
                 if (data.state) aiSafeSet(STORAGE_KEY, JSON.stringify(data.state));
                 aiRenderHistory(); checkSavedProgress();
-                mbtiToast('備份匯入完成。');
-            }).catch(() => mbtiToast('匯入失敗：檔案格式不正確。'));
+                alert('備份匯入完成。');
+            }).catch(() => alert('匯入失敗：檔案格式不正確。'));
             input.value = '';
         }
         // 離開／切換分頁時自動存檔，避免進度遺失
@@ -6063,7 +6533,7 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
         // 除錯／驗證介面（主控台可用 window.__mbtiAi 查看題庫與狀態）
         window.__mbtiAi = {
             version: 'ai-v6',
-            bankSizes: { adult: AI_ADULT_BANK.length, student: AI_STUDENT_BANK.length, at: AI_AT_BANK.length, cog: AI_COG_BANK.length },
+            bankSizes: { adult: AI_ADULT_BANK.length, student: AI_STUDENT_BANK.length, senior: AI_SENIOR_BANK.length, elem: AI_ELEM_BANK.length, at: AI_AT_BANK.length, cog: AI_COG_BANK.length },
             getState: () => ({ config: { ...quizConfig }, questions: activeQuestions, answers: [...userAnswers], currentIndex, trace: [...aiTrace] }),
             storageBytes: aiStorageBytes
         };
@@ -6148,8 +6618,9 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
             const box = aiEl('rp-body');
             if (!box) return;
             box.innerHTML = `
+            <div class="lab-card"><h3>你的年齡段</h3>${typeof ageChipsHTML==='function'?ageChipsHTML('rp'):''}${typeof ageSafetyNote==='function'?ageSafetyNote():''}</div>
             <div class="lab-card"><h3>1. 現在的狀態</h3><div class="lab-row">
-                ${RP_STATUS.map(([v, l]) => rpChip('status', v, l)).join('')}</div></div>
+                ${RP_STATUS.filter(([v]) => !(typeof ageIsMinor==='function' && ageIsMinor() && v==='longterm')).map(([v, l]) => rpChip('status', v, (typeof ageIsMinor==='function'&&ageIsMinor()&&v==='stable')?'穩定相處':l)).join('')}</div></div>
             <div class="lab-card"><h3>2. 你想要的下一步</h3><div class="lab-row">
                 ${[['closer', '更靠近一點'], ['confirm', '確認關係'], ['stable', '穩定下來'], ['repair', '修復關係'], ['deepen', '加深親密'], ['letgo', '好好放下'], ['unsure', '還不確定']].map(([v, l]) => rpChip('goal', v, l)).join('')}</div>
                 <h3 style="margin-top:14px">推進節奏</h3><div class="lab-row">
@@ -6268,7 +6739,6 @@ Fe|在團體裡，我常扮演讓氣氛變好的人。`;
         // ---------- 愛情實驗室擴充：原三測加題 + 十個新工具 ----------
         LAB.crush.items += `
 3|init|T|{T}會記得你說過想去的地方，並提議一起去。
-3|init|C|你沒回訊息一陣子，{T}會？|完全沒反應;隔天隨口問;主動關心你怎麼了;擔心你出事並想辦法確認
 3|init|T|{T}在社群上常對你的貼文按讚或留言。
 3|init|R|{T}只在需要幫忙時才找你。
 3|body|T|{T}跟你說話時常不自覺撥頭髮、整理衣服。
@@ -6600,7 +7070,8 @@ distance|0|跟我相處時對方身體很放鬆。` }
         };
         let labxState = null;
         function labxItems(key) {
-            return LABX[key].items.trim().split('\n').filter(l=>l.trim()&&l.split('|').length>=3).map(l => { const [dim, rev, text] = l.split('|'); return { dim, rev: +rev, text }; });
+            const all = LABX[key].items.trim().split('\n').filter(l=>l.trim()&&l.split('|').length>=3).map(l => { const [dim, rev, text] = l.split('|'); return { dim, rev: +rev, text }; });
+            return typeof ageLabxFilter === 'function' ? ageLabxFilter(key, all) : all;
         }
         function openLabX(key) {
             labxState = { key, idx: 0, answers: [] };
@@ -6612,12 +7083,12 @@ distance|0|跟我相處時對方身體很放鬆。` }
             const test = LABX[labxState.key], items = labxItems(labxState.key);
             if (labxState.idx >= items.length) return renderLabXResult();
             const q = items[labxState.idx];
-            const labels = ['完全不符合', '很不符合', '有點不符合', '一半一半', '有點符合', '很符合', '完全符合'];
+            const labels = typeof ageLabxLabels === 'function' ? ageLabxLabels() : [['完全不符合',0],['很不符合',1],['有點不符合',2],['一半一半',3],['有點符合',4],['很符合',5],['完全符合',6]];
             box.innerHTML = `<div class="lab-card">
-                <h2>${test.name}</h2><p class="lab-sub">${test.sub}・第 ${labxState.idx + 1} / ${items.length} 題</p>
+                <h2>${test.name}</h2>${typeof ageChipsHTML==='function'?ageChipsHTML('labx'):''}<p class="lab-sub">${test.sub}・${typeof ageSegLabel==='function'?ageSegLabel()+'版・':''}第 ${labxState.idx + 1} / ${items.length} 題</p>
                 <div class="lab-track" style="margin:12px 0"><i style="width:${labxState.idx / items.length * 100}%"></i></div>
                 <p style="font-size:1.1rem;font-weight:700">${aiEsc(q.text)}</p>
-                ${labels.map((l, i) => `<button type="button" class="lab-option" onclick="labxAnswer(${i})">${l}</button>`).join('')}
+                ${labels.map(([l, v]) => `<button type="button" class="lab-option" onclick="labxAnswer(${v})">${l}</button>`).join('')}
                 <div class="lab-row" style="margin-top:10px">
                 ${labxState.idx > 0 ? '<button type="button" class="lab-chip" onclick="labxBack()">← 上一題</button>' : ''}
                 <button type="button" class="lab-chip" onclick="labxAnswer(null)">不確定／不適用，跳過</button>
@@ -6646,7 +7117,7 @@ distance|0|跟我相處時對方身體很放鬆。` }
                 <div class="lab-score">${avg}<span>/100</span></div>
                 <h2>最突出：${test.dims[entries[0][0]][0]}（${entries[0][1]}）</h2>
                 <p class="lab-sub">分數是相對傾向，不是診斷。跟上次比有沒有變化，比絕對數字更重要。</p></div>
-                ${danger ? '<div class="lab-card lab-warning">控制傾向偏高：控制不是愛的表現。若有威脅、暴力或讓你害怕的行為，請告訴信任的人，必要時尋求專業協助（台灣家暴專線 113）。</div>' : ''}
+                ${typeof ageSafetyNote==='function'?ageSafetyNote():''}${danger ? '<div class="lab-card lab-warning">控制傾向偏高：控制不是愛的表現。若有威脅、暴力或讓你害怕的行為，請告訴信任的人，必要時尋求專業協助（台灣家暴專線 113）。</div>' : ''}
                 <div class="lab-card"><h3>各面向</h3>${entries.map(([d, v]) => `
                     <div class="lab-bar-row"><div><span>${test.dims[d][0]}</span><b>${v}</b></div>
                     <div class="lab-track"><i style="width:${v}%"></i></div>
@@ -6671,7 +7142,7 @@ distance|0|跟我相處時對方身體很放鬆。` }
             const dims = [['resp', '回應性（被理解、被在乎）'], ['grat', '感謝與肯定'], ['repair', '衝突修復'], ['novel', '新鮮感與共同活動'], ['close', '親近感']];
             const last7 = data.slice(-7);
             const avg = k => last7.length ? Math.round(last7.reduce((s, d) => s + (d[k] || 0), 0) / last7.length * 25) : null;
-            box.innerHTML = `<div class="lab-card"><h2>每日關係日記</h2>
+            box.innerHTML = `<div class="lab-card"><h2>每日關係日記</h2>${typeof ageChipsHTML==='function'?ageChipsHTML('diary'):''}${typeof ageSafetyNote==='function'&&ageIsMinor()?'<p class="lab-sub">未成年版：記錄跟朋友/喜歡的人相處的心情就好，不舒服的事記得告訴信任的大人。</p>':''}
                 <p class="lab-sub">研究用每日日記追蹤發現：當天的回應性、感謝與修復，跟當天的親密感與滿意度最有關。每天花 30 秒記錄，比一次測驗更能看出趨勢。</p>
                 ${dims.map(([k, label]) => `<div class="lab-bar-row"><div><span>${label}</span><b id="diary-val-${k}">2</b></div>
                     <input type="range" min="0" max="4" step="1" value="2" class="w-full" aria-label="${label}"
@@ -6716,7 +7187,7 @@ distance|0|跟我相處時對方身體很放鬆。` }
 
         // 題目收藏
         const AI_FAV_KEY = 'psyche_fav_v1';
-        function aiLoadFavs() { try { const v = JSON.parse(localStorage.getItem(AI_FAV_KEY) || '[]'); return Array.isArray(v) ? v.map((f, i) => (f && /^[A-Za-z0-9_-]+$/.test(f.id || '')) ? f : { ...f, id: 'fav-' + i }) : []; } catch (e) { return []; } }
+        function aiLoadFavs() { try { const v = JSON.parse(localStorage.getItem(AI_FAV_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
         function aiToggleFav() {
             const q = (typeof activeQuestions !== 'undefined' && activeQuestions[currentIndex]) || null;
             if (!q) return;
@@ -6756,7 +7227,7 @@ distance|0|跟我相處時對方身體很放鬆。` }
                 : sim >= 60 ? '大方向相近、細節互補，通常好溝通，差異處多半是分工優勢。'
                 : sim >= 40 ? '差異明顯，互補性強；先講清楚彼此的習慣，摩擦會少很多。'
                 : '幾乎是鏡像組合，吸引力與摩擦都強，關鍵在尊重不同的處理方式。';
-            box.innerHTML = `<p><b>${aiEsc(a.nickname || a.typeCode)}</b>（${aiEsc(a.typeCode)}） vs <b>${aiEsc(b.nickname || b.typeCode)}</b>（${aiEsc(b.typeCode)}）・相似度 <b>${sim}%</b></p>${rows}<p class="lab-sub">${note}（娛樂與溝通參考，非關係成敗預測）</p>`;
+            box.innerHTML = `<p><b>${aiEsc(a.nickname || a.typeCode)}</b>（${a.typeCode}） vs <b>${aiEsc(b.nickname || b.typeCode)}</b>（${b.typeCode}）・相似度 <b>${sim}%</b></p>${rows}<p class="lab-sub">${note}（娛樂與溝通參考，非關係成敗預測）</p>`;
         }
 
         function aiRenderExtraPanel() {
@@ -6765,10 +7236,10 @@ distance|0|跟我相處時對方身體很放鬆。` }
             if (!anchor) return;
             if (!panel) { panel = document.createElement('div'); panel.id = 'ai-extra-panel'; anchor.insertAdjacentElement('afterend', panel); }
             const favs = aiLoadFavs(), hist = aiLoadHistory();
-            const opts = sel => hist.map((h, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${aiEsc(h.nickname || '')} ${aiEsc(h.typeCode)}・${aiEsc(String(h.date || '').slice(0, 10))}</option>`).join('');
+            const opts = sel => hist.map((h, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${aiEsc(h.nickname || '')} ${h.typeCode}・${String(h.date || '').slice(0, 10)}</option>`).join('');
             panel.innerHTML = `
             <div class="ai-card" style="margin-top:16px"><h3>☆ 收藏的題目（${favs.length}）</h3>
-            ${favs.length ? favs.slice(0, 20).map(f => `<div class="ai-dim-row"><span>${aiEsc(f.text)}</span><button type="button" class="lab-chip" onclick="aiRemoveFav('${aiEsc(f.id)}')">移除</button></div>`).join('') : '<p class="lab-sub">答題時點「收藏這題」，想回味或討論的題目會留在這裡。</p>'}</div>
+            ${favs.length ? favs.slice(0, 20).map(f => `<div class="ai-dim-row"><span>${aiEsc(f.text)}</span><button type="button" class="lab-chip" onclick="aiRemoveFav('${f.id}')">移除</button></div>`).join('') : '<p class="lab-sub">答題時點「收藏這題」，想回味或討論的題目會留在這裡。</p>'}</div>
             <div class="ai-card" style="margin-top:16px"><h3>雙人／兩次結果對照</h3>
             ${hist.length >= 2 ? `<div class="lab-row"><select id="ai-cmp-a" aria-label="對照第一筆" style="max-width:100%">${opts(0)}</select><select id="ai-cmp-b" aria-label="對照第二筆" style="max-width:100%">${opts(1)}</select><button type="button" class="lab-chip" onclick="aiCompareHistory()">開始對照</button></div><div id="ai-cmp-result" style="margin-top:10px"></div>`
                 : '<p class="lab-sub">完成兩次測驗後（或兩個人各測一次），就能在這裡對照四維差異與相似度。</p>'}</div>`;
@@ -6847,8 +7318,6 @@ distance|0|跟我相處時對方身體很放鬆。` }
             aiRenderExtraPanel();
             setInterval(aiSyncFavBtn, 1200);
         })();
-
-
 
 
         // 愛情實驗室細情境 v2：每題 9-10 個具體反應選項（由弱到強排列，計分自動均分）
@@ -6947,6 +7416,2746 @@ distance|0|跟我相處時對方身體很放鬆。` }
 3|flt|C|需要道歉時，你？|真心道歉並改進;會道歉但有點難;被提醒才道歉;說對不起但怪對方;拒絕道歉;反過來要對方道歉;冷戰代替道歉;道歉像認輸，絕不低頭;寧可分手也不道歉
 3|flt|C|吵架時，你會翻舊帳嗎？|就事論事，不翻舊帳;偶爾提到過去;忍不住提舊事;把舊帳全翻出來;用過去攻擊對方;記仇很久;每次吵架都重提;舊帳成為武器;無法原諒任何過去
 `;
+
+
+        // 愛情實驗室舊情境題選項全擴：4 選項 -> 9 個具體反應（原強弱順序保留，計分公式不動）
+        const LAB_C_OPTS9 = {
+ "最近一個月，{T}主動開啟聊天的情況？": [
+  "幾乎沒有，都是我先找{T}",
+  "整個月只有一兩次，多半是問事情",
+  "偶爾一兩次，會閒聊幾句",
+  "大概每週一次，會丟話題給我",
+  "不到一半，但我沒找{T}時{T}會先開口",
+  "大約一半是{T}開頭",
+  "六成左右是{T}開頭，常先丟話題給我",
+  "七八成是{T}先找我，我很少需要開頭",
+  "大多是{T}先找我，幾乎每天都先傳"
+ ],
+ "團體聚會時，大家笑的時候{T}看向誰？": [
+  "很少看我，多半看別人",
+  "偶爾掃到我，很快移開視線",
+  "偶爾看到我，會對我笑一下",
+  "笑完常順便看我一眼",
+  "大概一半的時候會看向我",
+  "常常看我，像想跟我分享笑點",
+  "多半先看我，再看大家",
+  "笑的時候幾乎都先找我的眼睛",
+  "幾乎第一時間看我，還會笑著跟我對看"
+ ],
+ "在{T}有空的情況下，回覆你訊息的方式？": [
+  "常常不回，已讀就放著",
+  "隔很久才回一兩個字",
+  "很久才回且很短，像嗯、喔",
+  "會回，但常常句點、不接話",
+  "回得不快，不過有認真答完",
+  "通常會認真回",
+  "回得快又認真，還會反問我",
+  "幾乎秒回，聊得很投入",
+  "回得認真，還會延伸話題找我聊"
+ ],
+ "你們的對話中斷後，通常誰重新開啟？": [
+  "幾乎都是我，{T}從不主動接",
+  "我不開口就一直冷著，偶爾{T}才回一句",
+  "多半是我，{T}很少重新開啟",
+  "我開頭比較多，但{T}偶爾會先傳",
+  "我六{T}四，{T}會主動找話題",
+  "差不多各半",
+  "{T}開頭稍多一點，我沒回{T}還會再傳",
+  "{T}開頭明顯比我多",
+  "多半是{T}，我幾乎不用想開場白"
+ ],
+ "你覺得{T}對目前關係的滿意程度？": [
+  "很不滿意，常抱怨想分開",
+  "不太滿意，常常挑毛病",
+  "有些不滿，但還願意維持",
+  "普通，沒特別開心也沒大問題",
+  "還算滿意，偶爾有小抱怨",
+  "大致滿意，相處起來舒服",
+  "滿意，常主動對我好",
+  "很滿意，會跟朋友稱讚這段關係",
+  "很滿意，覺得跟我在一起很幸福"
+ ],
+ "你們起爭執時，最後通常？": [
+  "不歡而散、一直沒解決",
+  "吵完就冷戰，誰也不先低頭",
+  "冷戰到不了了之，假裝沒事",
+  "冷靜後隨口帶過，問題還在",
+  "勉強說句對不起就結束",
+  "冷靜後勉強和好，氣氛慢慢恢復",
+  "會把話說開大半，彼此各退一步",
+  "談清楚原因，也約好下次怎麼處理",
+  "談清楚並找到做法，之後真的有改善"
+ ],
+ "你們的相處樂趣？": [
+  "大多無聊或緊繃，待一起很累",
+  "很少開心，多半各做各的",
+  "偶爾開心，但很快就冷下來",
+  "普通，平平淡淡沒什麼笑點",
+  "在一起還算輕鬆，偶爾會笑",
+  "常常開心，聊天很有話聊",
+  "常一起笑，玩什麼都覺得有趣",
+  "幾乎每次見面都笑到不行",
+  "很常一起大笑，連小事都能笑很久"
+ ],
+ "對未來大方向（是否結婚、是否生小孩、在哪生活）？": [
+  "明顯衝突，談到就吵",
+  "想法差很多，一提就避開",
+  "還不敢談，怕談了會吵架",
+  "提過一點點，但沒深入聊",
+  "有些方向接近，有些還沒共識",
+  "部分有共識，重要的事談過",
+  "大方向接近，只剩細節要喬",
+  "大致一致，連時間地點都聊過",
+  "大致一致，已經一起規劃怎麼做"
+ ],
+ "意見不合時，你們的結果通常？": [
+  "總是一方壓過另一方，沒得商量",
+  "強勢的一方說了算，另一方吞下去",
+  "一方默默忍讓，心裡不舒服",
+  "多半同一方讓步，偶爾才換人",
+  "會吵一下，最後勉強折衷",
+  "偶爾能折衷，雙方各退一點",
+  "有時能折衷得不錯，兩邊都還算滿意",
+  "多半能找到雙方可接受的做法",
+  "常找到雙方可接受的做法，兩邊都覺得公平"
+ ],
+ "情境：{T}正和你不認識的朋友玩得很開心，你路過打招呼，{T}？": [
+  "假裝沒看到你，繼續跟朋友聊",
+  "瞄你一眼，馬上轉回去",
+  "點個頭就轉回去",
+  "笑一下，揮揮手就繼續玩",
+  "停下來跟你打招呼，聊一兩句",
+  "笑著回你並聊兩句",
+  "眼睛一亮，招手叫你過去",
+  "拉你加入，還主動介紹你給朋友",
+  "很開心地叫你過去，或把你介紹給對方，還讓你坐旁邊"
+ ],
+ "情境：你和別人聊得很開心被{T}看到，{T}之後？": [
+  "完全沒反應，像沒看到",
+  "瞄一眼就走開，之後沒提",
+  "隨口帶過，問一句就沒了",
+  "假裝不在意，但話變少了",
+  "會問你剛在聊什麼，聽完就放心",
+  "好奇問你在聊什麼，還追問細節",
+  "有點吃味，問你跟對方熟不熟",
+  "明顯在意，會問你跟對方的關係",
+  "明顯在意，問你跟對方的關係，還說自己有點吃醋"
+ ],
+ "情境：你換了髮型或穿了不一樣的衣服，{T}？": [
+  "沒發現，完全沒提",
+  "看了你幾眼，好像覺得哪裡不一樣",
+  "發現但沒說，只是一直偷看",
+  "小聲問旁邊的人你是不是變了",
+  "盯著看一下，笑著說好像不一樣",
+  "隨口提一下，說新髮型不錯",
+  "馬上發現，問你去哪剪的",
+  "一見面就發現，還仔細打量稱讚",
+  "馬上發現並稱讚，說這樣很好看"
+ ],
+ "情境：老師說要分組，{T}？": [
+  "刻意避開你那組，跑去找別人",
+  "先找別人，完全沒考慮你",
+  "沒想到你，跟平常的朋友一組",
+  "你沒開口就沒找你，但會看你一眼",
+  "猶豫一下，你一開口就答應",
+  "你找{T}就答應",
+  "會先看你，等你開口就馬上答應",
+  "主動問你要不要一組",
+  "先看你或主動問要不要一組，還幫你留位置"
+ ],
+ "情境：運動會、園遊會或校外教學，{T}？": [
+  "完全沒交集，像陌生人",
+  "遠遠看到你，也沒過來",
+  "偶爾碰到，點個頭就走",
+  "經過你附近會停下來聊兩句",
+  "常在你那一區活動，偶爾找你",
+  "常出現在你附近",
+  "會特地繞過來看你、跟你聊天",
+  "主動找你一起逛或幫你加油",
+  "主動找你一起行動或幫你加油，還陪你到最後"
+ ],
+ "情境：期末很忙時，{T}？": [
+  "完全消失，訊息也不回",
+  "隔很久才回一句，很敷衍",
+  "偶爾回訊息，聊沒幾句就消失",
+  "會回訊息，但說自己很忙沒空聊",
+  "忙歸忙，會問你讀得怎麼樣",
+  "約你一起去圖書館讀書",
+  "約你一起讀，還幫你整理重點",
+  "自己很忙，還是抽空來陪你一下",
+  "自己很忙還是帶吃的或來關心你"
+ ],
+ "情境：你和自己的朋友玩得很晚才回訊息，{T}？": [
+  "大發脾氣或要你二選一",
+  "連環訊息質問，說你不在乎{T}",
+  "冷戰酸言酸語，講話帶刺",
+  "悶悶不樂，要你哄很久才好",
+  "問你去哪玩，有點不開心但聽得進解釋",
+  "問一下、稍微不開心但能談",
+  "先關心你到家沒，再說自己有點擔心",
+  "祝你玩得開心，坦白說自己會想你",
+  "祝你玩得開心，有不安會好好說"
+ ],
+ "情境：兩人想做的事不一樣，通常？": [
+  "不照{T}的就生氣，完全沒商量",
+  "堅持己見，你不配合就擺臉色",
+  "常常是你讓步，{T}很少妥協",
+  "多半你讓步，偶爾{T}才配合你",
+  "會討論一下，但最後常照{T}的",
+  "輪流決定，這次聽你的下次聽{T}的",
+  "會先問你想怎樣，再一起想辦法",
+  "商量出兩個人都開心的方式，偶爾還給你驚喜",
+  "好好商量出兩個人都開心的方式"
+ ],
+ "情境：考試或比賽期間，你們？": [
+  "常因此吵架，互相怪罪",
+  "彼此煩躁，一講話就擦槍走火",
+  "互相干擾，讀書時一直吵你",
+  "各忙各的，偶爾抱怨對方不陪",
+  "不太干擾，但也沒互相打氣",
+  "各自專心，約好考完再聯絡",
+  "會傳訊息幫你加油",
+  "互相鼓勵，還幫你複習或帶吃的",
+  "互相鼓勵、約好考完再玩"
+ ],
+ "{T}正在和你不認識的小朋友玩，你打招呼，{T}？": [
+  "不理你，繼續玩自己的",
+  "看你一眼，沒說話就轉回去",
+  "看一下就繼續玩",
+  "對你笑一下，揮揮手",
+  "跟你打招呼，聊兩句又回去玩",
+  "跟你打招呼，還問你要不要看",
+  "招手叫你過來看他們玩",
+  "拉你的手，叫你一起過來玩",
+  "叫你一起過來玩，還把玩具分你"
+ ],
+ "你請假後回到學校，{T}？": [
+  "沒發現你回來了",
+  "看到你，沒什麼反應",
+  "看你一下，就繼續做自己的事",
+  "多看你幾眼，好像想問什麼",
+  "小聲問你是不是生病了",
+  "問你怎麼了，關心你好點沒",
+  "很高興你回來，跑過來找你聊天",
+  "很高興，還主動告訴你漏掉什麼",
+  "很高興，還告訴你漏掉什麼，筆記都幫你抄好了"
+ ],
+ "你和別的同學玩，{T}看到後？": [
+  "生氣說不跟你好了",
+  "嘟著嘴走開，好幾天不理你",
+  "一直不理你，叫{T}也不回",
+  "有點生氣，但你哄一下就好",
+  "有點在意，會問你為什麼不找{T}玩",
+  "有點在意但說得出來",
+  "說下次也要跟你們一起玩",
+  "沒關係，還笑著跟你揮手",
+  "沒關係，下次再一起玩"
+ ],
+ "有人誤會{T}有交往對象，而你在場時，{T}？": [
+  "不否認，甚至故意附和開玩笑",
+  "笑笑不說話，任大家誤會",
+  "隨便帶過，說別亂講就走開",
+  "搖搖頭否認，但沒多解釋",
+  "澄清說沒有，還偷看你一眼",
+  "澄清一下，說自己沒有交往對象",
+  "馬上澄清，還特地看你有沒有聽到",
+  "急著解釋，怕你誤會",
+  "急著解釋，還特別看你的反應"
+ ],
+ "{T}會特意和你保持距離嗎？": [
+  "常常刻意避開，看到你就閃",
+  "會繞路避開你，不想碰面",
+  "有時刻意拉開，站得遠遠的",
+  "不太靠近你，但也不至於避開",
+  "跟平常一樣，沒特別靠近",
+  "沒有特別，距離跟一般朋友差不多",
+  "偶爾會主動靠近你聊天",
+  "常找機會坐在你附近",
+  "反而常找機會靠近你"
+ ],
+ "聊天要結束時（例如要睡了），{T}？": [
+  "突然消失，連掰掰都沒說",
+  "回個貼圖就沒下文",
+  "說聲掰就下線",
+  "說掰掰，叫你早點睡",
+  "說晚安，但很快就結束",
+  "說晚安，還聊最後兩句",
+  "說晚安後又丟一個話題",
+  "捨不得結束，一直找話聊",
+  "說晚安後又繼續聊，聊到很晚"
+ ],
+ "情境：{T}的朋友看到你走過來，會？": [
+  "沒反應，像不認識你",
+  "看你一眼，繼續聊他們的",
+  "打招呼而已，沒多說什麼",
+  "笑著跟你打招呼，問你找{T}嗎",
+  "互相使眼色，笑著看{T}",
+  "讓位置給你，讓你坐{T}旁邊",
+  "推{T}過去，起鬨說你來了",
+  "偷笑著故意走開，留你們兩個",
+  "推{T}、偷笑或故意走開讓你們獨處"
+ ],
+ "情境：你送{T}一個小東西，{T}？": [
+  "拒絕，說不用了推回來",
+  "勉強收下，看起來不太想要",
+  "收下但沒反應",
+  "小聲說謝謝，很快收起來",
+  "開心收下，問你為什麼送{T}",
+  "開心道謝",
+  "很開心，馬上拿出來用給你看",
+  "一直帶著，還跟朋友炫耀",
+  "很開心、一直帶著或回送你"
+ ],
+ "前任出現在附近時，{T}對你？": [
+  "拿你來氣前任，故意秀恩愛",
+  "跟前任聊得很熱絡，把你晾在一邊",
+  "完全忽略你，心思都在前任身上",
+  "有點心不在焉，但還是會回你的話",
+  "跟平常差不多，偶爾瞄前任一眼",
+  "跟平常一樣，專心跟你相處",
+  "自然牽著你，完全不理前任",
+  "繼續和你說笑，不太在意前任",
+  "自然地繼續和你相處，不太在意前任"
+ ],
+ "你跟別的同學玩得很開心，{T}看到？": [
+  "說以後不跟你好了，轉頭就走",
+  "嘟嘴看著你們，不高興地走開",
+  "沒反應，繼續做自己的事",
+  "遠遠看著你們，好像有點羨慕",
+  "走過來站在旁邊看",
+  "過來看你們在玩什麼",
+  "問能不能一起玩，眼巴巴看著你",
+  "很想加入，之後還來找你玩",
+  "很想加入，之後還來找你，一直黏著你"
+ ],
+ "和一年前相比，{T}對你的關心？": [
+  "明顯變淡，幾乎不關心你了",
+  "變淡不少，很少問你的事",
+  "有點變淡，關心比以前少",
+  "稍微變淡一點，但還會問候",
+  "只變淡一點點，幾乎感覺不出來",
+  "差不多，跟以前一樣關心你",
+  "比以前多一點，常問你好不好",
+  "明顯更關心，大小事都會問",
+  "明顯變多，連小事都記得"
+ ],
+ "和以前相比，{T}對你的肢體接觸（碰肩、輕拍、擊掌、打鬧）？": [
+  "變少很多或刻意避開碰到你",
+  "變少一些，不太主動碰你",
+  "差不多，跟以前一樣",
+  "稍微變多，偶爾拍你肩膀",
+  "變多一點，擊掌打鬧變頻繁",
+  "變多，常主動碰你",
+  "變多很多，靠得很近也不避開",
+  "變多，而且碰到你會臉紅",
+  "變多，而且變得有點害羞或刻意"
+ ],
+ "你有別的對象或曖昧時，{T}的態度和以前相比？": [
+  "沒差別，完全不在意",
+  "偶爾瞄一眼，沒什麼表示",
+  "偶爾在意，會問一句是誰",
+  "有點在意，話變少悶悶的",
+  "在意得滿明顯，會追問你們的關係",
+  "明顯在意，吃醋藏不住",
+  "明顯在意，開始更常找你",
+  "明顯在意，還改變和你相處的方式，對你更好",
+  "明顯在意，還改變和你相處的方式，像想把你搶回來"
+ ],
+ "{T}的家人或朋友認識你，他們對你的態度？": [
+  "很冷淡，不太理你",
+  "有點疏遠，講話很客套",
+  "客氣，有禮貌但不熟",
+  "還算友善，會跟你聊天",
+  "滿熟的，會開你玩笑",
+  "很熟，見面像老朋友",
+  "很熱情，會主動招呼你吃東西",
+  "熱情得像家人，什麼都跟你聊",
+  "很熱情，像把你當自己人"
+ ],
+ "{T}和你的距離（座位、排隊、玩的時候）和以前比？": [
+  "變遠，刻意離你遠遠的",
+  "變遠一些，不再坐你附近",
+  "差不多，跟以前一樣的距離",
+  "稍微變近，偶爾坐你旁邊",
+  "變近一點，常出現在你周圍",
+  "變近，排隊玩耍都靠你比較近",
+  "常在你旁邊，幾乎形影不離",
+  "幾乎都黏在你旁邊",
+  "變得常在你旁邊，位子都選你隔壁"
+ ],
+ "有人明顯向{T}示好，{T}？": [
+  "曖昧回應，享受被追的感覺",
+  "不拒絕，還跟對方聊得很熱絡",
+  "不拒絕也不接受，吊著對方",
+  "態度模糊，但會跟你提這件事",
+  "慢慢疏遠對方，不給機會",
+  "保持距離，禮貌但冷淡",
+  "明確保持距離，還主動告訴你",
+  "清楚拒絕對方",
+  "清楚拒絕，也會讓你知道"
+ ],
+ "{T}和前任的聯絡？": [
+  "瞞著你聯絡，被發現還說謊",
+  "私下常聯絡，你問了才承認",
+  "常聯絡、你很介意，{T}也不改",
+  "偶爾聯絡，但內容不讓你知道",
+  "偶爾聯絡，你知道但有點介意",
+  "偶爾且你知道，內容很正常",
+  "很少聯絡，有事才說，事前會告訴你",
+  "已清楚結束，只剩必要聯絡",
+  "已清楚結束或你們有共識"
+ ],
+ "情境：你生日，{T}？": [
+  "忘了也不在意，提了也沒表示",
+  "你提醒了才說句生日快樂",
+  "傳句生日快樂，就沒下文",
+  "傳訊息祝福，還聊了幾句",
+  "有準備小禮物或請你吃東西",
+  "有準備，送你喜歡的東西",
+  "提前記得，還約你出來慶祝",
+  "用心準備，記得你提過想要的",
+  "記得你想要的，用心準備，還寫卡片給你"
+ ],
+ "情境：一起走路時，你走得慢，{T}？": [
+  "自己走掉，完全不等你",
+  "走在前面很遠，偶爾回頭看",
+  "催你，叫你走快一點",
+  "一邊催一邊等，看起來不耐煩",
+  "走走停停，回頭等你跟上",
+  "停下來等，等你跟上再走",
+  "放慢腳步，配合你的速度",
+  "放慢陪你走，還陪你聊天",
+  "放慢陪你走，完全不催你"
+ ],
+ "和以前相比，你們的肢體親近（牽手、擁抱、靠在一起）？": [
+  "變少很多，幾乎不碰你了",
+  "明顯變少，牽手擁抱都沒了",
+  "變少，親近的次數比以前少",
+  "稍微變少一點，感覺不太出來",
+  "差不多，偶爾還會靠在一起",
+  "差不多，跟以前一樣親近",
+  "稍微變多，常主動牽你的手",
+  "變多，擁抱靠在一起更頻繁",
+  "變多，幾乎隨時都想黏著你"
+ ],
+ "最近三個月和之前相比，你們一起笑的次數？": [
+  "變少，幾乎不一起笑了",
+  "變少一些，笑點越來越少",
+  "差不多，跟以前一樣常笑",
+  "稍微變多一點，偶爾笑到停不下來",
+  "變多一點，聊天常笑出聲",
+  "變多，見面就有很多笑點",
+  "變多很多，幾乎每次都笑翻",
+  "明顯變多，連小事都能笑很久",
+  "明顯變多，笑聲比以前多好幾倍"
+ ],
+ "你們的默契和以前相比？": [
+  "變差，常常雞同鴨講",
+  "變差一些，要解釋半天才懂",
+  "差不多，跟以前一樣有默契",
+  "稍微更好，一個眼神就懂一半",
+  "更好一點，常同時想到同一件事",
+  "更好，不用說完就知道對方想什麼",
+  "明顯更好，配合起來很順",
+  "明顯更好，像心電感應一樣",
+  "明顯更好，連想法都常常一模一樣"
+ ],
+ "合照時{T}的位置？": [
+  "離我最遠，站到另一頭去",
+  "故意站遠一點，不想靠我太近",
+  "隨便站，站哪都無所謂",
+  "站中間附近，偶爾靠近我",
+  "常站在我附近那一排",
+  "常站我附近",
+  "會擠到我旁邊附近的位置",
+  "主動站我旁邊，還靠得很近",
+  "主動站我旁邊，拍照時還搭我肩膀"
+ ],
+ "你跟異性朋友出去，{T}知道後？": [
+  "完全不在意，連問都不問",
+  "喔一聲就沒下文",
+  "隨口問問，去哪玩而已",
+  "問了幾句，聽完就沒事",
+  "追問是誰，認識多久了",
+  "追問是誰、做什麼，問得很細",
+  "明顯吃味，講話酸酸的",
+  "明顯吃醋，悶悶不樂好一陣子",
+  "明顯吃醋或低落，還說希望你先跟{T}說"
+ ],
+ "睡前或獨處時，我們的聊天？": [
+  "各滑各的手機，幾乎不說話",
+  "各做各的，偶爾講一句",
+  "偶爾聊，聊沒幾句就睡了",
+  "會聊一下今天發生的事",
+  "常聊近況，分享彼此的心事",
+  "常聊近況，聊到捨不得睡",
+  "聊得很投入，常忘了看時間",
+  "聊到忘了時間，越聊越起勁",
+  "聊到忘了時間，常常聊到半夜"
+ ],
+ "對未來的規劃（居住、孩子、生活方式），我們？": [
+  "完全不同，想法南轅北轅",
+  "差很多，一談就吵架",
+  "很少談，避開這個話題",
+  "提過一點，但沒結論",
+  "大方向接近，細節還沒談",
+  "大方向一致",
+  "大方向一致，細節談了一半",
+  "細節都談過，大多有共識",
+  "細節都談過且有共識"
+ ],
+ "對話快結束時，{T}通常怎麼做？": [
+  "直接已讀或消失",
+  "回個貼圖或嗯就沒下文了",
+  "簡短收尾說先這樣",
+  "收尾前還會確認你沒事了",
+  "會多聊幾句才慢慢道別",
+  "會道別並約下次聊",
+  "道別後還補一句晚安或路上小心",
+  "明明很晚了還捨不得結束",
+  "常丟新話題讓聊天繼續"
+ ],
+ "{T}對你的生活有多好奇？": [
+  "幾乎不問你的事",
+  "只聊眼前的事不問私下生活",
+  "偶爾客套問一下最近怎樣",
+  "你提起時會順著多問一句",
+  "會主動問你的近況和心情",
+  "會記得你說過的事下次再追問",
+  "好奇你的家人朋友和以前的事",
+  "連小習慣小喜好都想知道",
+  "會一直追問細節和想法"
+ ],
+ "你提出邀約時，{T}通常？": [
+  "拒絕且沒有下文",
+  "找藉口推掉也不提替代時間",
+  "常說再看看然後就沒消息",
+  "猶豫很久才勉強答應",
+  "看心情有空才答應",
+  "多半答應還會準時到",
+  "答應後會主動確認時間地點",
+  "沒空時會不好意思並提出別天",
+  "答應，沒空時會主動改約"
+ ],
+ "你上次請{T}幫忙時？": [
+  "拒絕且沒解釋",
+  "已讀很久才說沒辦法",
+  "勉強答應但一直抱怨",
+  "答應了卻拖到最後一刻",
+  "不太情願但還是幫完",
+  "爽快幫忙不囉嗦",
+  "幫忙時還多做一點你沒開口的",
+  "事後主動問你處理得怎樣",
+  "幫忙後還追蹤後續"
+ ],
+ "{T}多常對你表達感謝或肯定？": [
+  "幾乎沒有",
+  "你做了很多也當理所當然",
+  "很少，偶爾才說一次謝謝",
+  "被提醒才會說謝謝",
+  "有時候會謝謝你或誇你一句",
+  "常把謝謝掛嘴邊",
+  "會具體說出你哪裡做得好",
+  "在別人面前也會肯定你",
+  "經常感謝肯定讓你覺得被看見"
+ ],
+ "你想提出不滿時，感覺？": [
+  "完全不敢說怕被罵或冷戰",
+  "只敢用開玩笑方式試探",
+  "很猶豫要想很久才敢開口",
+  "說了之後很怕對方生氣",
+  "大致敢說但會挑時機",
+  "能直接說出不舒服的地方",
+  "說完不怕被翻舊帳",
+  "就算意見不同也覺得會被聽完",
+  "很安心地說知道不會被懲罰"
+ ],
+ "你們對牽手、擁抱等親近方式的需求？": [
+  "落差很大且沒談過",
+  "一方一直躲另一方一直追",
+  "有落差、偶爾不愉快",
+  "想要親近時常被推開或嫌煩",
+  "有落差但能協調",
+  "會找雙方都舒服的親近方式",
+  "主動牽手擁抱都很自然",
+  "累的時候也想靠著對方",
+  "很合拍不用猜就知道對方想要什麼"
+ ],
+ "家務或約會規劃的分工？": [
+  "很不公平且常吵",
+  "幾乎都你在做對方裝沒看到",
+  "有一方不滿但忍著",
+  "提醒了才勉強做一下",
+  "大致公平偶爾要提醒",
+  "會主動分擔不用你開口",
+  "規劃約會也會先問你的想法",
+  "你累的時候會自動多做一點",
+  "雙方都滿意覺得被體諒"
+ ],
+ "整體來說，{T}讓你覺得被接住的程度？": [
+  "幾乎沒有，難過時更孤單",
+  "偶爾安慰但多半叫你想開點",
+  "偶爾能接住你的情緒",
+  "聽得懂一半但常急著給建議",
+  "大多時候會先聽你說完",
+  "你還沒說完就知道你哪裡不舒服",
+  "情緒很亂時也能陪你慢慢整理",
+  "不用解釋太多就被理解",
+  "幾乎總是讓你覺得被接住"
+ ],
+ "情境：一群人聊天，你講話被別人打斷，{T}？": [
+  "沒注意繼續跟別人聊",
+  "聽到了但裝沒聽到",
+  "看一下但沒反應",
+  "皺眉看打斷的人一眼",
+  "默默記住你的話被打斷了",
+  "之後私下問你剛剛要說什麼",
+  "當場提醒大家讓你先說完",
+  "幫你把話題拉回來還看著你說",
+  "當場幫你把話接回來"
+ ],
+ "情境：你當眾出糗了，{T}？": [
+  "跟著別人一起笑你",
+  "笑完還學你出糗的樣子",
+  "裝作沒看到",
+  "低頭忍笑不敢看你",
+  "趕快找別的話題蓋過去",
+  "幫你緩頰或轉移注意",
+  "站出來笑著說沒事啦大家都有過",
+  "陪你一起笑把尷尬變輕鬆",
+  "幫你解圍，事後還私下關心"
+ ],
+ "情境：大家要拍合照，{T}？": [
+  "刻意站離你很遠",
+  "別人推他靠近還往旁邊閃",
+  "站哪裡都無所謂",
+  "拍照時會偷看你站哪裡",
+  "不知不覺就站在你旁邊",
+  "常剛好在你附近",
+  "會主動擠到你旁邊站",
+  "拍完還想跟你單獨拍一張",
+  "主動站你旁邊或找你合照"
+ ],
+ "情境：下課時間，{T}常常？": [
+  "不會靠近你",
+  "經過你座位也目不斜視",
+  "偶爾經過看你一眼",
+  "常在你附近晃來晃去",
+  "找藉口借東西或問功課靠近",
+  "找機會到你附近",
+  "下課就跑來你座位旁邊",
+  "拉你一起去福利社或操場",
+  "直接來找你聊天或玩"
+ ],
+ "情境：段考前你說有一科很卡，{T}？": [
+  "沒反應",
+  "說大家都很難啦",
+  "叫你自己加油",
+  "把自己的重點借你看一眼",
+  "主動傳筆記照片給你",
+  "分享筆記或重點",
+  "下課跑來問你卡在哪一題",
+  "約你放學一起複習那一科",
+  "主動約你一起讀並教你"
+ ],
+ "情境：下班後大家各自要走，{T}？": [
+  "直接離開不打招呼",
+  "跟大家一起說掰掰就走",
+  "道別而已",
+  "走之前特地看你一眼",
+  "放慢腳步等你一起走",
+  "順路陪你走一段",
+  "陪你走到車站還聊不停",
+  "站在門口拖著不想走",
+  "找理由多留一下或約下次"
+ ],
+ "情境：{T}忘了你們約好的事，{T}？": [
+  "說是你記錯或你太計較",
+  "怪你沒提醒他",
+  "隨口道歉說忘了啦",
+  "道歉但一直找藉口",
+  "認真看著你道歉說對不起",
+  "認真道歉並說自己哪裡錯了",
+  "馬上查行事曆想補救時間",
+  "主動提出補償或請你吃飯",
+  "道歉並主動安排補回來"
+ ],
+ "情境：在外人面前意見不合，{T}？": [
+  "當眾罵你或貶低你",
+  "在別人面前翻你舊帳",
+  "臭臉讓大家尷尬",
+  "冷笑或酸你一句就不說話",
+  "忍著不說但臉色很難看",
+  "先忍著之後再說",
+  "先笑著說回家再討論",
+  "幫你留面子還接你的話",
+  "溫和帶過，私下好好談"
+ ],
+ "讀書時間和一起玩的時間，你們？": [
+  "常因此影響成績或吵架",
+  "一玩就停不下來功課全丟著",
+  "有不少拉扯常要你催",
+  "約好讀書卻一直滑手機",
+  "大致能協調偶爾玩過頭",
+  "會提醒彼此先把功課做完",
+  "讀書時互相考對方重點",
+  "玩的時候開心讀的時候專心",
+  "互相幫助、都顧得好"
+ ],
+ "同學笑你的時候，{T}？": [
+  "跟著笑還補一刀",
+  "跟著笑但沒多說話",
+  "沒有反應低頭做自己的事",
+  "偷偷看你有沒有難過",
+  "下課小聲問你還好嗎",
+  "之後安慰你",
+  "當場叫他們不要這樣",
+  "站到你旁邊陪你不讓你落單",
+  "幫你說話或告訴老師"
+ ],
+ "不玩遊戲只是聊天時？": [
+  "覺得很無聊一直想開遊戲",
+  "聊兩句就滑手機",
+  "話很少多半你在說",
+  "你找話題他會接但不主動",
+  "聊得還不錯有來有往",
+  "會主動分享今天發生的事",
+  "聊到忘記時間還不想停",
+  "什麼都能聊連心事都說",
+  "可以聊很久"
+ ],
+ "你考不好或做錯事，{T}？": [
+  "笑你或到處講",
+  "拿你的分數跟別人比",
+  "沒有反應",
+  "說沒關係啦就走開",
+  "拍拍你說下次加油",
+  "安慰你",
+  "陪你一起看錯在哪裡",
+  "幫你訂複習計畫陪你練",
+  "安慰你還幫你想辦法"
+ ],
+ "有人把{T}和別人湊成一對時，{T}？": [
+  "樂在其中還跟對方打情罵俏",
+  "笑得很開心不否認",
+  "笑笑不說",
+  "臉紅低頭偷看你",
+  "小聲說不要亂講啦",
+  "否認說我們只是朋友",
+  "立刻大聲否認怕你誤會",
+  "否認後還一直看你的反應",
+  "立刻否認，事後還私下跟你說明"
+ ],
+ "不小心碰到彼此時，{T}？": [
+  "立刻躲開且表情不悅",
+  "彈開還擦手或皺眉",
+  "很快移開、沒反應",
+  "愣一下才慢慢移開",
+  "笑一下說不好意思",
+  "笑一下還偷看你",
+  "臉紅但沒有馬上躲開",
+  "故意多停留一秒才移開",
+  "害羞，但沒有急著移開"
+ ],
+ "情境：你和另一個人走得很近、有說有笑，{T}看到後？": [
+  "毫不在意繼續做自己的事",
+  "瞄一眼就轉頭",
+  "看一下就走",
+  "站在遠處一直看你們",
+  "之後裝作隨口問那是誰",
+  "問那個人是誰還問聊什麼",
+  "語氣酸酸的說你們感情很好喔",
+  "變冷淡不理你等你來哄",
+  "明顯吃醋、變冷淡或直接問"
+ ],
+ "情境：下雨你沒帶傘，{T}？": [
+  "自己走了",
+  "撐自己的傘看你淋雨",
+  "借你別人的傘",
+  "幫你問同學有沒有多餘的傘",
+  "陪你等雨停再一起走",
+  "想辦法幫你找傘",
+  "猶豫一下才問你要不要一起撐",
+  "傘往你那邊傾怕你淋濕",
+  "主動和你一起撐"
+ ],
+ "情境：要分開行動時，{T}？": [
+  "頭也不回",
+  "揮揮手就轉身走",
+  "說掰掰",
+  "走幾步又回頭看你",
+  "問你等下去哪",
+  "問你到家要不要傳訊息",
+  "站在原地看你走遠",
+  "拖著不走一直找話聊",
+  "拖著不走，回頭看你好幾次"
+ ],
+ "{T}的交往對象在旁邊時，{T}對你？": [
+  "完全不理你像不認識",
+  "看到你就躲開或低頭",
+  "刻意保持距離只點頭",
+  "打招呼但馬上轉回對象身邊",
+  "自然打招呼聊兩句",
+  "對象不在時會跑來找你聊天",
+  "在對象面前也常偷看你",
+  "對你比對對象還熱絡",
+  "仍然很熱絡，對象不在時更明顯"
+ ],
+ "你忘了做值日或不會寫功課，{T}？": [
+  "告訴大家笑你",
+  "在旁邊看你出糗還拍照",
+  "不管你",
+  "說你自己想辦法啦",
+  "小聲提醒你還沒做值日",
+  "提醒你",
+  "把作業借你看還講解一遍",
+  "陪你一起把值日做完",
+  "主動幫你或教你"
+ ],
+ "從以前到現在，你們獨處聊天的深度？": [
+  "變得更表面只聊客套話",
+  "以前會聊心事現在只剩日常",
+  "差不多都聊學校的事",
+  "偶爾會聊到心情但很快帶過",
+  "比以前更敢說真心話",
+  "更深入一些會聊煩惱",
+  "會說家裡的事和自己的秘密",
+  "聊到哭或笑都覺得很安心",
+  "明顯更深入、更私人"
+ ],
+ "{T}對你的態度，有沒有在某個時間點突然改變？": [
+  "突然變冷不理你了",
+  "回訊息變慢變短像換一個人",
+  "慢慢變冷",
+  "熱一陣冷一陣讓你猜不透",
+  "一直差不多沒什麼變化",
+  "慢慢變得比較常找你",
+  "某天之後開始主動傳訊息給你",
+  "眼神和語氣都明顯不一樣了",
+  "某個時間點後明顯變熱"
+ ],
+ "這幾年同班、同校或常見面，{T}會在別人面前提到你嗎？": [
+  "從來不提像不認識你",
+  "提到你就馬上轉移話題",
+  "被問才提",
+  "被問到會簡單說你的事",
+  "偶爾主動提",
+  "聊天時常拿你當例子",
+  "主動跟別人分享你的趣事",
+  "說到你就笑得很開心",
+  "常主動提到你，尤其是開心的事"
+ ],
+ "以前和現在，你們之間的距離（站位、座位、走路並肩）？": [
+  "越來越遠看到你就閃",
+  "以前會並肩現在刻意拉開",
+  "一直差不多",
+  "偶爾會站得比以前近一點",
+  "走路時會不知不覺靠近你",
+  "稍微變近",
+  "坐下時會選你旁邊的位置",
+  "肩膀常碰到也不躲開",
+  "越來越近"
+ ],
+ "這幾年同班，{T}會跟別人說到你嗎？": [
+  "不會，幾乎不提你",
+  "別人聊到你他也不接話",
+  "偶爾會提到你",
+  "被問到會說你人還不錯",
+  "常跟別人聊起你",
+  "常說你的事",
+  "主動誇你幫你宣傳好事",
+  "別人說你壞話他會幫你澄清",
+  "常說，還說你的好話"
+ ],
+ "{T}和你不認識的人聊得很熱絡，你走過去，{T}？": [
+  "裝作和你不熟",
+  "看到你來就結束話題走開",
+  "沒空理你繼續聊他的",
+  "對你點點頭就轉回去",
+  "自然招呼叫你一起聊",
+  "拉你進來一起聊天",
+  "跟對方說這是我很好的朋友",
+  "摟著你肩膀介紹你",
+  "主動介紹你是誰"
+ ],
+ "{T}主動靠近你的方式（坐近、牽手、輕拍）？": [
+  "常躲開你的碰觸",
+  "你靠近他就往旁邊移",
+  "很少主動",
+  "偶爾不小心碰到也不躲",
+  "會輕拍你肩膀或拉你袖子",
+  "偶爾主動靠近你",
+  "坐下時身體會往你這邊傾",
+  "主動牽手或靠著你",
+  "常自然地靠近"
+ ],
+ "情境：你和{T}約好，朋友臨時揪{T}，{T}？": [
+  "直接丟下你去找朋友",
+  "答應朋友才回頭通知你",
+  "勉強赴約但抱怨",
+  "赴約了卻一直滑手機想走",
+  "先問你能不能改天再說",
+  "跟你商量",
+  "拒絕朋友說已經跟你約好了",
+  "問朋友能不能帶你一起去",
+  "守約，或問你要不要一起"
+ ],
+ "和剛認識或剛交往時相比，{T}對你的感謝與肯定？": [
+  "明顯變少幾乎不說了",
+  "以前常誇你現在當理所當然",
+  "少一些",
+  "偶爾才想起要謝謝你",
+  "差不多跟以前一樣",
+  "比以前更常說謝謝",
+  "會具體肯定你的付出",
+  "在別人面前也常誇你",
+  "變多了讓你覺得更被珍惜"
+ ],
+ "和以前相比，你對{T}的信任？": [
+  "變低很多事不敢跟他說",
+  "被騙過一次後一直防著他",
+  "差不多還是會留一手",
+  "小事敢說大事還是不敢",
+  "比以前更敢說心事",
+  "變高",
+  "重要的事第一個想到告訴他",
+  "手機和秘密都願意讓他知道",
+  "明顯變高"
+ ],
+ "你自己對這段關係的投入，和以前相比？": [
+  "少很多幾乎不想付出了",
+  "回訊息都懶得回了",
+  "少一些",
+  "只做最基本的聯絡",
+  "差不多跟以前一樣用心",
+  "比以前更常主動找他",
+  "願意花時間陪他做他喜歡的事",
+  "把他的事排在自己前面",
+  "更多，投入得比以前多很多"
+ ],
+ "和剛認識時比，你們一起玩的開心程度？": [
+  "變少一起玩常覺得累",
+  "玩一下就想各自滑手機",
+  "差不多",
+  "偶爾還是會笑得很開心",
+  "比以前更聊得來",
+  "變多，笑聲比以前多",
+  "見面就停不下來一直笑",
+  "分開後還一直回味今天",
+  "更開心，比剛認識時還開心"
+ ],
+ "深夜聊天時，話題通常？": [
+  "很快就結束說要睡了",
+  "回幾句就消失",
+  "普通閒聊",
+  "聊學校和日常小事",
+  "會聊今天的心情",
+  "聊心情和想法",
+  "聊到深夜還一直丟話題",
+  "明明很睏還硬撐著回你",
+  "聊到捨不得睡"
+ ],
+ "遇到重大決定（工作、搬家）時，{T}會？": [
+  "自己決定完全不商量",
+  "決定好了才通知你",
+  "事後才說",
+  "問你意見但根本沒聽進去",
+  "決定前會先跟你提一下",
+  "會跟我討論",
+  "把你的想法寫進選項裡一起比",
+  "為了你願意調整自己的計畫",
+  "把我的需求一起算進去"
+ ],
+ "假日我們通常？": [
+  "各過各的幾乎不聯絡",
+  "各過各的偶爾傳訊息",
+  "一起但各做各的",
+  "待在同一個空間滑各自的手機",
+  "一起做熟悉的事像吃飯散步",
+  "一起去常去的地方走走",
+  "會規劃小旅行或新餐廳",
+  "主動找新活動邀你一起試",
+  "一起嘗試新鮮事"
+ ],
+ "{T}分享日常照片、貼文或連結給你的頻率？": [
+  "從來沒有",
+  "傳過一兩次就沒下文",
+  "隔很久才偶爾轉傳一次",
+  "很少",
+  "偶爾想到會主動傳",
+  "有時候",
+  "常常傳還會附上感想",
+  "幾乎天天分享生活小事",
+  "很常，看到什麼都第一個想到我"
+ ],
+ "你分享心事時，{T}的反應？": [
+  "敷衍或轉移話題",
+  "回個貼圖就沒下文",
+  "簡短說聲加油，不追問",
+  "簡短回一下",
+  "會追問幾句，聽你說完",
+  "認真聽並回應",
+  "認真聽，還幫你整理感受",
+  "認真聽，之後還會關心後續",
+  "認真聽，也分享自己相似的經驗"
+ ],
+ "單獨相處快結束時，{T}？": [
+  "急著走",
+  "一直看時間，收東西準備走",
+  "時間快到就開始道別",
+  "時間到就走",
+  "會稍微拖一下再走",
+  "會多聊一下",
+  "聊到忘了時間還不想散",
+  "捨不得結束，會找理由多待一會",
+  "捨不得結束或直接約下次"
+ ],
+ "最近一個月，你們單獨相處或長聊幾次？": [
+  "0 次",
+  "只有短暫碰面，沒長聊",
+  "1 次但聊得很短",
+  "1 次",
+  "1 到 2 次",
+  "2 到 3 次",
+  "3 到 4 次",
+  "幾乎每週都有一次",
+  "4 次以上"
+ ],
+ "你多常對{T}表達感謝或肯定？": [
+  "幾乎沒有",
+  "從沒當面說過，心裡有想過",
+  "偶爾傳訊息時帶一句",
+  "很少",
+  "偶爾會認真說謝謝",
+  "有時候",
+  "常常肯定對方的付出",
+  "幾乎每次幫忙都會道謝",
+  "經常，連小事都記得感謝"
+ ],
+ "{T}了解你內心想法的程度？": [
+  "幾乎不了解",
+  "只知道基本喜好",
+  "了解表面，聊深就接不上",
+  "了解表面",
+  "知道你的習慣和地雷",
+  "大致了解",
+  "能猜到你沒說出口的情緒",
+  "連你自己沒發現的模式都懂",
+  "非常了解，常常一句話就懂你"
+ ],
+ "你低潮時，{T}通常？": [
+  "沒注意或覺得煩",
+  "注意到了但躲開",
+  "急著給建議，不聽你說",
+  "急著說教",
+  "會陪一下但不太會安慰",
+  "陪伴或幫忙",
+  "先陪你冷靜，再問需要什麼",
+  "記得你的習慣，知道何時陪何時留空間",
+  "先理解你要什麼再回應"
+ ],
+ "相處時間的需求（黏人或獨立）？": [
+  "落差很大",
+  "一個想天天黏一個想獨處，常吵",
+  "常需要磨合但談不攏",
+  "常需要磨合",
+  "磨合後大致能找到節奏",
+  "大致能配合",
+  "偶爾落差，講開就好",
+  "不用多說就懂彼此節奏",
+  "很合拍"
+ ],
+ "對健康與習慣（菸酒、遊戲、熬夜）？": [
+  "嚴重衝突",
+  "為此冷戰或大吵過",
+  "常為此不愉快又改不了",
+  "常為此不愉快",
+  "偶爾唸一下，不傷感情",
+  "偶有意見",
+  "大致尊重，頂多提醒一句",
+  "會一起調整成更健康的習慣",
+  "能互相接受"
+ ],
+ "情境：熟人開玩笑說你們「很配喔」，{T}？": [
+  "明顯不高興、馬上撇清",
+  "皺眉叫對方別亂講",
+  "冷著臉否認並轉移話題",
+  "冷冷地否認",
+  "笑笑地否認，不生氣",
+  "笑笑不否認",
+  "臉紅低頭，偷瞄你的反應",
+  "害羞接話，順著玩笑聊下去",
+  "害羞、偷看你的反應或順著開玩笑"
+ ],
+ "情境：有人在背後說你不好，剛好{T}在場，{T}多半會？": [
+  "跟著說",
+  "默默聽，還點頭附和",
+  "沉默但事後也不告訴你",
+  "沉默",
+  "不附和，找機會轉移話題",
+  "表示不太認同",
+  "當下替你澄清一句",
+  "事後私下提醒你小心",
+  "當場直接替你說話並事後提醒你"
+ ],
+ "情境：你傳訊息時{T}正在跟朋友玩，{T}？": [
+  "之後也沒回",
+  "隔天才回個貼圖",
+  "很久後才回，內容很敷衍",
+  "很久後簡短回",
+  "忙完會補回，但不長聊",
+  "晚點認真回",
+  "晚點認真回，還主動延續話題",
+  "當下抽空回一下，說忙完找你",
+  "當下就回一下，說等等再聊"
+ ],
+ "情境：你忘了帶課本或文具，{T}？": [
+  "沒反應",
+  "看到了也假裝沒看到",
+  "你開口才不情願地借",
+  "你開口才勉強借",
+  "你一開口就爽快借",
+  "爽快借你",
+  "主動問你要不要借",
+  "直接把自己的推給你共用",
+  "沒等你開口就拿給你"
+ ],
+ "情境：分組報告或選課時，{T}？": [
+  "避免和你同組同課",
+  "有固定搭檔，從不考慮你",
+  "誰邀都行，不主動找你",
+  "無所謂",
+  "看情況，多半會答應",
+  "你問就答應",
+  "會先留個位置，看你來不來",
+  "主動靠近，暗示想和你同組",
+  "主動問你要不要一起"
+ ],
+ "情境：旁邊有你們兩個的熟人時，{T}對待你？": [
+  "拿你開玩笑讓你難堪",
+  "附和別人笑你，不護你",
+  "變得很冷淡，裝不熟",
+  "變得很冷淡",
+  "比私下拘謹一點，但還算自然",
+  "跟私下差不多",
+  "會主動把你拉進話題",
+  "自然又尊重，偶爾替你說話",
+  "自然又尊重，讓你覺得有面子"
+ ],
+ "情境：朋友當面拿你開玩笑開過頭，{T}？": [
+  "跟著笑",
+  "笑完才發現你不開心",
+  "沒反應，低頭滑手機",
+  "沒反應",
+  "事後問你還好嗎",
+  "事後安慰你",
+  "當下轉移話題幫你解圍",
+  "當場制止，但語氣還算溫和",
+  "當場好好制止"
+ ],
+ "情境：你有一件事做得比{T}好，{T}？": [
+  "酸你或不高興",
+  "找藉口說你只是運氣好",
+  "不想聽，轉移話題",
+  "不想聽",
+  "平淡說聲不錯",
+  "替你高興",
+  "真心稱讚，還問你怎麼做到的",
+  "稱讚得很具體，眼神很驕傲",
+  "大方稱讚還跟別人分享"
+ ],
+ "課業、打工、社團和相處時間？": [
+  "常嚴重衝突",
+  "忙起來就完全消失，常吵架",
+  "有不少摩擦，常常取消約定",
+  "有不少摩擦",
+  "偶爾撞期，提前講能調整",
+  "大致能協調",
+  "會主動排開時間陪你",
+  "忙也固定留時間給彼此",
+  "安排得很好"
+ ],
+ "你玩遊戲輸了，{T}？": [
+  "笑你很爛",
+  "截圖傳群組笑你",
+  "不理你，繼續玩自己的",
+  "不理你",
+  "簡短說聲可惜",
+  "說沒關係",
+  "陪你檢討哪裡失誤",
+  "鼓勵你，說下一局贏回來",
+  "鼓勵你再玩一次"
+ ],
+ "兩個人想玩的不一樣時？": [
+  "一定要照{T}的",
+  "多半照{T}的，你提議就被否決",
+  "常常是你讓{T}，偶爾才輪到你",
+  "常常是你讓{T}",
+  "多半輪流，偶爾你讓多一點",
+  "輪流決定",
+  "會先問你想玩什麼再決定",
+  "會找折衷，兩邊都照顧到",
+  "一起想新辦法"
+ ],
+ "{T}不小心弄壞你的東西，{T}？": [
+  "怪你沒收好",
+  "否認是自己弄的",
+  "假裝不知道，被發現才承認",
+  "假裝不知道",
+  "小聲說抱歉，但沒下文",
+  "說對不起",
+  "說對不起，問你希望怎麼處理",
+  "說對不起並提出補救方案",
+  "說對不起並想辦法補救"
+ ],
+ "你問{T}有沒有喜歡的人時，{T}？": [
+  "直接說是別人",
+  "笑著說有啊，是別人",
+  "不想聊，臉色變冷",
+  "不想聊",
+  "笑笑帶過，不正面回答",
+  "笑著反問你",
+  "臉紅反問你先說，緊盯你的答案",
+  "害羞給暗示，暗示就在身邊",
+  "害羞、給暗示，或很想知道你的答案"
+ ],
+ "並排坐著時，{T}？": [
+  "換位置或用東西隔開",
+  "坐到最邊邊，身體背對你",
+  "保持一般距離，不太靠近",
+  "保持一般距離",
+  "坐得比一般人近一點",
+  "身體會轉向你",
+  "膝蓋和肩膀都朝向你，偶爾碰到",
+  "坐得很近，會主動靠過來聊天",
+  "坐得很近，手臂偶爾碰到"
+ ],
+ "情境：只有你和{T}意外獨處（等車、值日、加班），{T}？": [
+  "很尷尬想走",
+  "一直看門口，找藉口離開",
+  "低頭滑手機，偶爾應一句",
+  "低頭滑手機",
+  "會聊幾句日常，不冷場",
+  "主動找話題",
+  "聊得很投入，忘了時間",
+  "很珍惜，會聊到心裡話",
+  "很珍惜，聊得很深"
+ ],
+ "情境：你說最近喜歡某首歌或某部劇，{T}？": [
+  "沒興趣",
+  "直接說那種不好看",
+  "喔一聲就沒下文",
+  "喔一聲",
+  "問一句片名，之後沒下文",
+  "問你好不好看",
+  "當下就搜來聽片段",
+  "之後真的去看，回來跟你聊感想",
+  "之後真的去看、去聽，回來跟你聊，還找相似的推薦你"
+ ],
+ "{T}會和你談論前任嗎？": [
+  "常說還很想念前任",
+  "偶爾說想復合，找你出主意",
+  "常找你分析和前任的事，情緒很重",
+  "常找你分析和前任的事",
+  "偶爾提起，語氣平淡",
+  "幾乎不提",
+  "提過一次，語氣很平靜",
+  "提過，說早就放下，不會回頭",
+  "提過，並讓你知道早就放下了，還在意你的感受"
+ ],
+ "{T}會跟你聊現在的交往對象嗎？": [
+  "常開心放閃",
+  "常分享和對方的甜蜜日常",
+  "偶爾分享，多半是好事",
+  "偶爾分享",
+  "很少提，提了也很平淡",
+  "很少提",
+  "偶爾抱怨對方，找你訴苦",
+  "常抱怨，說和對方很不合",
+  "常抱怨，或說和對方快走不下去"
+ ],
+ "戶外教學分座位時，{T}？": [
+  "躲開你",
+  "先跟別人約好坐，避開你",
+  "都可以，誰坐旁邊都行",
+  "都可以",
+  "坐你同一排，隔幾個位置",
+  "坐你附近",
+  "坐你隔壁走道，頻頻回頭聊天",
+  "暗示想跟你坐，等你開口",
+  "問可不可以跟你坐"
+ ],
+ "最近三個月和之前三個月比，{T}回你訊息的速度和長度？": [
+  "變慢變短",
+  "慢很多，常常已讀不回",
+  "稍微變慢，內容變簡短",
+  "差不多",
+  "稍微快一點，偶爾多聊幾句",
+  "稍微更用心",
+  "回得更快，句子也變長",
+  "幾乎秒回，還會追問你的事",
+  "明顯更快更長，還常主動找你聊"
+ ],
+ "和以前相比，{T}在朋友面前提到你的次數？": [
+  "變少",
+  "幾乎不再提起你",
+  "稍微變少，提起也很平淡",
+  "差不多",
+  "稍微變多，偶爾主動提起",
+  "變多",
+  "常提起，還帶著笑意分享你的事",
+  "常常主動提起，語氣很驕傲",
+  "常主動提到你，朋友都看出不一樣"
+ ],
+ "你們從小或認識很久，現在{T}還會像以前一樣隨意打鬧、搭肩嗎？": [
+  "不會了，刻意避開",
+  "碰到就閃開，變得很生疏",
+  "幾乎沒有，偶爾碰到還會尷尬",
+  "幾乎沒有",
+  "偶爾打鬧，但比以前收斂",
+  "偶爾",
+  "常打鬧，搭肩很自然",
+  "幾乎每次見面都打鬧搭肩",
+  "常常，甚至比以前更多"
+ ],
+ "和剛認識時比，{T}找你玩的次數？": [
+  "變少",
+  "幾乎不再找你",
+  "稍微變少，多半你先約",
+  "差不多",
+  "稍微變多，偶爾主動約",
+  "變多",
+  "常主動約，還會想好行程",
+  "幾乎週週找你，沒事也想見面",
+  "常常來找你，沒事也找你聊天見面"
+ ],
+ "{T}和你打鬧或手牽手玩遊戲，和以前比？": [
+  "變少",
+  "幾乎不碰你了",
+  "稍微變少，碰到會收手",
+  "差不多",
+  "稍微變多，偶爾主動牽手玩",
+  "變多",
+  "常主動打鬧牽手，很自然",
+  "幾乎每次都這樣，還捨不得放手",
+  "一直都很多，牽了還捨不得放"
+ ],
+ "在熟人面前，{T}會特意和你保持距離嗎？": [
+  "總是刻意裝不熟",
+  "在熟人面前完全不理你",
+  "常常迴避，私下才熱絡",
+  "常常迴避",
+  "視場合而定，但沒先講好讓你困惑",
+  "視場合而定且有講好",
+  "大多自然，偶爾低調一下",
+  "自然大方，還會主動靠近你",
+  "自然大方，不怕別人看"
+ ],
+ "吵完架後，{T}對靠近你的反應？": [
+  "很久都不讓你靠近",
+  "碰到就甩開，冷戰好幾天",
+  "很僵硬，靠近就躲",
+  "很僵硬",
+  "靠近不躲，但身體還緊繃",
+  "慢慢放鬆",
+  "會主動靠近一點示好",
+  "願意牽手或靠著你和好",
+  "願意用靠近或擁抱表示和好"
+ ],
+ "情境：你換造型，{T}？": [
+  "嘲笑",
+  "笑你，還拍照傳給別人看",
+  "沒發現，提醒了也沒反應",
+  "沒發現",
+  "發現了，只看一眼沒說話",
+  "發現並說一句",
+  "稱讚一句，說很適合你",
+  "稱讚得很具體，說哪裡變好看",
+  "稱讚得很具體，還忍不住一直看你"
+ ],
+ "和一年前相比，你們吵架的頻率？": [
+  "變多很多",
+  "幾乎天天吵，冷戰變長",
+  "變多不少，小事也吵",
+  "變多",
+  "稍微變多，但很快和好",
+  "差不多",
+  "稍微變少，學會先冷靜",
+  "明顯變少，很少吵到傷感情",
+  "變少，吵了也能好好談完"
+ ],
+ "和剛認識時比，你覺得被{T}理解的程度？": [
+  "變低",
+  "明顯變低，常常誤解你",
+  "稍微變低，越來越聊不深",
+  "差不多",
+  "稍微變高，偶爾能懂你的點",
+  "變高",
+  "明顯更懂你，不用多解釋",
+  "幾乎一個眼神就懂你",
+  "明顯變高，常常你還沒說完就懂"
+ ],
+ "你們共同朋友對你們關係的看法？": [
+  "不看好",
+  "都勸你們分開或別在一起",
+  "沒意見，覺得普通",
+  "沒意見",
+  "覺得還不錯，偶爾開玩笑撮合",
+  "看好",
+  "都覺得你們很登對",
+  "常撮合你們，說早點在一起",
+  "都說你們很合適"
+ ],
+ "和去年比，你們吵架的次數？": [
+  "變多，常常吵到冷戰",
+  "變多一點，小摩擦變頻繁",
+  "稍微變多，但很快和好",
+  "差不多",
+  "稍微變少，吵完很快和好",
+  "變少",
+  "明顯變少，幾乎不吵大架",
+  "很少吵，有事都好好談",
+  "幾乎不吵"
+ ],
+ "你跟{T}意見不同時，{T}？": [
+  "直接否定你",
+  "打斷你，說你根本不懂",
+  "不太理會，聽一半就滑手機",
+  "不太理會",
+  "聽你說完，但不太回應",
+  "聽你說完",
+  "聽完會認真想，試著理解你",
+  "認真討論，還會調整自己的想法",
+  "認真討論並在意你的感受"
+ ],
+ "我有好消息時，{T}的反應？": [
+  "潑冷水",
+  "酸你只是運氣好",
+  "平淡，喔一聲就帶過",
+  "平淡",
+  "簡短說聲恭喜",
+  "替我開心",
+  "真心替我開心，追問細節",
+  "比我還興奮，立刻想慶祝方式",
+  "比我還興奮並幫我慶祝"
+ ],
+ "{T}跟異性朋友往來時，我？": [
+  "很不安常吵架",
+  "很不安，會查手機質問",
+  "有點介意，偶爾吃醋鬧脾氣",
+  "有點介意",
+  "大致信任，偶爾需要你安撫",
+  "大致信任",
+  "很信任，界線也大致清楚",
+  "完全信任，彼此界線很清楚",
+  "完全信任且界線清楚，從不亂吃醋"
+ ],
+ "跟你說話時，{T}的眼神接觸？": [
+  "常常迴避或看手機，幾乎不看你",
+  "多半看別處，只快速瞄你一眼",
+  "偶爾看一下，很快移開視線",
+  "講到重點才看你，平常有點飄",
+  "大致自然看著你，偶爾移開",
+  "自然地看著你，專心聽你說",
+  "視線常停在你身上，還會偷看你",
+  "對視久了會臉紅低頭，過一下又看回來",
+  "常看著你，被發現會笑或害羞"
+ ],
+ "你心情不好或遇到麻煩時，{T}通常？": [
+  "沒注意或沒反應，像沒聽到",
+  "看你一眼就轉回去忙自己的",
+  "隨口說一句加油，沒再多問",
+  "問一句還好嗎，聽完就帶過",
+  "會多問幾句，看看你需不需要幫忙",
+  "主動關心狀況，陪你把事情講完",
+  "關心完還會追蹤，隔天再問你好點沒",
+  "主動幫你想辦法，陪你處理一部分",
+  "主動關心並實際幫忙，陪你把麻煩解決"
+ ],
+ "比起對其他人，{T}對你的態度？": [
+  "明顯比對別人冷淡，常避開你",
+  "對你比較冷淡，話明顯比較少",
+  "偶爾理你，但熱情不如對別人",
+  "對你和其他人差不多，沒特別差別",
+  "對你稍微友善一點，偶爾多聊幾句",
+  "對你稍微特別，會記得你的小事",
+  "對你明顯更主動，常先找你說話",
+  "只對你這樣，別人起鬨也看得出來",
+  "明顯特別，優先顧你也常為你破例"
+ ],
+ "談到你們的未來，{T}的態度？": [
+  "迴避或直接否定，說想太多了",
+  "一提就轉移話題，裝沒聽到",
+  "含糊帶過，說以後再說吧",
+  "笑笑說順其自然，不給明確答案",
+  "願意聊一點，但只談很遠的想像",
+  "願意討論，也會聽你的想法",
+  "會談到具體時間和安排，不只空想",
+  "主動提起以後的事，常把你算進計畫",
+  "主動規劃並把你算進去，連細節都想過"
+ ],
+ "一般的一天裡，好的互動和不愉快的互動比例？": [
+  "不愉快遠多於好的，幾乎天天吵",
+  "不愉快較多，開心一下就被沖淡",
+  "好的和壞的拉鋸，壞的稍微多一點",
+  "差不多一半，時好時壞",
+  "好的稍微多一點，小摩擦還能化解",
+  "好的較多，不愉快多半很快過去",
+  "大部分時間很開心，偶爾才鬧彆扭",
+  "很少不愉快，吵完也很快和好",
+  "好的遠多於不愉快，相處幾乎都很愉快"
+ ],
+ "你們多常有超過瑣事的深入聊天？": [
+  "幾乎沒有，只聊瑣事和公事",
+  "一年難得一次，聊沒幾句就停",
+  "幾個月一次，偶爾說到心裡話",
+  "一兩個月一次，會聊近況和煩惱",
+  "每個月一兩次，能聊得比較深入",
+  "每個月幾次，常聊感受和價值觀",
+  "兩三週一次，話題越來越深入",
+  "幾乎每週一次，聊完覺得更懂彼此",
+  "每週都有，深入聊天很自然"
+ ],
+ "金錢觀（花費、儲蓄、誰付錢）？": [
+  "常為此大吵，誰付錢都要計較",
+  "經常為花費起衝突，講到錢就氣氛僵",
+  "有明顯落差，一個想省一個想花",
+  "落差不小，但偶爾能各退一步",
+  "有些不同，但大致能協調",
+  "大致能協調，誰付錢先講好",
+  "大多想法接近，討論一下就有共識",
+  "儲蓄和花費想法幾乎一樣",
+  "很一致，連大筆支出都很有默契"
+ ],
+ "作息與生活習慣？": [
+  "常嚴重干擾彼此，作息完全對不上",
+  "經常互相干擾，睡覺起床都受影響",
+  "有不少摩擦，常為習慣小吵",
+  "習慣差異明顯，但還能忍耐",
+  "小摩擦偶爾有，調整一下就好",
+  "大致合得來，只有小地方要配合",
+  "作息接近，相處起來很順",
+  "生活習慣幾乎同步，很少需要遷就",
+  "很合得來，作息和習慣像天生一對"
+ ],
+ "情境：旁邊有你們兩個的熟人時，{T}對你的態度？": [
+  "刻意裝不熟，看到你就避開",
+  "在熟人面前幾乎不跟你說話",
+  "比私下冷淡很多，只點個頭",
+  "比私下拘謹，聊天明顯變少",
+  "大致跟平常差不多，偶爾有點收斂",
+  "跟平常差不多，不怕熟人看到",
+  "還是會主動找你，熟人面前也不避諱",
+  "常偷看你，熟人起鬨會笑笑否認",
+  "還是特別注意你，熟人起鬨時{T}會害羞或笑"
+ ],
+ "情境：只剩你們兩個人時，{T}？": [
+  "找藉口離開，不想獨處",
+  "待一下就說要走，坐立難安",
+  "一直滑手機，很少說話",
+  "回話很短，多半你找話題",
+  "能聊幾句，但有點尷尬",
+  "自然地聊天，不特別緊張",
+  "聊得越來越開，開始分享心事",
+  "明顯放鬆，主動找話題靠近你",
+  "很放鬆，話比平常多"
+ ],
+ "情境：在走廊、路上或公司遠遠看到彼此，{T}？": [
+  "轉頭或改走別條路，裝沒看到",
+  "看到你就低頭快步走過",
+  "沒什麼反應，像看到陌生人",
+  "點個頭就走，沒有停下來",
+  "會笑一下或揮手打招呼",
+  "揮手或笑一下，還會多看你一眼",
+  "主動喊你名字，停下來聊幾句",
+  "朝你走過來，笑著跟你說話",
+  "主動走過來找你，特地繞路也來"
+ ],
+ "情境：你說今天心情不好但不想講，{T}？": [
+  "喔一聲就沒了，轉頭忙自己的",
+  "隨口問一句，你不說就完全不管",
+  "一直追問到你煩，不給你空間",
+  "追問幾次，見你不想說才停",
+  "說想講再找{T}，就不打擾你",
+  "安靜陪在旁邊，不逼你開口",
+  "陪你做點別的，默默留意你的情緒",
+  "先陪著你，隔一陣子主動來關心",
+  "先陪著你，之後再來關心，也記得你的狀態"
+ ],
+ "情境：放學時，{T}？": [
+  "馬上走人，連再見都不說",
+  "一下課就走，很少回頭找你",
+  "遇到才說再見，不特地等你",
+  "偶爾放慢腳步，剛好和你同路",
+  "常和你同一段路一起走",
+  "會繞一點路陪你走一段",
+  "出校門前會先找你在哪",
+  "在門口等你，看到你就笑著走來",
+  "會等你一起走，沒等到還會傳訊息"
+ ],
+ "情境：社團或系上聚會，{T}？": [
+  "整晚沒互動，連招呼都沒有",
+  "只遠遠看一眼，沒靠近你",
+  "打招呼而已，聊兩句就走",
+  "偶爾過來聊一下，多半跟別人玩",
+  "會不時回來找你，聊得比別人久",
+  "常繞回你身邊聊天，座位也選你附近",
+  "大部分時間黏在你旁邊，玩什麼都找你",
+  "結束後還想陪你走回去，捨不得散場",
+  "結束後還想陪你走回去或續攤"
+ ],
+ "情境：{T}正和你不認識的朋友玩，你過去打招呼，{T}？": [
+  "嫌你打擾或裝不認識你",
+  "有點不耐煩，叫你先去旁邊",
+  "敷衍一下，馬上轉回去聊天",
+  "簡單回應，不介紹也不多說",
+  "自然回應，讓你加入聊天",
+  "笑著招呼你，還幫你找話題",
+  "主動把你拉進圈子，怕你尷尬",
+  "開心介紹你，講到你時特別有精神",
+  "開心地把你介紹給大家，還一直照顧你"
+ ],
+ "情境：你考差、做錯事或很挫折，{T}？": [
+  "嘲笑或指責，說你活該",
+  "冷冷說早就叫你努力了",
+  "說沒什麼好難過的，叫你別想太多",
+  "隨口安慰一句就轉移話題",
+  "安慰你，陪你緩一下情緒",
+  "認真聽你說，不急著給建議",
+  "陪你難過完，開始幫你找方法",
+  "先聽你說完，再一起想怎麼補救",
+  "先聽你說，再陪你想下一步，之後還追蹤你"
+ ],
+ "情境：{T}有自己的朋友聚會，對你？": [
+  "常瞞著你，讓你事後才知道很不安",
+  "刻意不提，問了也閃躲",
+  "不太提，只說跟朋友出去",
+  "會簡單提一句，但不說細節",
+  "會先告訴你去哪和跟誰",
+  "主動報備時間，結束也會跟你說",
+  "會告訴你，也說你想來可以一起",
+  "歡迎你偶爾加入，還會介紹朋友給你",
+  "會告訴你，也歡迎你偶爾加入，讓你很安心"
+ ],
+ "旁邊有你們都認識的同學時，{T}對你？": [
+  "裝作不認識，看到你就轉開",
+  "在同學面前幾乎不理你",
+  "比較不理你，私下才熱情",
+  "有點收斂，聊天變得小心",
+  "跟平常一樣，不特別避開",
+  "跟平常一樣玩，還會主動找你",
+  "同學起鬨也笑笑的，還是靠近你",
+  "還是很開心跟你玩，完全不怕被說",
+  "還是很開心跟你玩，起鬨時臉紅也不躲開"
+ ],
+ "老師說可以換座位，{T}？": [
+  "不想坐你旁邊，刻意選最遠的位置",
+  "不太想跟你坐，寧願坐別人旁邊",
+  "都可以，坐哪都沒差",
+  "坐你附近也行，不排斥",
+  "坐你附近也好，覺得這樣方便聊天",
+  "會主動選你附近的位子",
+  "很想坐你旁邊，會先問你坐哪",
+  "一聽能換就想搬到你旁邊",
+  "很想坐你旁邊，沒坐到還會有點失望"
+ ],
+ "你們吵架後？": [
+  "一直不和好，冷戰到底",
+  "好幾天不說話，誰也不低頭",
+  "很久才和好，拖到事情淡掉",
+  "過幾天才慢慢恢復，沒真正講開",
+  "過一陣子就好了，能自然說話",
+  "會主動找你聊，把誤會說清楚",
+  "會道歉，也願意聽你說完",
+  "會說對不起並好好講清楚",
+  "會說對不起並好好講清楚，還改掉惹你生氣的點"
+ ],
+ "老師要分組，而你還沒有組，{T}？": [
+  "叫大家不要跟你一組，排擠你",
+  "明顯不想跟你一組，轉頭找別人",
+  "自己走掉，不等你也不邀你",
+  "先找別人，你落單也沒反應",
+  "你問了就讓你加入，不排斥",
+  "看你沒組，會問你要不要一起",
+  "主動邀請你，還幫你留位置",
+  "第一時間找你，說我們一組吧",
+  "主動邀請你，沒跟你一組還會失望"
+ ],
+ "你說有人跟你告白，{T}？": [
+  "恭喜並鼓勵你答應，還幫忙撮合",
+  "笑著說快答應啊，完全不在意",
+  "沒什麼反應，喔一聲就過了",
+  "有點好奇，隨口問對方是誰",
+  "問你打算怎麼辦，認真聽你說",
+  "問得很仔細，表情有點不自然",
+  "明顯低落，話變少還一直想這件事",
+  "勸你再想想，說對方可能不適合你",
+  "明顯低落或勸你再想想，怕你被搶走"
+ ],
+ "{T}傳訊息給你的感覺？": [
+  "句點或貼圖打發，常常已讀不回",
+  "回得很短，一個字就結束話題",
+  "有問才答，不會主動延伸",
+  "偶爾多回一句，但很快就停",
+  "會分享也會反問，聊天有來有往",
+  "主動傳有趣的東西給你，聊很久",
+  "訊息變長，常分享日常和照片",
+  "會傳語音和照片，什麼都想跟你說",
+  "訊息很長，還會傳語音、照片，捨不得結束"
+ ],
+ "情境：你好幾天沒出現，{T}？": [
+  "沒發現，完全沒注意到你不在",
+  "別人提起才知道，沒多問",
+  "問別人一下，知道就沒事了",
+  "有點好奇，但沒有主動找你",
+  "傳訊息問你，關心你怎麼了",
+  "每天都來問，還幫你注意重要事項",
+  "很擔心，一直想辦法聯絡你",
+  "幫你留筆記和東西，等你回來親自給你",
+  "很擔心，還幫你留東西或筆記"
+ ],
+ "情境：兩人眼神剛好對上，{T}？": [
+  "皺眉或轉開，像很不耐煩",
+  "馬上移開，裝作沒看到",
+  "沒反應移開，繼續做自己的事",
+  "愣一下就移開，沒什麼表情",
+  "對你笑一下，點個頭",
+  "對你笑，眼神多停一秒",
+  "笑著移開，耳朵有點紅",
+  "害羞移開，過一下又偷看你",
+  "害羞移開，之後又偷看，被發現還臉紅"
+ ],
+ "{T}和前任目前的狀態？": [
+  "很想復合，常說還放不下",
+  "還在等前任回頭，對你心不在焉",
+  "還常聯絡、藕斷絲連",
+  "常聊天見面，界線有點模糊",
+  "偶爾聯絡，多半是正事",
+  "很少聯絡，提起也很平靜",
+  "幾乎不聯絡，過去已經放下",
+  "已經清楚結束，界線很明確",
+  "已經清楚結束，心思完全在你身上"
+ ],
+ "有人說{T}喜歡你，{T}？": [
+  "很生氣說才沒有，之後不理你",
+  "大聲否認，還刻意躲開你",
+  "說沒有就走開，不想多談",
+  "笑笑否認，趕快轉移話題",
+  "笑一笑，不承認也不否認",
+  "笑著看你一眼，耳朵有點紅",
+  "臉紅低頭，小聲說不要亂講",
+  "臉紅、害羞，還是跟你玩",
+  "臉紅害羞不否認，之後還更靠近你"
+ ],
+ "和剛認識時比，{T}主動找你的頻率？": [
+  "變少很多，幾乎不主動找你",
+  "明顯變少，常要你先開口",
+  "變少一些，偶爾才主動",
+  "稍微變少，但還會找你",
+  "差不多，維持原本的頻率",
+  "稍微變多，常找理由跟你說話",
+  "變多了，幾乎天天主動找你",
+  "明顯變多，沒事也想傳訊息給你",
+  "變多很多，一有空就想找你"
+ ],
+ "和以前相比，{T}坐在你旁邊或靠近你的機會？": [
+  "變少很多，刻意離你遠一點",
+  "變少，不太坐你旁邊了",
+  "稍微變少，但偶爾還靠近",
+  "沒變，距離跟以前一樣",
+  "稍微變多，常坐到你附近",
+  "變多，會主動選你旁邊的位置",
+  "靠近的次數明顯增加，還會找藉口",
+  "常有意無意靠近，肩膀都快碰到",
+  "明顯變多，常有意無意靠近你"
+ ],
+ "最近一年，你們聊的話題？": [
+  "越來越公事化，只談正事",
+  "話題變得很表面，聊沒幾句就停",
+  "沒什麼變，還是那些日常話題",
+  "偶爾聊到心情，但不多",
+  "越來越個人，會分享生活和感受",
+  "常聊煩惱和想法，彼此更了解",
+  "會聊感情觀和內心話，很信任你",
+  "越來越私密，包含感情與未來",
+  "越來越私密，什麼都願意跟你說"
+ ],
+ "有人說你們像一對，和以前聽到時相比，{T}的反應？": [
+  "越來越反感，一聽就生氣撇清",
+  "比以前更急著否認，還躲開你",
+  "一直都撇清，說只是朋友",
+  "會否認，但態度沒那麼強烈",
+  "一直都笑笑帶過，不多解釋",
+  "笑笑看你一眼，不否認也不承認",
+  "以前否認，現在只會臉紅笑笑",
+  "現在變得害羞，起鬨時偷看你",
+  "以前會否認，現在變得害羞或不再否認"
+ ],
+ "和去年比，{T}對你的態度？": [
+  "變壞很多，明顯冷淡或不耐煩",
+  "變壞，話變少也比較兇",
+  "稍微變冷，但還算客氣",
+  "差不多，態度跟去年一樣",
+  "稍微變好，偶爾更體貼",
+  "變好，對你更主動更溫柔",
+  "明顯變好，常為你著想",
+  "變得更好更親，像自己人一樣",
+  "變得更好更親，什麼事都先想到你"
+ ],
+ "有人誤會{T}是單身時，{T}？": [
+  "不否認還很享受，任人誤會",
+  "笑笑帶過，好像很樂意被當單身",
+  "含糊帶過，不說清楚",
+  "只說有喜歡的人，不提是你",
+  "會澄清，說自己不是單身",
+  "會說有對象，態度很自然",
+  "馬上澄清，還會提到你的名字",
+  "大方說有你，完全不避諱",
+  "馬上大方說有你，還很開心介紹你"
+ ],
+ "{T}提到前任時？": [
+  "常拿你比較，讓你很難受",
+  "常說前任比較好，讓你很不安",
+  "常提起前任，讓你覺得被比下去",
+  "提起時情緒明顯，你聽了不舒服",
+  "偶爾提到，多半只是帶過",
+  "很少提，提了也很平靜",
+  "幾乎不提，過去已經放下",
+  "很少提，你想知道時也坦白",
+  "很少提，你想知道時也坦白，還顧慮你的感受"
+ ],
+ "傳訊息的步調？": [
+  "常因此大吵，晚回就翻臉",
+  "常為回訊息速度吵架，氣氛很僵",
+  "一方常等很久，等到很焦慮",
+  "回覆落差大，常覺得被冷落",
+  "大致能配合，偶爾等一下還好",
+  "步調接近，忙時會先說一聲",
+  "很自在，不會因為晚回吵架",
+  "忙也會說一聲，之後補回來",
+  "很自在，忙也會說一聲，完全不用猜"
+ ],
+ "情境：你說最近壓力很大，{T}？": [
+  "嫌你抱怨，叫你別一直說",
+  "不耐煩地說大家都累",
+  "叫你想開點，沒認真聽",
+  "隨口安慰，馬上轉移話題",
+  "聽你說，讓你把話講完",
+  "認真聽，還會問你需要什麼",
+  "聽完幫你想辦法，陪你放鬆",
+  "聽完還記得，隔天再關心你",
+  "聽完還記得後續關心，一直陪你撐過去"
+ ],
+ "和剛開始相比，你們深入聊天的次數？": [
+  "變少很多，幾乎不聊心事了",
+  "明顯變少，只剩表面話題",
+  "變少，偶爾才聊深入一點",
+  "稍微變少，但還聊得來",
+  "差不多，維持原本頻率",
+  "稍微變多，開始聊更多心事",
+  "變多，常聊到感受和想法",
+  "明顯變多，深入聊天變成日常",
+  "變多很多，什麼都願意跟你聊"
+ ],
+ "吵架後的修復速度和以前相比？": [
+  "越來越慢，吵完冷戰更久",
+  "明顯變慢，拖很久才和好",
+  "稍微變慢，修復有點吃力",
+  "差不多，跟以前一樣",
+  "稍微變快，願意先低頭",
+  "變快，吵完很快能談",
+  "明顯變快，還會檢討原因",
+  "修復很有方法，不再重蹈覆轍",
+  "明顯變快、更有方法，越吵越懂彼此"
+ ],
+ "兩邊家人互相認識的話，他們對你們的態度？": [
+  "明確反對，還想拆散你們",
+  "不太贊成，常說你們不適合",
+  "冷淡，見面也沒什麼話",
+  "表面客氣，但不太熱絡",
+  "接受，不反對你們在一起",
+  "態度友善，會關心你們近況",
+  "很支持，常邀你們一起吃飯",
+  "非常支持，把對方當家人",
+  "很支持，還主動幫你們規劃未來"
+ ],
+ "你沒回訊息一陣子，{T}會？": [
+  "完全沒反應，好像沒差",
+  "很久後才隨口問一句",
+  "隔天隨口問，沒特別擔心",
+  "隔一陣子傳訊息，問你忙什麼",
+  "主動關心你怎麼了，怕你心情不好",
+  "連傳幾則，還打電話找你",
+  "很擔心你出事，想辦法確認你平安",
+  "擔心到找共同朋友問你的狀況",
+  "擔心你出事並想辦法確認，確認後才放心"
+ ],
+ "{T}忙碌時對你的態度？": [
+  "完全消失，訊息也不回",
+  "幾乎不回，忙完也沒補聊",
+  "回很慢很短，像在打發你",
+  "回得簡短，但偶爾會說明",
+  "會說明並補聊，不讓你等太久",
+  "忙也會先說一聲，晚點認真回你",
+  "會安排時間陪你，不因忙碌冷落你",
+  "再忙也留時間給你，說到做到",
+  "再忙也會留一點時間給你，讓你很安心"
+ ],
+ "情緒上來時，我們通常？": [
+  "大吵或冷戰很久，誰也不讓誰",
+  "情緒失控，吵完好幾天不說話",
+  "一方消失，躲起來不溝通",
+  "一方沉默，另一方追著吵",
+  "能喊暫停，冷靜一下再談",
+  "會約好冷靜後再談，不逃避",
+  "冷靜後主動回來，不讓問題放著",
+  "暫停後會回來把話說完，還會道歉",
+  "暫停後會回來把話說完，越談越懂彼此"
+ ],
+ "我生病或出狀況時，{T}？": [
+  "不太管，知道也沒反應",
+  "隨口問一句就沒下文",
+  "口頭關心，叫你多休息",
+  "會問你吃藥沒，偶爾關心",
+  "會幫忙，買藥或送東西給你",
+  "主動來照顧你，陪你看醫生",
+  "把事情安排好，讓你安心休息",
+  "主動照顧並安排好一切",
+  "主動照顧並安排好一切，康復前一直陪著你"
+ ]
+};
+
+        const _labOptionsForOrig = optionsFor;
+        optionsFor = function (q) {
+            if (q.type === 'C' && LAB_C_OPTS9[q.text]) {
+                const opts = LAB_C_OPTS9[q.text];
+                return opts.map((label, i) => ({ label: fill(label), v: i / (opts.length - 1) }));
+            }
+            return _labOptionsForOrig(q);
+        };
+
+        // 愛情實驗室 LabX 擴題（研究日誌見 love_lab_expansion_log.md）：每工具擴至 70 題以上
+        LABX.style.items += `\neros|0|跟喜歡的人見面時，我會心跳加快、很想靠近他。
+eros|0|日常牽手、擁抱這類親密接觸，會讓我更確定自己愛對方。
+eros|0|我容易覺得心動的對象是命中注定、特別適合我的人。
+eros|0|浪漫驚喜和有儀式感的約會，能讓我對感情更有感覺。
+eros|1|就算一開始完全沒心跳感，我也能慢慢愛上一個人並愛很久。
+eros|1|對方外表吸不吸引我，幾乎不影響我想不想跟他交往。
+eros|1|比起浪漫火花，平淡安穩的日常更讓我覺得這是愛情。
+eros|1|親密接觸變少時，我對這段感情的濃度感覺不會受影響。
+ludus|0|我喜歡在感情裡保留一點神秘感，不想把所有事都交代清楚。
+ludus|0|曖昧未定的階段最有趣，我不太想太快把關係定義下來。
+ludus|0|我希望交往後仍各有自己的社交圈，不必事事一起行動。
+ludus|0|一段感情結束後，我通常能輕鬆看待、很快投入新生活。
+ludus|1|確認關係後，我願意主動收起其他曖昧，不再保留備選。
+ludus|1|我喜歡把關係說清楚，不享受猜來猜去的曖昧遊戲。
+ludus|1|對方需要我陪伴時，我願意放下好玩的行程優先陪他。
+ludus|1|比起新鮮感，我更想要一段長期穩定的關係。
+storge|0|一起買菜、散步、做日常小事，比吃大餐約會更讓我覺得親密。
+storge|0|我希望伴侶像家人一樣，在彼此低潮時互相照應。
+storge|0|能跟伴侶分享脆弱和秘密，是我判斷感情深不深的關鍵。
+storge|0|我喜歡伴侶自然融入我的朋友和家人生活圈。
+storge|1|沒有心動火花的話，我很難把一個朋友當成戀人看待。
+storge|1|關係太像朋友會讓我覺得少了戀愛感、提不起勁。
+storge|1|比起陪伴和習慣，我更需要對伴侶有強烈的吸引感。
+storge|1|認識不久就強烈確定感覺，比慢慢培養感情更適合我。
+pragma|0|交往前我會先談清楚結婚、生小孩和住哪個城市這些事。
+pragma|0|消費習慣和理財觀念合不合，是我選對象的重要條件。
+pragma|0|我會把情緒穩定、守信用、可靠列入選對象的清單。
+pragma|0|學歷、職業或生活圈背景相近，會讓我對關係更安心。
+pragma|1|條件再合適，只要沒感覺我就不會考慮跟對方交往。
+pragma|1|喜歡上一個人時，我不會先計算這段關係的未來成本。
+pragma|1|家人反對的話，只要真心相愛我還是會堅持在一起。
+pragma|1|我會先愛再說，現實問題等之後遇到了再想辦法。
+mania|0|我會反覆查看對方的動態和已讀狀態，猜他現在在做什麼。
+mania|0|我的情緒很容易跟著對方的態度起伏，他冷淡我就整天低落。
+mania|0|我想佔據對方大部分時間，他跟朋友出去我會不太高興。
+mania|0|我常想確認自己在對方心中的排名是不是第一位。
+mania|1|對方忙碌少聯絡時，我能安心做自己的事、不胡思亂想。
+mania|1|對方跟異性正常往來，我通常不會多想或吃醋。
+mania|1|吵架需要冷靜時，我能忍住不連環傳訊息追問對方。
+mania|1|我有自己的生活重心，不會整天只想著對方。
+agape|0|對方生病或低潮時，我會主動承擔照顧他的責任。
+agape|0|為了配合對方的重要時刻，我願意調整自己的計畫。
+agape|0|我付出時不太計較對方有沒有等量回報。
+agape|0|對方犯小失誤時，我會先理解他的苦衷而不是責怪。
+agape|1|付出很多卻得不到回報時，我會把心力收回來。
+agape|1|我的需求長期被忽略時，我會先顧好自己再說。
+agape|1|我不會為了伴侶放棄自己重要的夢想和目標。
+agape|1|對方不珍惜我的話，我不會繼續無條件為他付出。`;
+        LABX.comm.items += `\nassert|0|表達不滿時，我會說「我覺得……」並指出具體發生的事。
+assert|0|我提需求時會給出可執行的做法，而不是只下命令。
+assert|0|情緒太高時，我會提議先暫停並約好回來談的時間。
+assert|0|回應前我會先確認自己有沒有聽懂對方的意思。
+assert|0|談家事或分工時，我會找兩個人都能接受的做法。
+assert|0|討論問題時，我也會肯定對方做得好的部分。
+assert|1|我有不滿常先忍著，累積到受不了才一次爆發。
+assert|1|怕被拒絕時，我寧可不提自己的需求。
+assert|1|我常只說「你應該怎樣」，說不出自己真正需要什麼。
+assert|1|對方一不同意，我就覺得溝通沒用、乾脆放棄再談。
+assert|1|道歉讓我覺得很沒面子，我很難先開口說對不起。
+assert|1|重要決定我常先做了再說，怕討論了會被對方否決。
+demand|0|我會要求對方立刻表態或馬上給我一個答案。
+demand|0|談不下去時，我會用哭或強烈情緒逼對方繼續談。
+demand|0|同一個不滿我會反覆提起，直到對方照我的意思改。
+demand|0|我會追蹤檢查對方有沒有照我說的去做。
+demand|0|對方說累了想休息，我還是會繼續談、不肯停下來。
+demand|0|小事不順我意時，我容易覺得對方根本不在乎我。
+demand|1|對方需要時間想想時，我能等到約好的時間再談。
+demand|1|一次談不完的問題，我能先擱置、休息後再繼續。
+demand|1|提出需求後，我會給對方思考空間、不一直催促。
+demand|1|不滿時我會先整理重點，一次只談一件事。
+demand|1|對方沒馬上回覆訊息，我能先去做自己的事。
+demand|1|我能接受對方暫時沒有答案，不必立刻想清楚。
+withdraw|0|聊到敏感話題時，我會轉移話題去聊別的事。
+withdraw|0|我想躲開談話時，會用忙工作或滑手機來迴避。
+withdraw|0|心裡有話我常打了又刪，最後什麼都不說。
+withdraw|0|吵架後我會刻意疏遠對方好幾天、變得很冷淡。
+withdraw|0|答應要談的問題，我常找藉口一拖再拖。
+withdraw|0|我嘴上說「隨便你」，其實是放棄溝通了。
+withdraw|1|心裡不舒服時，我會主動找時間跟對方說清楚。
+withdraw|1|吵架冷戰後，我願意先開口破冰。
+withdraw|1|對方想談敏感話題時，我能留下來把話聽完。
+withdraw|1|發現自己在迴避話題時，我會把自己拉回來繼續談。
+withdraw|1|沉默太久時，我會提醒自己要開口表達。
+withdraw|1|問題還沒解決，我會主動約對方繼續談完。
+attack|0|生氣時我會翻白眼、冷笑或模仿對方的語氣。
+attack|0|吵架時我會拿對方的弱點或過去的錯誤來刺他。
+attack|0|我會用分手當威脅，逼對方讓步。
+attack|0|我會在朋友面前數落伴侶，讓他下不了台。
+attack|0|被提醒有錯時，我先找藉口怪對方先惹我。
+attack|0|吵架時我會提高音量、打斷對方不讓他說完。
+attack|1|生氣時我仍會避免人身攻擊，只談事情本身。
+attack|1|被批評時，我會先想想哪一部分其實有道理。
+attack|1|想諷刺對方時，我能忍住改說自己的感受。
+attack|1|在外人面前，我會維護伴侶、不公開數落他。
+attack|1|對方哭了的時候，我會先停下來安撫他的情緒。
+attack|1|爭論輸了的時候，我能接受結果、不硬拗到底。`;
+        LABX.flags.items += `\ngreen|0|吵架後對方願意回頭把問題談完，不會冷戰到底。
+green|0|我臨時改計畫跟朋友聚餐，對方能理解，不會情緒勒索。
+green|0|對方做重要決定前會問我的想法，事情一起商量。
+green|0|我生病或低潮時，對方會實際陪伴或幫忙。
+green|0|對方在朋友面前會維護我，不拿我開難堪的玩笑。
+green|0|我說需要獨處一晚，對方會給我空間，不追問到底。
+green|0|對方答應的事多半做到，做不到會提前說明。
+green|0|對方鼓勵我進修或追夢，即使要花時間不在身邊。
+green|0|我們談錢或家事分工時，對方願意公開透明討論。
+green|1|我表達需求時，對方常說我太敏感或想太多。
+green|1|對方開心時才對我好，不順心就完全變臉。
+green|1|對方很少認真聽我說完，總急著反駁或滑手機。
+green|1|我難過時，對方只會叫我不要想太多，很少安慰我。
+green|1|對方對外人客氣，對我卻常常不耐煩。
+green|1|我提出不同喜好，對方會嘲笑我的品味。
+green|1|我們約好事情，對方常臨時取消又不解釋。
+green|1|我分享好消息時，對方反應冷淡甚至潑冷水。
+control|0|對方要求我隨時回報位置，晚回就生氣。
+control|0|對方會翻看我的包包或抽屜，說情侶不該有秘密。
+control|0|對方不讓我單獨跟同事聚餐，說那樣很不妥。
+control|0|對方把我的錢管得很死，我花錢要先經過批准。
+control|0|我拒絕親密接觸後，對方會冷臉或施壓讓我愧疚。
+control|0|對方故意在我朋友面前羞辱我，事後說只是開玩笑。
+control|0|對方否認自己說過的話，讓我懷疑是不是我記錯。
+control|0|對方威脅要公開我的私密照片或秘密來逼我聽話。
+control|0|對方不准我工作、讀書或參加社團，說待在家就好。
+control|1|對方不干涉我跟朋友正常往來。
+control|1|我手機有自己的密碼，對方不會逼我交出。
+control|1|對方不喜歡我的決定時，會用討論而不是命令。
+control|1|我拒絕親密接觸時，對方能停下來，不會施壓。
+control|1|對方尊重我自己管理錢的方式，不強迫我上繳。
+control|1|我晚回家只要事先說一聲，對方不會連環追問。
+control|1|對方不會拿分手來逼我做不想做的事。
+control|1|吵架時對方不會摔門、堵門或阻止我離開房間。
+safe|0|我把煩惱說出來，不怕被拿來日後攻擊我。
+safe|0|對方心情不好時，我也不用猜他會不會遷怒我。
+safe|0|我們意見不同時，我相信最後能找到雙方接受的方式。
+safe|0|我能放心讓對方知道我的脆弱和過去。
+safe|0|在這段關係裡，我睡得安穩，日常情緒大致平穩。
+safe|0|對方遲到或一時失聯時，我通常相信有合理原因。
+safe|0|我不需要討好對方來換取基本尊重。
+safe|0|想到未來，我覺得這段關係是可靠的依靠。
+safe|0|我能自在拒絕對方的邀約，不擔心被報復或冷落。
+safe|1|我常要看對方臉色，決定今天能不能說真話。
+safe|1|對方一沉默，我就緊張是不是又做錯什麼。
+safe|1|我會偷偷刪掉正常聊天紀錄，怕對方誤會發火。
+safe|1|我不敢讓朋友知道我們私下相處的樣子。
+safe|1|每次吵架，我都怕關係會突然結束。
+safe|1|我覺得自己在關係裡越來越沒自信，越來越小聲。
+safe|1|對方不在身邊時，我反而鬆一口氣。
+safe|1|我常為小事道歉，只希望氣氛不要變糟。`;
+        LABX.jealous.items += `\nintensity|0|對方提到某位同事名字多次，我會反覆猜他們的關係。
+intensity|0|對方笑著看手機，我第一反應是懷疑有曖昧對象。
+intensity|0|看到對方跟別人合照很親近，我心裡會刺痛很久。
+intensity|0|對方跟前任偶遇寒暄，我整天都放不下。
+intensity|0|我會偷看對方社群的追蹤名單，找可疑的人。
+intensity|0|我忍不住追問對方今天跟誰說話、說了什麼。
+intensity|0|對方參加聚會沒帶我，我會一直想像他跟別人調情。
+intensity|0|有人稱讚對方好看，我會立刻覺得那人有企圖。
+intensity|0|吃醋時我會故意冷落對方，想讓他來哄我證明在乎。
+intensity|1|對方跟異性正常合作，我大多能平常看待。
+intensity|1|對方被別人欣賞時，我比較多是替他開心。
+intensity|1|對方沒即時回訊息，我很少直接想到背叛。
+intensity|1|我不會因為對方跟朋友出去就坐立難安。
+intensity|1|看到對方跟別人聊天笑，我不覺得自己被威脅。
+intensity|1|就算對方跟前任同場活動，我也能保持平穩。
+intensity|1|我很少想像對方背著我跟別人在一起。
+intensity|1|對方手機響起時，我不會想知道是誰傳的。
+intensity|1|吃醋的感覺通常很快就過去，不影響整天心情。
+source|0|小時候重要的人常突然離開，讓我很怕被拋下。
+source|0|以前被劈腿後，我很難再完全相信人。
+source|0|我收入或成就比對方低時，會擔心他看不起我。
+source|0|我對年齡或身材變化很敏感，怕對方因此變心。
+source|0|過去被冷暴力或突然分手的經驗，讓我對沉默特別敏感。
+source|0|家裡父母關係不穩，讓我覺得愛情靠不住。
+source|0|我習慣把自我價值綁在對方回應的速度上。
+source|0|對方比我受歡迎，讓我常覺得自己配不上他。
+source|0|朋友感情出軌的故事聽多了，讓我覺得誰都可能背叛。
+source|1|我大致相信自己值得被愛，不用一直證明。
+source|1|過去感情受傷的經驗，現在很少影響我的判斷。
+source|1|我能接受對方有欣賞他的人，不覺得那是我的失敗。
+source|1|我的自信不只來自外表或成就表現。
+source|1|就算吵架，我也不覺得對方會輕易離開。
+source|1|我相信關係穩定靠經營，不是靠盯緊對方。
+source|1|我很少拿自己跟對方身邊的人比高下。
+source|1|被冷淡一次，我不會立刻否定自己的價值。
+source|1|我獨處時也能安定，不靠對方隨時陪伴來證明愛。
+regulate|0|我吃醋時會先確認事實，再決定要不要談。
+regulate|0|我能用「我感到不安」開頭，而不是指控對方有鬼。
+regulate|0|情緒很強時，我會先散步或洗把臉讓自己降溫。
+regulate|0|我會跟對方約定彼此都舒服的界線，而不是單方下令。
+regulate|0|我能接受對方的解釋，不會逼他反覆自證清白。
+regulate|0|不安時我會寫下來，分辨證據和猜測。
+regulate|0|我需要安慰時會直接說，請對方陪我聊聊。
+regulate|0|吃醋後如果我說話太衝，我能道歉修復。
+regulate|0|我會把注意力拉回工作、運動或朋友，不整天盯著對方。
+regulate|1|一吃醋我就連環傳訊息，非要對方立刻回應。
+regulate|1|我常翻舊帳或試探對方，想抓到把柄才安心。
+regulate|1|我會用威脅分手來測試對方有多在乎我。
+regulate|1|情緒上來時我會摔東西、罵人或封鎖對方。
+regulate|1|我明知沒證據，還是忍不住監控對方的行蹤。
+regulate|1|我把不安都怪到對方頭上，很少反省自己的觸發點。
+regulate|1|我會故意跟別人曖昧，想讓對方也吃醋報復。
+regulate|1|吃醋時我整晚睡不著，反覆檢查對方上線狀態。
+regulate|1|對方安撫後，我還是很快又用同一件事吵起來。`;
+        LABX.confess.items += `\nsignal|0|我提過的小事，對方幾天後還會主動問後續。
+signal|0|聊天快結束時，對方常會丟出新話題讓對話延續。
+signal|0|對方會主動分享日常照片、連結或看到的趣事給我。
+signal|0|一次見面結束前，對方會提議下次再一起做某件事。
+signal|0|對方忙完一陣子後，會主動回來補聊而不是直接消失。
+signal|0|我有好消息時，對方是真心替我開心還會追問細節。
+signal|0|對方問過我的感情狀態或喜歡的類型，而且問得很認真。
+signal|1|幾乎都是我先傳訊息，對方很少主動開啟對話。
+signal|1|對方回我訊息常是嗯、喔、哈哈這類句點式回覆。
+signal|1|我提議單獨見面時，對方總是找理由迴避或改成一群人。
+signal|1|對方明確說過只把我當好朋友、兄弟或姊妹。
+signal|1|對方最近常提起另一個讓他心動或在意的人。
+signal|1|我連續邀約兩次都被拒絕，對方也沒有提出改期。
+signal|1|一聊到感情或曖昧話題，對方就明顯轉移話題或變冷淡。
+base|0|我們意見不同或小吵過，之後能把話說開而不是冷戰到底。
+base|0|我看過對方疲累、狼狽或低潮的樣子，對方也不刻意躲我。
+base|0|我們互相幫過具體的忙，不是一直只有一方在付出。
+base|0|我大致知道對方對交往、未來和生活方式的想法。
+base|0|我們在不同情境相處過，例如日常、玩樂和處理正事時。
+base|0|我們分享心事是有來有往的，不是我單方面傾訴或打聽。
+base|0|我知道對方的界線和地雷，也看得出對方尊重我的界線。
+base|1|我認識的只是對方光鮮的一面，幾乎沒看過他真實的日常。
+base|1|我們幾乎沒有單獨相處過，互動全靠團體活動撐著。
+base|1|這段關係裡幾乎都是我在主動、付出和配合對方。
+base|1|我完全不知道對方想要什麼樣的感情或相處方式。
+base|1|對方不讓我進入他的朋友圈和生活圈，我像個局外人。
+base|1|只要有一點摩擦或誤會，對方就消失好幾天不處理。
+base|1|我們聊的話題停留在表面寒暄，很少聊到感受和想法。
+timing|0|對方最近剛忙完一個段落，行程上有比較輕鬆的空檔。
+timing|0|我打算在雙方都清醒、情緒平穩的時候說，而不是靠酒精壯膽。
+timing|0|告白的地點安靜、私下，對方想離開或需要時間都方便。
+timing|0|我最近睡眠和狀態穩定，不是情緒崩潰時想抓救命稻草。
+timing|0|最近我們的互動有自然升溫，例如聊得更深或見面更頻繁。
+timing|0|告白當天時間不趕，說完還有空間慢慢聊而不是匆匆散場。
+timing|0|我已經想清楚要說什麼，能簡短真誠地表達而不是長篇施壓。
+timing|1|對方正忙著考試、搬家、換工作或照顧家人，壓力明顯很大。
+timing|1|我想在很多人面前告白，讓氣氛逼對方不好意思拒絕。
+timing|1|我其實是因為嫉妒或怕被別人搶走，才突然想立刻告白。
+timing|1|對方剛結束一段感情不久，情緒還沒真正平復。
+timing|1|我們最近正在冷戰或變冷淡，我想用告白把關係拉回來。
+timing|1|我想在深夜情緒上來時傳一長串訊息告白。
+timing|1|對方最近身體不適或情緒低谷，連日常相處都很吃力。
+mindset|0|我喜歡的是真實的對方，不是自己腦補出來的完美形象。
+mindset|0|如果對方需要幾天考慮，我能安心等待不催促。
+mindset|0|我告白是為了表達心意，不是下最後通牒逼對方表態。
+mindset|0|我有朋友或自己的生活可以承接情緒，不會全壓在對方身上。
+mindset|0|就算被拒絕，我的生活重心和日常節奏還是能維持。
+mindset|0|我能接受曖昧到此為止，不會用糾纏換取機會。
+mindset|0|我的自我價值不綁在對方的答案上，拒絕不等於我不好。
+mindset|1|如果被拒絕，我會覺得自己很沒價值、很丟臉。
+mindset|1|我打算被拒絕後追問理由，試著說服對方改變心意。
+mindset|1|我覺得非對方不可，沒有他我的生活就完全崩塌。
+mindset|1|如果被拒絕，我想立刻斷絕聯絡或冷暴力懲罰對方。
+mindset|1|我需要對方馬上給答案，等待幾天我就會焦慮到受不了。
+mindset|1|我想靠對方答應交往來填補我的空虛和不安全感。
+mindset|1|我告白有一部分是想證明自己的魅力，證明我值得被選。`;
+        LABX.longdist.items += `\ntrust|0|對方去參加同事聚會晚歸時，我能先相信他事先說的時間安排。
+trust|0|對方提到前任偶然聯絡時，我能聽完來龍去脈再判斷。
+trust|0|我們談過定位分享要不要開，而且彼此都沒有被迫的感覺。
+trust|0|對方手機沒電失聯幾小時，我會先想現實原因而不是最壞劇本。
+trust|0|我知道對方身邊重要朋友是誰，也曾在視訊裡打過招呼。
+trust|0|對方說今天心情不好不想多聊時，我能尊重而不追問到他投降。
+trust|0|我們曾把吃醋的觸發點說清楚，並約好不安時怎麼開口。
+trust|0|見面時發現對方生活習慣和我想像不同，我能把他當真實的人重新認識。
+trust|0|對方答應視訊卻臨時改期時，他會主動提出補上的時間。
+trust|1|我常想要求對方傳即時定位或照片，證明他真的在說的地方。
+trust|1|對方跟異性同事單獨吃工作餐，我會反覆盤問細節才安心。
+trust|1|我會偷偷檢查對方社群追蹤名單，尋找可疑的新面孔。
+trust|1|對方回訊息慢一點，我就認定他把心思放在別人身上。
+trust|1|為了不破壞難得的見面，我把不滿都吞下去，回家後才一次爆發。
+trust|1|我心裡把對方想得近乎完美，一看到他的缺點就覺得被欺騙。
+trust|1|我常拿對方和身邊情侶比較，覺得他不在身邊就是不夠愛我。
+trust|1|吵架後我會用冷淡或消失懲罰對方，等他自己來猜我怎麼了。
+trust|1|我不太敢讓對方知道我邋遢或情緒差的一面，怕他幻想破滅就離開。
+contact|0|就算只能傳短訊息，我們也會回應對方話裡的情緒，不只回貼圖。
+contact|0|忙碌週開始前，我們會先說好這幾天聯絡會變少以及何時恢復。
+contact|0|我們會聊買菜、通勤、工作出包這種日常瑣事，不只聊想念。
+contact|0|時差讓通話很難時，我們會用語音訊息接力，讓對方醒來能聽見聲音。
+contact|0|對方分享好消息時，我會認真追問細節陪他開心，而不是只說恭喜。
+contact|0|我們有一起追的劇、歌單或遊戲，聊起來有共同的新話題。
+contact|0|文字看起來冷淡時，我會先確認語氣，而不是直接把對話升級成吵架。
+contact|0|見面分開後情緒低落的那幾天，我們事先約好多一點陪伴或留白。
+contact|0|聯絡多半由雙方輪流發起，不會永遠只有一個人在找話題。
+contact|1|我們的聊天大多是查勤式報備，聊完反而更空虛。
+contact|1|對方沒秒回，我就連傳好幾則訊息逼他立刻表態。
+contact|1|視訊時我們常各滑各的手機，掛著通話卻沒真的在交流。
+contact|1|我把重要心事都留到見面才說，結果每次見面都變成談判。
+contact|1|對方生病或遇到急事時，我只能乾著急，事後也沒討論下次怎麼辦。
+contact|1|我們很少慶祝彼此的生日或里程碑，覺得隔著螢幕做什麼都沒意義。
+contact|1|通話時間總配合其中一人的作息，另一人長期熬夜或早起硬撐。
+contact|1|見面行程排滿景點和大餐，幾乎沒有一起買菜、休息的普通時光。
+contact|1|聯絡一變少，我就用抱怨或試探來確認對方還在不在乎我。
+future|0|我們說得出下一個決策時間點，例如何時決定誰搬到哪個城市。
+future|0|誰要搬家、誰犧牲較多這件事，我們談過公平與補償方式。
+future|0|見面交通和住宿費用怎麼分，我們有雙方都接受的做法。
+future|0|我們討論過結束距離後先住附近還是同住，而不是預設直接同居。
+future|0|計畫若因工作或簽證延後，我們有備案和重新評估的期限。
+future|0|我們聊過同城後各自保留朋友、興趣和獨處時間的需要。
+future|0|未來城市的工作機會、房租和生活成本，我們實際查過資料。
+future|0|我們會定期回顧這段距離還要多久，而不是只靠感覺撐下去。
+future|0|如果長期無法同城，我們談過在什麼情況下要誠實重新選擇。
+future|1|我們一直說以後再說，從沒談過結束距離的大概年份。
+future|1|搬家好像理所當然是我的責任，對方從沒問過我的職涯代價。
+future|1|每次見面都花到透支，事後卻不敢談錢，怕顯得不浪漫。
+future|1|我以為只要同城所有問題就會自動消失，沒想過磨合期。
+future|1|對方對未來城市、結婚或孩子避而不談，我只能自己猜。
+future|1|我們的計畫全靠其中一人撐著，另一人從不查資料也不做決定。
+future|1|家人反對或擔心時，我們只會吵架，沒有一起想回應方式。
+future|1|我把現在的生活完全按下暫停，只等對方回來才敢做任何決定。
+future|1|距離若再延長幾年我其實撐不住，但我從沒跟對方說出口。`;
+        LABX.breakup.items += `\naccept|0|路過以前常去的店時，我會難過一下，但能繼續完成原本的行程。
+accept|0|想起分手對話時，我能分辨哪些是事實，哪些是我事後補的想像。
+accept|0|就算沒有得到完整的分手理由，我也能慢慢接受答案可能就這樣了。
+accept|0|看到舊照片時，我能想起好與不好，不把過去美化成完美。
+accept|0|我已經把對方的物品歸還、收好或處理掉，不再每天被提醒。
+accept|0|想傳訊息給前任時，我會先等情緒降下來，再決定是否真的需要聯絡。
+accept|0|聽到前任有新對象的消息，我會不舒服，但不會想去破壞或證明什麼。
+accept|0|我能說出這段關係裡雙方各自的責任，不把結局全推給命運。
+accept|0|回想過去時，我越來越能把注意力拉回眼前正在發生的事。
+accept|1|我常在深夜重播分手前最後幾次對話，越想越睡不著。
+accept|1|我會反覆假設如果當初某句話沒說出口，現在是不是就沒分手。
+accept|1|我覺得一定要前任親口給一個交代，我才有辦法往前走。
+accept|1|一首歌或一個地點就能讓我整天陷在回憶裡，什麼都做不了。
+accept|1|我保留著隨時能翻看的聊天紀錄，難過時就一再重讀。
+accept|1|我常找藉口聯絡前任，只為了確認他還會不會回我。
+accept|1|我把前任想得越來越完美，忘了當初相處時實際的不快樂。
+accept|1|只要前任態度稍微溫和，我就忍不住猜他是不是想復合。
+accept|1|我常責備自己不夠好，才會把一段關係弄丟。
+life|0|週末沒有安排時，我能自己找事做，而不是整天等訊息。
+life|0|我重新聯絡了交往時疏遠的朋友，並真的約出來見面。
+life|0|我撿回或新開始了一項只屬於自己的興趣，並持續了一陣子。
+life|0|工作或課業上，我能專心完成大部分該做的事。
+life|0|我能好好吃飯、睡覺和活動身體，狀態比剛分手時穩定。
+life|0|情緒低落時，我知道可以找誰聊，也願意開口求助。
+life|0|我重新整理了房間、帳戶或行程，讓生活不再處處是兩個人的痕跡。
+life|0|我能享受一個人吃飯、散步或看電影，不覺得那代表自己可憐。
+life|0|我為接下來幾個月訂了具體目標，例如學習、旅行或存錢。
+life|1|我把行程塞到爆滿，只為了不讓自己有空想到前任。
+life|1|分手後我幾乎斷了跟朋友的聯絡，日子只剩下上班和滑手機。
+life|1|我常熬夜滑手機到天亮，隔天整個人更沒力氣面對生活。
+life|1|以前一起做的事我全都避開，連自己原本喜歡的活動也放棄了。
+life|1|我不知道拿掉伴侶身分後自己喜歡什麼、想成為什麼樣的人。
+life|1|遇到困難時我只會硬撐，覺得跟別人說分手很丟臉。
+life|1|我的房間和生活一團亂，越亂越不想整理，也越覺得無力。
+life|1|只要看到情侶，我就覺得自己的生活完全失敗。
+life|1|我把所有希望都放在趕快有人來填補空缺，而不是先把日子過好。
+open|0|認識新的人時，我能慢慢了解，不急著把對方放進前任的位置。
+open|0|我說得出下一段關係我需要什麼，也說得出哪些底線不能再退。
+open|0|對新對象有好感時，我能表達興趣，也能接受對方節奏不同。
+open|0|我願意在信任建立後，逐漸分享自己的脆弱和過去。
+open|0|看到別人幸福時，我能真心替他們開心，不再只想到自己的失去。
+open|0|我享受現在單身生活的某些部分，而不是把單身當懲罰。
+open|0|約會時我會留意對方是否尊重界線，而不只看心動強不強。
+open|0|如果新關係不適合，我相信自己有能力好好結束，不再硬撐。
+open|0|我對愛情的期待變得更實際，也更知道怎麼照顧自己。
+open|1|我急著找新對象證明自己還有魅力，其實根本還沒準備好。
+open|1|新的人只要一點像前任，我就立刻退縮或過度投入。
+open|1|我覺得再也遇不到更好的人，所以不敢拒絕明顯不適合的追求。
+open|1|我把所有異性都預設成會傷害我，連認識的機會都不給。
+open|1|約會時我忍不住一直提前任，拿對方跟過去比較。
+open|1|我害怕再次被丟下，所以一有好感就想黏緊或先推開對方。
+open|1|我覺得自己有過失敗的感情，就不值得被好好對待。
+open|1|想到要重新信任一個人，我只覺得累，完全提不起期待。
+open|1|我答應約會只是怕孤單，見面後又對對方很冷淡。`;
+        LABX.date.items += `\nfamiliar|0|我知道對方的飲食喜好、禁忌或常去的店家類型。
+familiar|0|我們聊過彼此的工作、學業或日常作息，不只是公事寒暄。
+familiar|0|我知道對方假日喜歡怎麼放鬆，有哪些固定興趣。
+familiar|0|我們線上聊天有來有往，對方會延伸話題而不是只回短句。
+familiar|0|我們曾短暫單獨聊過天，氣氛自然不至於無話可說。
+familiar|0|我大致知道對方哪幾天比較忙、哪個時段比較有空。
+familiar|0|對方記得我說過的事，之後還會主動提起或關心。
+familiar|1|我們只見過一兩次，對彼此的生活幾乎一無所知。
+familiar|1|聊天幾乎都是我在找話題，對方很少主動分享自己。
+familiar|1|我完全不知道對方喜歡什麼，邀約活動只能靠猜。
+familiar|1|對方回訊息越來越短、越來越慢，熱度明顯在下降。
+familiar|1|我們只在團體場合見過，從沒單獨說過幾句話。
+familiar|1|對方對我的生活幾乎沒有好奇心，很少反問我的事。
+familiar|1|我連對方的基本作息和生活圈都不清楚就想約出來。
+plan|0|我準備了兩個具體選項，讓對方可以挑比較方便的一個。
+plan|0|地點交通方便，離對方生活圈不遠，不用舟車勞頓。
+plan|0|活動的預算在雙方都輕鬆的範圍，不會造成人情壓力。
+plan|0|活動能邊做邊聊，例如散步、展覽、市集或手作體驗。
+plan|0|行程先抓一到兩小時，氣氛好可以延長，想走也能自然結束。
+plan|0|我查過營業時間、是否需要訂位和大概要排多久隊。
+plan|0|邀約訊息裡有清楚的日期、時間、地點和活動內容。
+plan|1|我只打算傳一句有空出來嗎，完全沒有具體計畫。
+plan|1|我想把整天行程排滿，讓對方中途想離開都很困難。
+plan|1|我選了很貴或很正式的餐廳，氣氛高壓又怕對方有負擔。
+plan|1|活動是我自己很愛但對方明顯沒興趣的類型。
+plan|1|我打算約在深夜或偏遠地點，對方回家會很不方便。
+plan|1|我想臨時約對方馬上見面，完全不給他安排時間的空間。
+plan|1|我打算把時間地點活動全丟給對方決定，自己只負責出現。
+vibe|0|我能專心聽對方說話並回應內容，而不是急著表現自己。
+vibe|0|我會用好奇的提問延續話題，讓對方有被理解的感覺。
+vibe|0|相處時我能放下手機，專注在眼前的人身上。
+vibe|0|我分享自己的事有分寸，不會把約會變成單方面傾訴。
+vibe|0|我尊重對方的身體距離和界線，不會擅自靠近或碰觸。
+vibe|0|氣氛有點冷時，我能自然換話題或提議走走，不會慌張填話。
+vibe|0|我會注意對方累了、餓了或想結束的訊號，並適時調整。
+vibe|1|我一緊張就只顧著講自己的事，很少聽對方說什麼。
+vibe|1|我聊天像面試查戶口，一題接一題讓對方很有壓力。
+vibe|1|相處時對方常看手機、看時間，一副想離開的樣子。
+vibe|1|我習慣用貶低或酸人的玩笑製造笑點，對方常笑得很勉強。
+vibe|1|只要一沉默我就焦慮，忍不住一直說話把氣氛弄得更僵。
+vibe|1|對方明顯不舒服或想保持距離時，我常忽略這些訊號。
+vibe|1|每次相處結束後，對方都變得更疏遠、更不想回訊息。
+mindset|0|我把邀約當成表達興趣，不是決定我價值的考試。
+mindset|0|如果被拒絕，我能禮貌道謝並自然收尾，不糾纏追問。
+mindset|0|對方說那天不行時，我能把改期當資訊而不是全盤否定。
+mindset|0|對方回覆慢一點時，我不會立刻腦補他討厭我。
+mindset|0|我只邀約一次並給足空間，不會連環傳訊息催答案。
+mindset|0|我願意從短時間、低壓力的見面開始認識對方。
+mindset|0|邀約前我能先調適焦慮，用平常心面對任何結果。
+mindset|1|如果被拒絕，我會覺得很丟臉，證明自己沒有魅力。
+mindset|1|對方沒馬上回覆，我就想連傳好幾則訊息逼他表態。
+mindset|1|對方一句模糊回覆，我就會反覆揣測一整天睡不好。
+mindset|1|我邀約有一部分是想證明自己受歡迎、有人要。
+mindset|1|我怕被拒絕，所以故意裝冷淡試探對方會不會主動。
+mindset|1|這次邀約非成功不可，失敗我會覺得整個人被否定。
+mindset|1|如果被拒絕，我會想酸對方幾句來挽回面子。`;
+        LABX.matchx.items += `\nmoney|0|買超過約定金額的東西前，我們會先跟對方說一聲。
+money|0|收入突然減少時，我們能一起調整開支而不是互相怪罪。
+money|0|我們各自有一筆不用報備的零用錢，花起來不心虛。
+money|0|借錢給家人或朋友前，我們會先討論金額與還款方式。
+money|1|信用卡帳單來時，常有對方不知道的消費。
+money|1|談到投資風險，我們一個想衝、一個想守，至今沒有折衷做法。
+money|1|節日紅包或禮物要包多少，每次都吵到最後一刻才決定。
+money|1|誰賺得多誰就該多出錢，這件事我們其實沒有談攏。
+chore|0|家裡缺衛生紙或清潔劑時，不用提醒就有人會補上。
+chore|0|煮飯的人不用同時洗碗，這種默契我們已經有了。
+chore|0|倒垃圾、回收、換床單這類固定工作，分配得很清楚。
+chore|0|水電壞了或要叫維修，兩個人都知道該由誰聯絡追蹤。
+chore|1|家事大多要等我開口，對方才會動手幫忙。
+chore|1|記得繳費期限、預約與採買清單的人，永遠只有其中一個。
+chore|1|對方做完家事的標準，常讓我還要再重做一次。
+chore|1|客人要來之前，整理與招待的忙碌幾乎都落在同一個人身上。
+family|0|家人臨時想來住，我們會先問過對方再答應。
+family|0|長輩在飯桌上批評伴侶時，自己家人那方會出面緩和。
+family|0|兩邊節日怎麼輪、待多久，我們提前講好不靠臨場猜。
+family|0|家裡的鑰匙要給誰、能不能直接進門，我們有明確約定。
+family|1|跟家人吵完架後，有人會把私下抱怨原封不動轉述給伴侶聽。
+family|1|長輩在家庭群組下指令時，我們很少敢回說要再商量。
+family|1|育兒或買房這類大事，長輩的意見常常直接變成最後決定。
+family|1|一方家人借錢或要幫忙時，另一方通常是事後才知道。
+phone|0|吃飯時拿手機回訊息，我們會簡單交代是誰找、要多久。
+phone|0|定位分享要不要開、開到什麼程度，我們談過而且雙方自在。
+phone|0|前任或曖昧對象傳訊息來，我們知道該怎麼處理才不傷信任。
+phone|0|睡前滑手機的時間，我們有不打擾彼此休息的默契。
+phone|1|對方手機一震動，我就忍不住想知道是誰傳的。
+phone|1|吵架時我們曾翻過對方手機或要求看聊天紀錄。
+phone|1|在社群上按讚留言的界線，我們談過幾次還是各說各話。
+phone|1|相處時對方常邊滑手機邊回我，感覺像在跟空氣說話。
+future|0|如果一方拿到外地工作機會，我們知道用什麼原則一起決定。
+future|0|父母年老需要照顧時，大概由誰出錢出力我們聊過。
+future|0|買房或長期租屋的預算與地點，我們有接近的想像。
+future|0|結婚或同居的時間表，我們的期待沒有差太多。
+future|1|談到退休想住哪、怎麼過，我們的畫面幾乎沒有交集。
+future|1|養寵物、養小孩之後的生活分工，我們都還沒認真談過。
+future|1|一方想拚事業衝刺、另一方想慢下來，這個落差一直沒處理。
+future|1|健康或意外發生時誰做決定，我們從來沒有討論過。
+stress|0|心情不好時，我們會直接說需要安慰、建議還是獨處。
+stress|0|一方工作爆量時，另一方會主動接手幾件生活瑣事。
+stress|0|遇到麻煩我們會一起列選項，而不是只叫對方自己想辦法。
+stress|0|對方有好消息時，我會認真替他開心並多問幾句。
+stress|1|壓力大時我們常冷戰好幾天，誰也不先開口修復。
+stress|1|求助時得到的常是批評，例如嫌我抗壓性太低。
+stress|1|一方生病或低潮時，另一方還是照常要求他處理所有事。
+stress|1|外面的挫折常被帶回家，變成對彼此挑剔的理由。`;
+        LABX.crushx.items += `\nonline|0|聊天中斷幾天後，對方會主動找話題重新開口。
+online|0|對方忙到只能短回時，會補一句晚點再好好聊。
+online|0|我提過要考試或面試，對方事後會主動問結果。
+online|0|對方傳來的梗圖或連結，常一看就知道是特地挑給我的。
+online|0|對方願意用語音或通話聊天，不只打字應付。
+online|1|我們幾乎只在群組裡說話，私訊很少有來往。
+online|1|對方回我多半是嗯、喔、哈哈，很少接著問下去。
+online|1|假日或晚上對方常整段消失，隔天也不會提起。
+online|1|我傳的訊息常被已讀很久，最後只換來一個貼圖。
+online|1|對方對大家都一樣熱絡，我看不出對我有特別。
+jealous|0|我提到某個異性朋友時，對方會多問他是誰、怎麼認識的。
+jealous|0|看到我跟別人合照，對方會半開玩笑地探問關係。
+jealous|0|我說要去相親或聯誼，對方的反應明顯變得不自在。
+jealous|0|有人對我示好時，對方會想辦法多陪在我身邊。
+jealous|0|對方會拿自己跟我身邊的人比較，想知道我比較喜歡哪種。
+jealous|1|我說有人在追我，對方只恭喜我，完全沒有多問。
+jealous|1|對方主動想介紹單身朋友給我認識。
+jealous|1|我跟別人單獨出去，對方知道後反應跟平常一樣。
+jealous|1|對方常鼓勵我多去認識新對象，不要只待在原地。
+jealous|1|我消失一整天跟別人玩，對方也不會好奇我去了哪。
+future|0|對方約我下個月之後的活動，還先確認我那天有沒有空。
+future|0|聊到搬家或換工作時，對方會問我的城市與計畫會不會受影響。
+future|0|對方記下我喜歡的餐廳或景點，說之後要帶我去。
+future|0|對方提過想讓我見他重要的人，或參加家裡的場合。
+future|0|對方會聊我們相處久了之後，可以一起培養什麼習慣。
+future|1|對方只約當天或隔天，從不提再遠一點的安排。
+future|1|我問起之後的計畫，對方總說再說、看情況就帶過。
+future|1|對方規劃旅行或搬遷時，完全沒問過我的想法。
+future|1|節日或生日快到時，對方刻意避開要不要一起過的話題。
+future|1|對方明說現在不想定下來，也不想給任何承諾。
+circle|0|對方記得我朋友的名字，聊天時能自然提起他們。
+circle|0|朋友起鬨時，對方不會急著撇清，反而笑著接話。
+circle|0|對方邀我去小聚會，那種通常只有熟人才會出現的場合。
+circle|0|對方的朋友見到我，會像早就聽過我一樣打招呼。
+circle|0|團體拍照或合照時，對方會主動站到我旁邊。
+circle|1|在朋友面前，對方對我明顯比私下冷淡很多。
+circle|1|對方朋友聽到我的名字時，看起來完全沒印象。
+circle|1|只要朋友也在場，對方就不太主動找我說話。
+circle|1|對方從沒邀我參加他的聚會，連順路碰面都避開。
+circle|1|我們見面總要挑沒人認識的地方，像怕被看見。
+distance|0|並肩走路時，對方會配合我的步調，不會越走越遠。
+distance|0|說話時對方身體常朝向我，連在團體裡也是。
+distance|0|笑得開心時，對方會輕碰我的手臂或肩膀。
+distance|0|座位很多時，對方還是選我旁邊或斜對面能看見我的位置。
+distance|0|我靠近一點說話時，對方會自然地也靠過來聽。
+distance|1|我靠近時，對方常不自覺往後退或拉開距離。
+distance|1|坐在一起時，對方會把包包或外套放在我們中間。
+distance|1|對方跟我說話時很少看我的眼睛，多半看向別處。
+distance|1|告別時對方只揮手就走，連多站一下聊天都沒有。
+distance|1|碰到手或肩膀時，對方會立刻縮開並顯得僵硬。`;
+
+// 未成年專屬補充題：校園、家庭、友情與社群情境，短句為主。
+// 格式：dim|rev|text（rev=1 為反向題）
+const LABX_YOUTH = {
+style: `eros|0|看到喜歡的人走進教室，我的心會跳得很快。
+eros|0|喜歡的人對我笑，我一整天都會很開心。
+eros|1|我喜歡一個人時，心情和看到普通朋友差不多。
+eros|1|我不太想靠近喜歡的人，見不見面都沒差。
+ludus|0|我喜歡輕鬆聊天，不想太快說好要一直在一起。
+ludus|0|就算很喜歡，我也想留時間給朋友和自己的興趣。
+ludus|1|我只想和一個人好，不想再認識新朋友。
+ludus|0|比起說好長久約定，我更喜歡現在開心相處。
+storge|0|我喜歡先當好朋友，慢慢變得更親近。
+storge|0|一起做作業久了，我會更喜歡對方。
+storge|1|我覺得一見面心動，比慢慢認識更重要。
+storge|1|我不喜歡和對方聊日常，只想快點知道他喜不喜歡我。
+pragma|0|我會看對方守不守時、說話算不算話。
+pragma|0|我喜歡作息和習慣跟我合得來的人。
+pragma|1|對方常常遲到又忘記約定，我也完全不在意。
+pragma|0|有人叫我瞞著家人，我會先告訴信任的大人。
+mania|0|對方沒回訊息，我會一直想是不是不喜歡我了。
+mania|0|看到對方和別人笑得很開心，我會很不安。
+mania|1|對方和朋友玩時，我能安心做自己的事。
+mania|0|我很想知道對方放學後去了哪裡、和誰在一起。
+agape|0|對方難過時，我願意陪他說話和想辦法。
+agape|0|我願意把喜歡的點心分一半給對方。
+agape|1|對方需要幫忙時，我通常只想先顧好自己。
+agape|0|我願意幫忙，但讓我不舒服的要求我會說不要。`,
+comm: `assert|0|不開心時，我會說出我為什麼不開心。
+assert|0|我會用平靜的聲音說出我的想法。
+assert|0|我不同意時，會清楚說「我不要這樣」。
+assert|1|我心裡不舒服，卻常說沒事。
+assert|0|我會先聽對方說完，再說我的意見。
+assert|1|我怕對方生氣，所以不敢說出真心話。
+demand|0|對方不回訊息，我會連傳很多次催他。
+demand|0|我會一直問對方為什麼不理我。
+demand|1|對方想先冷靜一下，我願意等一等。
+demand|0|吵架時，我一定要對方馬上給我答案。
+demand|0|我會用哭或生氣，讓對方快點答應我。
+demand|1|我不會一直催對方回話。
+withdraw|0|吵架時，我會走開，什麼都不說。
+withdraw|0|我不開心時，會躲起來不回訊息。
+withdraw|1|我想冷靜時，會先告訴對方我等一下再談。
+withdraw|0|我會假裝沒聽到，不想面對問題。
+withdraw|0|朋友問我怎麼了，我只會說不要管我。
+withdraw|1|我願意回來把沒說完的話說清楚。
+attack|0|生氣時，我會說很傷人的話。
+attack|0|我會笑對方很笨，讓他難堪。
+attack|1|我生氣時，也不會罵人或推人。
+attack|0|我會把以前的小錯全翻出來怪對方。
+attack|0|我會在朋友面前故意讓對方丟臉。
+attack|1|我不舒服時，會拒絕不舒服的要求，並告訴信任的大人。`,
+flags: `green|0|對方會聽我說話，不會一直打斷我。
+green|0|我說不要時，對方會停下來尊重我。
+green|0|對方答應的事，通常會做到。
+green|0|我和朋友玩時，對方不會生氣阻止我。
+green|1|對方常笑我，讓我在大家面前很難堪。
+green|0|做錯事時，對方願意道歉，也願意改。
+green|1|對方只在需要我幫忙時才對我好。
+green|1|我難過時，對方只會說我想太多。
+control|0|對方不准我和某些朋友說話。
+control|0|對方要我把手機密碼告訴他。
+control|0|對方生氣時，會威脅要把我的秘密說出去。
+control|0|對方叫我瞞著家人和老師。
+control|1|對方不會管我穿什麼、和誰做朋友。
+control|0|對方一直查我去了哪裡，讓我很緊張。
+control|0|我沒馬上回訊息，對方就會罵我。
+control|1|我可以自己決定要不要參加活動。
+safe|0|和對方在一起時，我覺得安心又放鬆。
+safe|1|我不敢說真心話，怕對方不理我。
+safe|0|讓我不舒服時，我敢說不要。
+safe|0|如果有人逼我做不舒服的事，我會告訴信任的大人。
+safe|1|我常怕對方生氣，所以小心翼翼。
+safe|0|我知道找老師或家人幫忙，不是我做錯事。
+safe|0|對方不會逼我傳照片或說出秘密。
+safe|1|我覺得只要我乖一點，對方就不會對我兇。`,
+jealous: `intensity|0|看到喜歡的人和別人聊天，我心裡會酸酸的。
+intensity|0|對方和別人坐在一起，我會一直偷看。
+intensity|1|對方沒找我玩，我也能開心做自己的事。
+intensity|1|對方和朋友開心玩，我不會覺得被丟下。
+intensity|0|我會一直想，對方是不是更喜歡別人。
+intensity|0|聽到別人誇對方，我會擔心他被搶走。
+intensity|1|我吃醋的感覺很快就會過去。
+intensity|0|我會因為吃醋，一整天都不開心。
+source|0|我常覺得自己不夠好，所以怕對方離開。
+source|0|以前被朋友冷落，讓我現在更怕失去人。
+source|0|我會拿自己和別人比，越比越沒信心。
+source|1|我覺得自己有優點，不用一直和別人比。
+source|0|對方晚回訊息，我就覺得是我的錯。
+source|0|我怕說錯話，對方就不喜歡我了。
+source|1|我知道別人受歡迎，不代表我不好。
+source|1|就算對方忙，我也相信他還在乎我。
+regulate|0|吃醋時，我會先深呼吸，讓自己冷靜。
+regulate|0|我會分清楚，哪些是真的，哪些是我猜的。
+regulate|0|我會好好跟對方說我的感受，不亂罵人。
+regulate|1|我一吃醋就想查對方的手機。
+regulate|0|我會去運動、畫畫或找朋友聊天，讓心情好一點。
+regulate|0|如果我很不安，我會找信任的大人聊聊。
+regulate|1|我會故意不理對方，讓他來哄我。
+regulate|0|我不會因為吃醋，就不准對方交朋友。`,
+confess: `signal|0|對方常主動找我聊天。
+signal|0|我說話時，對方會認真聽，還會記得小事。
+signal|0|對方會找機會和我一起做活動。
+signal|1|對方看到我，常很快走開。
+signal|0|對方會問我放學後有沒有空。
+signal|1|對方只在需要幫忙時才找我。
+base|0|我們已經是聊得來的朋友。
+base|0|我們一起做過作業或活動，合作得很好。
+base|0|我知道對方喜歡什麼、不喜歡什麼。
+base|1|我們幾乎沒說過話，我只遠遠看過他。
+base|0|我們吵架後，也能好好和好。
+base|1|我只知道對方的名字，其他都不了解。
+timing|0|我會選大家都輕鬆、不趕時間的時候說。
+timing|0|我會選安靜但安全的地方，不會把人堵住。
+timing|0|我說之前，會先想好要說的短短幾句話。
+timing|1|我想在全班面前大聲說，讓大家起鬨。
+timing|0|對方忙著考試時，我會等他忙完再說。
+timing|1|對方心情很差時，我還是想馬上逼他回答。
+mindset|0|如果對方說不要，我會尊重他。
+mindset|0|我知道被拒絕不代表我不好。
+mindset|0|我不會用禮物或威脅逼對方答應。
+mindset|1|如果被拒絕，我會一直傳訊息求他改變想法。
+mindset|0|我會先告訴信任的朋友或大人，我有點緊張。
+mindset|1|我覺得對方一定要答應，不然我很沒面子。`,
+longdist: `trust|0|對方去別的學校後，我還是相信他說的話。
+trust|0|對方忙著讀書沒回訊息，我不會馬上亂猜。
+trust|0|我們說好不看對方手機，我能做到。
+trust|1|我想知道對方每天和誰在一起，不然不安心。
+trust|0|對方交新朋友，我會替他開心。
+trust|1|我們說好的事，對方常忘記，我也只能一直提醒。
+trust|1|我常怕對方忘了我，所以一直試探他。
+trust|0|就算很久沒見，我也不會逼對方證明在乎我。
+contact|0|我們會約好固定時間聊天，不會太晚睡。
+contact|0|聊天時我會問對方過得好不好，也分享我的事。
+contact|0|對方忙時，我們會短短說一聲就好。
+contact|1|我們常常好久都不聯絡，也沒先說好。
+contact|0|傳訊息前，我會先問對方方不方便。
+contact|0|我不會在上課時間一直傳訊息打擾對方。
+contact|1|我一有空就連傳很多訊息，要對方馬上回。
+contact|0|如果聯絡讓我不舒服，我會說出來，也會告訴信任的大人。
+future|0|我們有說好下次見面的時間和地點。
+future|0|見面會選白天和人多的地方，也會先告訴家人。
+future|0|我們會一起期待下一個假期或活動。
+future|1|我完全不知道以後還能不能見面。
+future|0|我們會談下學期想參加的社團或活動。
+future|0|就算距離遠，我也會好好讀書和過生活。
+future|1|我覺得只要不能天天見面，就一定會變淡。
+future|1|我們從不談以後要一起做什麼。`,
+breakup: `accept|0|我知道對方已經說清楚，我們不會再像以前一樣。
+accept|0|難過時，我承認自己真的很難過。
+accept|0|我不會一直求對方回來喜歡我。
+accept|1|我每天都想辦法讓對方改變心意。
+accept|0|看到以前的照片，我會難過，但能慢慢放下。
+accept|1|我總覺得分開全是我的錯。
+accept|1|我一直想，是不是我再乖一點就不會分開。
+accept|0|如果我一直哭睡不著，我會告訴信任的大人。
+life|0|我有按時吃飯和睡覺。
+life|0|我會去上學，也完成作業。
+life|0|我會和朋友玩，不把自己關起來。
+life|1|我什麼都不想做，連喜歡的事也放棄了。
+life|0|我會運動或散步，讓心情好一點。
+life|0|我重新開始做喜歡的興趣，像畫畫或打球。
+life|1|我整天看手機，等對方的訊息。
+life|1|我不想見家人和朋友，只想一個人躲著。
+open|0|想到對方時，我的心比較平靜了。
+open|0|我希望對方以後也過得開心。
+open|0|我願意認識新朋友，參加新活動。
+open|1|我覺得以後再也不會有人喜歡我。
+open|0|我學到下次要怎麼好好說話和尊重人。
+open|0|我知道一個人也能過得開心。
+open|1|看到對方開心，我還是會很生氣很久。
+open|0|如果有人讓我不舒服，我敢說不要，不會因為怕失去就忍耐。`,
+date: `familiar|0|我和對方聊過天，知道他喜歡的活動。
+familiar|0|我們在學校一起做過事，相處很自然。
+familiar|0|我知道對方放學後通常要做什麼。
+familiar|1|我幾乎不認識對方，只知道他長什麼樣子。
+familiar|0|對方和我說話時，看起來放鬆開心。
+familiar|1|我不知道對方喜歡什麼，就想隨便約他。
+plan|0|我會說清楚時間、地點和要做什麼。
+plan|0|我會選白天、人多又安全的地方。
+plan|0|我會先告訴家人我要去哪裡、和誰去。
+plan|1|我只說「有空出來」，沒說要去哪裡。
+plan|0|我會約朋友一起去，不會單獨去陌生地方。
+plan|1|我想去很遠的地方，也不告訴家人。
+vibe|0|和對方在一起時，我們常笑得很開心。
+vibe|0|我會選輕鬆好玩的活動，不用花很多錢。
+vibe|0|我會聽對方說話，不一直講自己的事。
+vibe|1|我常怕冷場，所以一直找話說，覺得很累。
+vibe|0|活動結束後，我會謝謝對方一起來。
+vibe|1|我只想讓對方佩服我，不在乎他開不開心。
+mindset|0|對方說沒空時，我會尊重，不會生氣逼他。
+mindset|0|被拒絕時，我知道這不代表我不好。
+mindset|0|我不會一直傳訊息催對方答應。
+mindset|1|對方不答應，我就覺得很丟臉，想躲起來。
+mindset|0|如果邀請讓我或對方不舒服，我們都可以說不要。
+mindset|1|我覺得只要我送禮物，對方就一定要答應。`,
+matchx: `money|0|我會先想零用錢夠不夠，再決定買不買東西。
+money|0|請朋友吃東西前，我會先看自己的錢夠不夠。
+money|1|我常把零用錢花光，再跟朋友借錢。
+money|1|借了東西，我常忘記還。
+chore|0|做報告時，我們會分好誰做哪一部分。
+chore|0|打掃教室時，我會做自己負責的工作。
+chore|1|我常把事情都丟給對方做。
+chore|1|對方幫我很多，我卻很少幫他。
+family|0|我會遵守家裡說好的回家時間。
+family|0|出門前，我會先告訴家人去哪裡。
+family|1|有人叫我瞞著家人出門，我會照做。
+family|0|家人不同意時，我會好好說明，不會偷偷去。
+phone|0|我不會把手機密碼告訴別人。
+phone|0|傳訊息前，我會想這句話會不會傷人。
+phone|1|我想看對方的手機，確認他沒瞞我。
+phone|0|有陌生人傳奇怪訊息，我會告訴信任的大人。
+future|0|我們會聊下學期想一起參加的活動。
+future|0|我有自己的讀書目標，也尊重對方的目標。
+future|1|我只想現在開心，完全不想以後的事。
+future|0|我們說好的小約定，會一起努力做到。
+stress|0|考試前很緊張時，我會先休息再讀書。
+stress|0|壓力大時，我會跟信任的人說說話。
+stress|1|我一緊張就對朋友發脾氣。
+stress|0|遇到難題時，我們會一起想辦法，不互相怪罪。`,
+crushx: `online|0|對方常主動傳訊息找我聊天。
+online|0|我傳的訊息，對方會認真回，不只回一個字。
+online|0|對方會記得我在訊息裡說過的小事。
+online|1|對方常常已讀不回，也從不主動找我。
+online|1|我們只在訊息裡聊得開心，見面時對方卻不理我。
+jealous|0|我和別人聊天時，對方會多看幾眼。
+jealous|0|有人誇我時，對方看起來有點在意。
+jealous|1|我和朋友玩得很開心，對方完全不在意。
+jealous|0|對方會問我剛才和誰一起玩。
+jealous|1|對方還想介紹新朋友給我認識，一點也不吃醋。
+future|0|對方會說下次活動想和我一起去。
+future|0|對方會問我下學期想參加什麼社團。
+future|0|對方把我算進生日或活動的邀請名單裡。
+future|1|對方從不提以後要一起做什麼。
+future|0|對方會和我約好一起完成作業或作品。
+circle|0|對方會介紹他的朋友給我認識。
+circle|0|對方和朋友玩時，也會邀請我一起。
+circle|0|對方的朋友知道我的名字，對我很友善。
+circle|1|對方只在沒人看到時才和我說話。
+circle|1|和對方的朋友在一起時，我常覺得被排擠。
+distance|0|對方會選坐在我旁邊的位置。
+distance|0|走路時，對方會慢慢靠近，和我一起走。
+distance|1|對方看到我，常故意坐得很遠。
+distance|0|如果靠近讓我不舒服，我會說不要，對方也會尊重我。`
+};
+
+
+        /* ===== 年齡段機制（國小E/國中J/高中H/大學U/成人A） =====
+           依據：青少年關係受同儕與親子依附影響、年齡越大親密與承諾越突出；
+           兒童問卷需短句、具體情境、較少選項點數。詳見 age_segments_log.md */
+        const AGE_SEGMENTS = [['E', '國小'], ['J', '國中'], ['H', '高中'], ['U', '大學'], ['A', '成人']];
+        const AGE_ADULT_WORDS = /(同居|結婚|婚嫁|生小孩|懷孕|性行為|性關係|喝酒|酒精|薪水|房租|貸款|職場|同事|主管|客戶|婚姻|離婚|家務分工|房貸|投資理財)/;
+        const AGE_MINOR_WORDS = /(同居|結婚|婚嫁|生小孩|懷孕|性行為|性關係|喝酒|酒精|薪水|房租|貸款|職場|同事|主管|客戶|婚姻|離婚|伴侶|身體吸引|化學反應|一見鍾情|追求與被追求|曖昧|承諾|未來規劃|經濟條件|一起生活)/;
+        function ageSeg() {
+            try { const s = localStorage.getItem('psyche_age_segment'); if (AGE_SEGMENTS.some(([v]) => v === s)) return s; } catch (e) {}
+            return 'A';
+        }
+        function ageSegLabel() { return (AGE_SEGMENTS.find(([v]) => v === ageSeg()) || [])[1] || '成人'; }
+        function ageIsMinor() { return ['E', 'J', 'H'].includes(ageSeg()); }
+        function setAgeSeg(seg, rerender) {
+            try { localStorage.setItem('psyche_age_segment', seg); } catch (e) {}
+            // 同步主測驗身分
+            const idMap = { E: 'elem', J: 'junior', H: 'senior', U: 'college', A: 'worker' };
+            if (typeof quizConfig !== 'undefined') {
+                quizConfig.identity = idMap[seg];
+                if (['E', 'J', 'H'].includes(seg)) quizConfig.audience = 'student';
+                else if (quizConfig.audience === 'student') quizConfig.audience = 'adult';
+                if (typeof aiSaveConfig === 'function') aiSaveConfig();
+                if (typeof aiRenderSetup === 'function') aiRenderSetup();
+            }
+            if (rerender === 'labx' && typeof renderLabX === 'function' && labxState) { labxState.idx = 0; labxState.answers = []; renderLabX(); }
+            if (rerender === 'rp' && typeof rpRender === 'function') rpRender();
+            if (rerender === 'diary' && typeof renderDiary === 'function') renderDiary();
+            if (rerender === 'hub' && typeof openLabHub === 'function') openLabHub();
+        }
+        function ageChipsHTML(rerender) {
+            const cur = ageSeg();
+            return `<div class="lab-row" style="margin:8px 0" role="group" aria-label="年齡段">${AGE_SEGMENTS.map(([v, l]) =>
+                `<button type="button" class="lab-chip" aria-pressed="${v === cur}" onclick="setAgeSeg('${v}','${rerender}')">${l}</button>`).join('')}</div>`;
+        }
+        function ageSafetyNote() {
+            if (ageSeg() === 'E' || ageSeg() === 'J') return '<div class="lab-card lab-warning">小提醒：喜歡一個人很正常，但你的安全最重要。遇到讓你不舒服、害怕，或要求你保密、傳照片、單獨見面的事，一定要告訴信任的大人（爸媽、老師），你不需要一個人處理。</div>';
+            if (ageSeg() === 'H') return '<div class="lab-card lab-warning">提醒：關係裡你永遠可以說不。對方若施壓、威脅、要求私密照片或限制你跟朋友來往，請告訴信任的大人或師長，必要時撥 113。</div>';
+            return '';
+        }
+        // LabX 年齡篩選：未成年移除成人內容題 + 加入未成年專屬補充題；大學移除同居結婚等；成人全題
+        function ageLabxFilter(key, items) {
+            const seg = ageSeg();
+            if (seg === 'A') return items;
+            if (seg === 'U') return items.filter(q => !/(同居|結婚|婚嫁|生小孩|懷孕|離婚|房貸)/.test(q.text));
+            const kept = items.filter(q => !AGE_MINOR_WORDS.test(q.text) && q.text.length <= 42);
+            const youthRaw = (typeof LABX_YOUTH !== 'undefined' && LABX_YOUTH[key]) || '';
+            const youth = youthRaw.trim() ? youthRaw.trim().split('\n').filter(l => l.trim()).map(l => { const [dim, rev, text] = l.split('|'); return { dim, rev: +rev, text }; }) : [];
+            return kept.concat(youth);
+        }
+        function ageLabxLabels() {
+            // 國小用較少點數（閱讀理解研究：年齡越小選項越少越可靠），但計分仍映射 0..6
+            if (ageSeg() === 'E') return [['完全不像我', 0], ['有一點像', 2], ['一半一半', 3], ['很像我', 5], ['完全像我', 6]];
+            if (ageSeg() === 'J') return [['完全不符合', 0], ['不太符合', 1], ['一半一半', 3], ['很符合', 5], ['完全符合', 6]];
+            return [['完全不符合', 0], ['很不符合', 1], ['有點不符合', 2], ['一半一半', 3], ['有點符合', 4], ['很符合', 5], ['完全符合', 6]];
+        }
+        window.__ageSeg = ageSeg;
 
 
     </script>
