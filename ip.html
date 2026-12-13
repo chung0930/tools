@@ -1,180 +1,896 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ip地址測試工具</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>網路與 IP 深度診斷儀表板</title>
+    
+    <!-- 引入 Google Fonts：Plus Jakarta Sans 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入 Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 配置 Tailwind 自訂字體與動畫曲線 -->
+    <script>
+        tailwind.config = {
+            darkMode: ['class', '[data-theme="dark"]'],
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Noto Sans TC"', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
+        /* =========================================================
+           1. Material 3 Expressive 色彩 Token 系統（淺色與深色模式）
+           ========================================================= */
         :root {
-            --primary-color: #2563eb;
-            --bg-color: #f8fafc;
-            --card-bg: #ffffff;
-            --text-color: #1e293b;
+            /* 淺色模式 5 層 Tonal Surface 階梯 */
+            --md-sys-color-surface: #FAF8FF;
+            --md-sys-color-surface-container-lowest: #FFFFFF;
+            --md-sys-color-surface-container-low: #F4F2FA;
+            --md-sys-color-surface-container: #EEEBF4;
+            --md-sys-color-surface-container-high: #E8E5EE;
+            --md-sys-color-surface-container-highest: #E2E0E9;
+
+            /* 文字與邊框層級 */
+            --md-sys-color-on-surface: #1A1B21;
+            --md-sys-color-on-surface-variant: #46464F;
+            --md-sys-color-outline: #767680;
+            --md-sys-color-outline-variant: #C7C5D0;
+
+            /* 品牌強調色（電光藍紫調） */
+            --md-sys-color-primary: #3B5BA9;
+            --md-sys-color-on-primary: #FFFFFF;
+            --md-sys-color-primary-container: #DAE2FF;
+            --md-sys-color-on-primary-container: #001848;
+            --md-sys-color-secondary-container: #E0E2EC;
+            --md-sys-color-on-secondary-container: #181C22;
+            --md-sys-color-tertiary-container: #F2DAFF;
+            --md-sys-color-on-tertiary-container: #251431;
+
+            /* 霧面玻璃底色變數（不透明度 >= 0.55 確保高對比） */
+            --glass-frosted-bg: rgba(255, 255, 255, 0.72);
+            --glass-frosted-fallback: rgba(255, 255, 255, 0.92);
+            --glass-frosted-border: rgba(255, 255, 255, 0.65);
+            --glass-highlight: rgba(255, 255, 255, 0.85);
+
+            /* 液態玻璃透鏡變數 */
+            --liquid-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(235, 240, 255, 0.45) 100%);
+            --liquid-border: rgba(255, 255, 255, 0.8);
+            --liquid-shadow: 
+                0 12px 32px -4px rgba(26, 27, 33, 0.14),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+                inset 0 -2px 4px rgba(59, 91, 169, 0.12);
+
+            /* M3 Expressive 彈簧動態曲線 */
+            --ease-m3-expressive: linear(
+                0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%,
+                1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%,
+                1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%,
+                0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+            );
+            --ease-m3-standard: cubic-bezier(0.2, 0, 0, 1);
         }
 
+        /* 深色模式 5 層低眩光暗色階梯 */
+        :root[data-theme="dark"] {
+            --md-sys-color-surface: #121318;
+            --md-sys-color-surface-container-lowest: #0D0E13;
+            --md-sys-color-surface-container-low: #1A1B21;
+            --md-sys-color-surface-container: #1E1F25;
+            --md-sys-color-surface-container-high: #292A30;
+            --md-sys-color-surface-container-highest: #33343B;
+
+            --md-sys-color-on-surface: #E3E1E9;
+            --md-sys-color-on-surface-variant: #C7C5D0;
+            --md-sys-color-outline: #90909A;
+            --md-sys-color-outline-variant: #46464F;
+
+            --md-sys-color-primary: #B2C5FF;
+            --md-sys-color-on-primary: #002B73;
+            --md-sys-color-primary-container: #1E438F;
+            --md-sys-color-on-primary-container: #DAE2FF;
+            --md-sys-color-secondary-container: #3E4759;
+            --md-sys-color-on-secondary-container: #DAE2F9;
+            --md-sys-color-tertiary-container: #553F5D;
+            --md-sys-color-on-tertiary-container: #F2DAFF;
+
+            /* 深色霧面玻璃（不透明度 >= 0.60） */
+            --glass-frosted-bg: rgba(30, 31, 37, 0.68);
+            --glass-frosted-fallback: rgba(30, 31, 37, 0.94);
+            --glass-frosted-border: rgba(255, 255, 255, 0.14);
+            --glass-highlight: rgba(255, 255, 255, 0.16);
+
+            /* 深色液態玻璃透鏡 */
+            --liquid-bg: linear-gradient(135deg, rgba(45, 48, 62, 0.72) 0%, rgba(25, 28, 38, 0.58) 100%);
+            --liquid-border: rgba(255, 255, 255, 0.22);
+            --liquid-shadow: 
+                0 16px 36px -4px rgba(0, 0, 0, 0.5),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+                inset 0 -2px 6px rgba(178, 197, 255, 0.15);
+        }
+
+        /* =========================================================
+           2. 基礎排版與 120fps 合成器效能優化
+           ========================================================= */
         * {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
+            background-color: var(--md-sys-color-surface);
+            color: var(--md-sys-color-on-surface);
+            transition: background-color 0.3s var(--ease-m3-standard), color 0.3s var(--ease-m3-standard);
+            overflow-x: hidden;
         }
 
-        .container {
-            width: 100%;
-            max-width: 500px;
-            background: var(--card-bg);
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            text-align: center;
+        .hero-title {
+            font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            font-weight: 700;
         }
 
-        h2 {
-            margin-bottom: 1.5rem;
-            font-size: 1.5rem;
-            color: var(--primary-color);
-        }
-
-        .info-group {
-            text-align: left;
-            margin-bottom: 1rem;
-            padding: 10px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .info-label {
+        .section-title {
+            font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+            line-height: 1.3;
             font-weight: 600;
-            font-size: 0.875rem;
-            color: #64748b;
-            text-transform: uppercase;
         }
 
-        .info-value {
-            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-            font-size: 1.1rem;
-            margin-top: 4px;
-            word-break: break-all;
+        /* =========================================================
+           3. 霧面玻璃（Frosted Glass）與液態玻璃（Liquid Glass）光學層
+           ========================================================= */
+        .frosted-card {
+            background-color: var(--glass-frosted-fallback);
+            border: 1px solid var(--glass-frosted-border);
+            box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.05), inset 0 1px 0 var(--glass-highlight);
+            contain: layout style;
         }
 
-        .status-loading {
-            color: #94a3b8;
-            font-style: italic;
-        }
-
-        .status-error {
-            color: #dc2626;
-        }
-
-        button {
-            margin-top: 1.5rem;
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 1rem;
-            transition: background 0.2s;
-            width: 100%;
-        }
-
-        button:hover {
-            background-color: #1d4ed8;
-        }
-
-        /* 自適應比例調整 */
-        @media (max-width: 480px) {
-            .container {
-                padding: 1.5rem;
+        @supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+            .frosted-card {
+                background-color: var(--glass-frosted-bg);
+                -webkit-backdrop-filter: blur(20px) saturate(160%);
+                backdrop-filter: blur(20px) saturate(160%);
             }
-            h2 {
-                font-size: 1.25rem;
+        }
+
+        /* 液態玻璃 Layer 1：全瀏覽器通用光學透鏡基底 */
+        .liquid-glass {
+            background: var(--liquid-bg);
+            border: 1px solid var(--liquid-border);
+            box-shadow: var(--liquid-shadow);
+            -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(1.04);
+            backdrop-filter: blur(10px) saturate(180%) brightness(1.04);
+        }
+
+        /* 液態玻璃 Layer 3：Chromium 瀏覽器漸進增強 SVG 折射濾鏡 */
+        @supports (backdrop-filter: url(#liquid-glass-refract)) {
+            .liquid-glass {
+                -webkit-backdrop-filter: url(#liquid-glass-refract) blur(3px) saturate(185%) brightness(1.05);
+                backdrop-filter: url(#liquid-glass-refract) blur(3px) saturate(185%) brightness(1.05);
             }
+        }
+
+        /* =========================================================
+           4. M3 Expressive 元件互動與 Shape Morphing
+           ========================================================= */
+        .btn-expressive {
+            touch-action: manipulation;
+            transition: transform 0.45s var(--ease-m3-expressive), background-color 0.2s var(--ease-m3-standard), border-radius 0.35s var(--ease-m3-expressive);
+            position: relative;
+        }
+
+        .btn-expressive:active {
+            transform: scale(0.95);
+        }
+
+        /* 相連按鈕群組形狀變形：未選取為圓角矩形，選取時變形為全膠囊圓角 */
+        .morph-chip {
+            border-radius: 0.75rem;
+            transition: transform 0.45s var(--ease-m3-expressive), border-radius 0.4s var(--ease-m3-expressive), background-color 0.2s var(--ease-m3-standard);
+        }
+        .morph-chip[aria-pressed="true"] {
+            border-radius: 9999px;
+            background-color: var(--md-sys-color-primary);
+            color: var(--md-sys-color-on-primary);
+        }
+
+        /* 僅在支援精準滑鼠指標的裝置啟用 Hover 位移，防止手機黏滯懸停 */
+        @media (hover: hover) and (pointer: fine) {
+            .hover-lift {
+                transition: transform 0.4s var(--ease-m3-expressive), box-shadow 0.25s var(--ease-m3-standard);
+            }
+            .hover-lift:hover {
+                transform: translateY(-2px);
+            }
+            .btn-expressive:hover {
+                filter: brightness(1.04);
+            }
+        }
+
+        /* 彈出 Toast 提示動畫（僅操作 transform 與 opacity） */
+        .toast-enter {
+            transform: translate3d(0, 0, 0) scale(1);
+            opacity: 1;
+        }
+        .toast-leave {
+            transform: translate3d(0, 16px, 0) scale(0.92);
+            opacity: 0;
+            pointer-events: none;
         }
     </style>
 </head>
-<body>
+<body class="min-h-dvh flex flex-col md:flex-row relative selection:bg-indigo-500 selection:text-white">
 
-<div class="container">
-    <h2>網路連線資訊</h2>
-    
-    <div class="info-group">
-        <div class="info-label">公網 IP 地址 (Public IP)</div>
-        <div id="ip" class="info-value status-loading">查詢中...</div>
+    <!-- 隱藏的 SVG 液態玻璃折射光學濾鏡（Layer 2） -->
+    <svg aria-hidden="true" class="pointer-events-none fixed h-0 w-0 opacity-0">
+        <defs>
+            <filter id="liquid-glass-refract" x="-15%" y="-15%" width="130%" height="130%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.012" numOctaves="2" seed="7" result="noise" />
+                <feGaussianBlur in="noise" stdDeviation="6" result="softNoise" />
+                <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- 背景漸層光暈層（讓霧面與液態玻璃展現色彩折射與通透層次） -->
+    <div aria-hidden="true" class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-40 dark:opacity-25 blur-3xl" style="background: radial-gradient(circle, #6B8EFF 0%, transparent 70%);"></div>
+        <div class="absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full opacity-35 dark:opacity-20 blur-3xl" style="background: radial-gradient(circle, #C87BFF 0%, transparent 70%);"></div>
+        <div class="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full opacity-30 dark:opacity-20 blur-3xl" style="background: radial-gradient(circle, #48C9B0 0%, transparent 70%);"></div>
     </div>
 
-    <div class="info-group">
-        <div class="info-label">國家 (Country)</div>
-        <div id="country" class="info-value status-loading">查詢中...</div>
+    <!-- =========================================================
+         平板與桌機左側導覽欄（Navigation Rail / Drawer）
+         ========================================================= -->
+    <aside aria-label="主導覽側邊欄" class="hidden md:flex flex-col justify-between w-20 lg:w-64 shrink-0 border-r border-[var(--md-sys-color-outline-variant)]/40 p-3 lg:p-5 sticky top-0 h-dvh z-30" style="background-color: var(--md-sys-color-surface-container-low);">
+        <div class="space-y-6">
+            <!-- 品牌識別 -->
+            <div class="flex items-center justify-center lg:justify-start gap-3 px-1 pt-2">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm" style="background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+                    </svg>
+                </div>
+                <div class="hidden lg:block">
+                    <span class="font-bold text-base tracking-tight block">NetPulse 診斷</span>
+                    <span class="text-xs opacity-75">M3 Expressive 網路工具</span>
+                </div>
+            </div>
+
+            <!-- 導覽項目 -->
+            <nav class="flex flex-col gap-2">
+                <a href="#section-overview" class="btn-expressive min-h-12 flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-2 lg:px-4 py-2 rounded-full font-medium text-xs lg:text-sm" style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" /></svg>
+                    <span>總覽</span>
+                </a>
+                <a href="#section-lookup" class="btn-expressive min-h-12 flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-2 lg:px-4 py-2 rounded-full font-medium text-xs lg:text-sm hover:bg-black/5 dark:hover:bg-white/5">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                    <span>反查</span>
+                </a>
+                <a href="#section-latency" class="btn-expressive min-h-12 flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-2 lg:px-4 py-2 rounded-full font-medium text-xs lg:text-sm hover:bg-black/5 dark:hover:bg-white/5">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+                    <span>測速</span>
+                </a>
+                <a href="#section-leak" class="btn-expressive min-h-12 flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-2 lg:px-4 py-2 rounded-full font-medium text-xs lg:text-sm hover:bg-black/5 dark:hover:bg-white/5">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
+                    <span>安全</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- 側邊欄底部：淺色/深色模式切換按鈕 -->
+        <button type="button" onclick="toggleTheme()" aria-label="切換淺色或深色外觀" class="btn-expressive min-h-12 w-full flex items-center justify-center lg:justify-start gap-3 px-3 lg:px-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)] text-sm font-medium">
+            <span class="theme-icon-sun hidden dark:inline-block">☀️</span>
+            <span class="theme-icon-moon inline-block dark:hidden">🌙</span>
+            <span class="hidden lg:inline theme-label">切換深色模式</span>
+        </button>
+    </aside>
+
+    <!-- =========================================================
+         主內容工作區（支援手機單欄 / 平板與桌機 12 欄雙面板）
+         ========================================================= -->
+    <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-6 lg:px-8 pt-6 pb-32 md:pb-12">
+        
+        <!-- 頂部標頭列 -->
+        <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-2" style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+                    <span id="connection-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="connection-status-text">即時連線偵測就緒</span>
+                </div>
+                <h1 class="hero-title">網路與 IP 深度診斷儀表板</h1>
+            </div>
+
+            <!-- 手機版右上角主題切換與重新整理快捷鍵 -->
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleTheme()" aria-label="切換外觀主題" class="md:hidden btn-expressive min-h-12 min-w-12 rounded-2xl border border-[var(--md-sys-color-outline-variant)] flex items-center justify-center text-lg" style="background-color: var(--md-sys-color-surface-container);">
+                    <span class="hidden dark:inline">☀️</span>
+                    <span class="inline dark:hidden">🌙</span>
+                </button>
+                <button type="button" onclick="runAllDiagnostics()" aria-label="重新執行全部診斷" class="hidden md:inline-flex btn-expressive min-h-12 px-5 rounded-full items-center gap-2 font-semibold text-sm shadow-sm" style="background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                    <span>全部重新檢測</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 12 欄響應式網格架構 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- =====================================================
+                 卡片 1：核心公網 IP 與雙協定 (IPv4 / IPv6) 資訊（佔 7 欄）
+                 ===================================================== -->
+            <section id="section-overview" aria-labelledby="title-ip-overview" class="lg:col-span-7 frosted-card hover-lift rounded-[28px] p-5 sm:p-7 flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3m3 3a3 3 0 100 6h13.5a3 3 0 100-6m-16.5-3a3 3 0 013-3h13.5a3 3 0 013 3m-19.5 0a4.5 4.5 0 01.9-2.7L5.737 5.1a3.375 3.375 0 012.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 01.9 2.7m0 0a3 3 0 01-3 3m0 3h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008zm-3 6h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008z" /></svg>
+                            </span>
+                            <h2 id="title-ip-overview" class="section-title">本機公網 IP 與電信路由</h2>
+                        </div>
+
+                        <!-- M3 Expressive 相連形狀變形按鈕群組（隱藏/顯示 IP 隱私遮罩） -->
+                        <div class="inline-flex gap-2 p-1 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                            <button type="button" id="btn-show-ip" aria-pressed="true" onclick="setPrivacyMode(false)" class="btn-expressive morph-chip min-h-12 px-4 text-xs font-semibold">
+                                完整顯示
+                            </button>
+                            <button type="button" id="btn-mask-ip" aria-pressed="false" onclick="setPrivacyMode(true)" class="btn-expressive morph-chip min-h-12 px-4 text-xs font-semibold">
+                                隱私遮罩
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 主要 IPv4 顯示區塊 -->
+                    <div class="p-4 sm:p-5 rounded-2xl mb-4 flex flex-wrap items-center justify-between gap-4" style="background-color: var(--md-sys-color-surface-container-low);">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-semibold uppercase tracking-wider opacity-75 block mb-1">主要出口 IPv4 位址</span>
+                            <div id="ipv4-display" class="font-mono text-2xl sm:text-3xl font-bold tracking-tight break-all" style="color: var(--md-sys-color-primary);">載入中...</div>
+                        </div>
+                        <button type="button" onclick="copyText('ipv4')" aria-label="複製 IPv4 位址" class="btn-expressive min-h-12 min-w-12 px-4 rounded-2xl flex items-center gap-2 text-sm font-semibold shrink-0" style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
+                            <span>複製</span>
+                        </button>
+                    </div>
+
+                    <!-- IPv6 獨立偵測區塊 -->
+                    <div class="p-4 rounded-2xl mb-5 flex flex-wrap items-center justify-between gap-3" style="background-color: var(--md-sys-color-surface-container-low);">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-semibold uppercase tracking-wider opacity-75 block mb-1">IPv6 連線支援狀態</span>
+                            <div id="ipv6-display" class="font-mono text-sm sm:text-base font-semibold break-all opacity-90">偵測中...</div>
+                        </div>
+                        <button type="button" onclick="copyText('ipv6')" aria-label="複製 IPv6 位址" class="btn-expressive min-h-12 min-w-12 px-3 rounded-xl flex items-center justify-center text-xs font-semibold" style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+                            複製
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 地理位置與 ASN 詳細格線 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div class="p-3.5 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="text-xs opacity-75 block mb-0.5">電信業者 / 組織 (ISP)</span>
+                        <span id="isp-display" class="font-semibold block truncate">載入中...</span>
+                    </div>
+                    <div class="p-3.5 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="text-xs opacity-75 block mb-0.5">自治系統編號 (ASN)</span>
+                        <span id="asn-display" class="font-mono font-semibold block truncate">載入中...</span>
+                    </div>
+                    <div class="p-3.5 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="text-xs opacity-75 block mb-0.5">國家與城市位置</span>
+                        <span id="location-display" class="font-semibold block truncate">載入中...</span>
+                    </div>
+                    <div class="p-3.5 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="text-xs opacity-75 block mb-0.5">時區與經緯度座標</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="coords-display" class="font-mono font-semibold truncate">載入中...</span>
+                            <a id="map-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-bold underline shrink-0" style="color: var(--md-sys-color-primary);">地圖 ↗</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 卡片 2：自訂 IP / 網域反查工具（佔 5 欄，使用 Tonal Surface 實色確保表單清晰）
+                 ===================================================== -->
+            <section id="section-lookup" aria-labelledby="title-ip-lookup" class="lg:col-span-5 rounded-[28px] p-5 sm:p-7 border border-[var(--md-sys-color-outline-variant)]/40 flex flex-col justify-between" style="background-color: var(--md-sys-color-surface-container-low);">
+                <div>
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                        </span>
+                        <h2 id="title-ip-lookup" class="section-title">指定 IP / 網域反查</h2>
+                    </div>
+                    <p class="text-sm opacity-80 leading-relaxed mb-4">輸入任意 IPv4、IPv6 位址或網域名稱（例如 <code class="font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">1.1.1.1</code> 或 <code class="font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">google.com</code>），查詢其機房位置與網路歸屬。</p>
+
+                    <form onsubmit="handleCustomLookup(event)" class="space-y-3 mb-4">
+                        <div class="flex gap-2">
+                            <input type="text" id="lookup-input" placeholder="輸入 IP 位址或網域名稱..." aria-label="輸入欲查詢的 IP 位址或網域名稱" class="min-h-12 flex-1 px-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]" style="background-color: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface);">
+                            <button type="submit" class="btn-expressive min-h-12 px-5 rounded-2xl font-semibold text-sm shrink-0" style="background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);">
+                                搜尋
+                            </button>
+                        </div>
+
+                        <!-- 快捷範例膠囊按鈕 -->
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="quickLookup('1.1.1.1')" class="btn-expressive min-h-12 px-3.5 rounded-xl text-xs font-mono font-medium border border-[var(--md-sys-color-outline-variant)]">1.1.1.1 (Cloudflare)</button>
+                            <button type="button" onclick="quickLookup('8.8.8.8')" class="btn-expressive min-h-12 px-3.5 rounded-xl text-xs font-mono font-medium border border-[var(--md-sys-color-outline-variant)]">8.8.8.8 (Google)</button>
+                            <button type="button" onclick="quickLookup('168.95.1.1')" class="btn-expressive min-h-12 px-3.5 rounded-xl text-xs font-mono font-medium border border-[var(--md-sys-color-outline-variant)]">168.95.1.1 (中華電信)</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 反查結果顯示框 -->
+                <div id="lookup-result-box" class="p-4 rounded-2xl text-sm space-y-2" style="background-color: var(--md-sys-color-surface-container);">
+                    <div class="flex justify-between">
+                        <span class="opacity-75">目標解析 IP</span>
+                        <span id="lookup-ip" class="font-mono font-semibold">尚未查詢</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="opacity-75">所屬國家 / 地區</span>
+                        <span id="lookup-loc" class="font-semibold">—</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="opacity-75">機房電信 / ASN</span>
+                        <span id="lookup-org" class="font-semibold text-right truncate max-w-[60%]">—</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 卡片 3：全球節點即時延遲測速 (HTTP Ping)（佔 6 欄）
+                 ===================================================== -->
+            <section id="section-latency" aria-labelledby="title-latency" class="lg:col-span-6 frosted-card hover-lift rounded-[28px] p-5 sm:p-7">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+                        </span>
+                        <h2 id="title-latency" class="section-title">全球節點連線延遲測試</h2>
+                    </div>
+                    <button type="button" onclick="runLatencyTests()" class="btn-expressive min-h-12 px-4 rounded-full text-xs font-semibold" style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+                        重新測速
+                    </button>
+                </div>
+
+                <div class="space-y-3" id="latency-list">
+                    <!-- 節點列表由 JavaScript 動態渲染 -->
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 卡片 4：WebRTC 洩漏檢測與本機網路環境指紋（佔 6 欄）
+                 ===================================================== -->
+            <section id="section-leak" aria-labelledby="title-security" class="lg:col-span-6 frosted-card hover-lift rounded-[28px] p-5 sm:p-7 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
+                            </span>
+                            <h2 id="title-security" class="section-title">WebRTC 隱私洩漏與本機環境</h2>
+                        </div>
+                        <button type="button" onclick="checkWebRTCLeak()" class="btn-expressive min-h-12 px-4 rounded-full text-xs font-semibold" style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+                            重新掃描
+                        </button>
+                    </div>
+
+                    <!-- WebRTC 檢測狀態橫幅 -->
+                    <div id="webrtc-banner" class="p-4 rounded-2xl mb-4 border border-[var(--md-sys-color-outline-variant)]/40" style="background-color: var(--md-sys-color-surface-container-low);">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase tracking-wider opacity-75">WebRTC 穿透偵測結果</span>
+                            <span id="webrtc-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">檢測中</span>
+                        </div>
+                        <p id="webrtc-detail" class="font-mono text-xs sm:text-sm mt-1 break-all opacity-90">正在透過 STUN 伺服器探測本機候選位址...</p>
+                    </div>
+                </div>
+
+                <!-- 瀏覽器與連線品質資訊 -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+                    <div class="p-3 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="opacity-70 block mb-0.5">瀏覽器 / 核心</span>
+                        <span id="env-browser" class="font-semibold block truncate">—</span>
+                    </div>
+                    <div class="p-3 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="opacity-70 block mb-0.5">作業系統平台</span>
+                        <span id="env-os" class="font-semibold block truncate">—</span>
+                    </div>
+                    <div class="p-3 rounded-2xl col-span-2 sm:col-span-1" style="background-color: var(--md-sys-color-surface-container);">
+                        <span class="opacity-70 block mb-0.5">預估網路類型</span>
+                        <span id="env-net" class="font-mono font-semibold block truncate">—</span>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- =========================================================
+         手機版底部「液態玻璃（Liquid Glass）」浮動工具列（拇指熱區）
+         ========================================================= -->
+    <div class="md:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none">
+        <nav aria-label="手機快捷工具列" class="liquid-glass pointer-events-auto max-w-md mx-auto rounded-full p-2 flex items-center justify-between gap-2">
+            <a href="#section-overview" class="btn-expressive min-h-12 flex-1 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold" style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
+                <span>總覽</span>
+            </a>
+            <a href="#section-lookup" class="btn-expressive min-h-12 flex-1 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold">
+                <span>反查</span>
+            </a>
+            <a href="#section-latency" class="btn-expressive min-h-12 flex-1 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold">
+                <span>測速</span>
+            </a>
+            <!-- 主要重整 CTA 膠囊 -->
+            <button type="button" onclick="runAllDiagnostics()" aria-label="全部重新檢測" class="btn-expressive min-h-12 px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold shadow-md shrink-0" style="background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                <span>重測</span>
+            </button>
+        </nav>
     </div>
 
-    <div class="info-group">
-        <div class="info-label">城市 (City)</div>
-        <div id="city" class="info-value status-loading">查詢中...</div>
+    <!-- 浮動 Toast 提示訊息 -->
+    <div id="toast" role="status" aria-live="polite" class="toast-leave fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full text-sm font-semibold shadow-lg transition-all duration-300" style="background-color: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface);">
+        已複製到剪貼簿
     </div>
 
-    <div class="info-group">
-        <div class="info-label">座標 (Coordinates)</div>
-        <div id="coordinates" class="info-value status-loading">查詢中...</div>
-    </div>
+    <!-- =========================================================
+         JavaScript 核心診斷引擎
+         ========================================================= -->
+    <script>
+        // 全域狀態儲存
+        const state = {
+            ipv4: '',
+            ipv6: '',
+            isMasked: false
+        };
 
-    <button onclick="fetchIPInfo()">重新整理資訊</button>
-</div>
-
-<script>
-    async function fetchIPInfo() {
-        // 重置顯示狀態
-        const fields = ['ip', 'country', 'city', 'coordinates'];
-        fields.forEach(id => {
-            document.getElementById(id).innerText = '讀取中...';
-            document.getElementById(id).classList.remove('status-error');
-            document.getElementById(id).classList.add('status-loading');
-        });
-
-        try {
-            // 嘗試使用 ipapi.co (免費，無須認證)
-            const response = await fetch('https://ipapi.co/json/');
-            
-            if (!response.ok) {
-                throw new Error('API 請求失敗');
-            }
-            
-            const data = await response.json();
-
-            if (data.ip) {
-                document.getElementById('ip').innerText = data.ip;
-                document.getElementById('country').innerText = `${data.country_name} (${data.country_code})`;
-                document.getElementById('city').innerText = data.city || '未知';
-                document.getElementById('coordinates').innerText = `${data.latitude}, ${data.longitude}`;
-                
-                fields.forEach(id => {
-                    document.getElementById(id).classList.remove('status-loading');
-                });
-            } else {
-                throw new Error('無法獲取 IP 資料');
-            }
-        } catch (error) {
-            console.error('Error fetching IP data:', error);
-            const errorMsg = '獲取失敗，請檢查網路連線或稍後重試';
-            document.getElementById('ip').innerText = errorMsg;
-            document.getElementById('ip').classList.add('status-error');
-            document.getElementById('ip').classList.remove('status-loading');
+        // 1. 淺色 / 深色外觀切換（自動偵測系統設定並支援手動切換）
+        function initTheme() {
+            const savedTheme = localStorage.getItem('netpulse-theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = savedTheme || (prefersDark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+            updateThemeLabel(theme);
         }
-    }
 
-    // 頁面加載時自動執行
-    window.onload = fetchIPInfo;
-</script>
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('netpulse-theme', next);
+            updateThemeLabel(next);
+        }
 
+        function updateThemeLabel(theme) {
+            const label = document.querySelector('.theme-label');
+            if (label) {
+                label.textContent = theme === 'dark' ? '切換淺色模式' : '切換深色模式';
+            }
+        }
+
+        // 2. Toast 提示訊息工具
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('toast-leave');
+            toast.classList.add('toast-enter');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('toast-enter');
+                toast.classList.add('toast-leave');
+            }, 2400);
+        }
+
+        // 3. 隱私遮罩切換（M3 Expressive Shape Morphing 狀態同步）
+        function setPrivacyMode(masked) {
+            state.isMasked = masked;
+            document.getElementById('btn-show-ip').setAttribute('aria-pressed', String(!masked));
+            document.getElementById('btn-mask-ip').setAttribute('aria-pressed', String(masked));
+            renderIPDisplay();
+        }
+
+        function maskString(str) {
+            if (!str || str.includes('載入') || str.includes('失敗') || str.includes('未偵測')) return str;
+            if (str.includes(':')) {
+                const parts = str.split(':');
+                return parts.slice(0, 2).join(':') + ':****:****:****';
+            }
+            const parts = str.split('.');
+            if (parts.length === 4) {
+                return `${parts[0]}.${parts[1]}.***.***`;
+            }
+            return str;
+        }
+
+        function renderIPDisplay() {
+            const v4El = document.getElementById('ipv4-display');
+            const v6El = document.getElementById('ipv6-display');
+            v4El.textContent = state.isMasked ? maskString(state.ipv4) : (state.ipv4 || '無法取得');
+            v6El.textContent = state.isMasked ? maskString(state.ipv6) : (state.ipv6 || '目前網路環境未提供 IPv6');
+        }
+
+        // 4. 複製 IP 功能
+        async function copyText(type) {
+            const value = type === 'ipv4' ? state.ipv4 : state.ipv6;
+            if (!value || value.includes('未提供') || value.includes('失敗')) {
+                showToast('目前沒有可複製的有效位址');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(value);
+                showToast(`已複製 ${type.toUpperCase()} 位址`);
+            } catch {
+                showToast('瀏覽器限制剪貼簿存取');
+            }
+        }
+
+        // 5. 多備援本機公網 IP 與路由資訊查詢（解決單一 API 限流問題）
+        async function fetchMainIPInfo() {
+            const statusText = document.getElementById('connection-status-text');
+            const statusDot = document.getElementById('connection-dot');
+            statusText.textContent = '正在查詢公網路由資訊...';
+
+            try {
+                // 第一順位：ipapi.co
+                const res = await fetch('https://ipapi.co/json/');
+                if (!res.ok) throw new Error('ipapi 限流');
+                const data = await res.json();
+                if (!data.ip) throw new Error('無效回傳');
+
+                state.ipv4 = data.ip;
+                document.getElementById('isp-display').textContent = data.org || '未知電信業者';
+                document.getElementById('asn-display').textContent = data.asn || '—';
+                document.getElementById('location-display').textContent = `${data.country_name || ''} ${data.region || ''} ${data.city || ''}`.trim() || '未知位置';
+                
+                if (data.latitude && data.longitude) {
+                    document.getElementById('coords-display').textContent = `${data.latitude}, ${data.longitude}`;
+                    const mapLink = document.getElementById('map-link');
+                    mapLink.href = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`;
+                    mapLink.classList.remove('hidden');
+                }
+                statusText.textContent = '公網連線正常';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } catch {
+                // 第二順位備援：ipwho.is（無認證高穩定備援）
+                try {
+                    const fallbackRes = await fetch('https://ipwho.is/');
+                    const fb = await fallbackRes.json();
+                    if (!fb.success) throw new Error('備援失敗');
+
+                    state.ipv4 = fb.ip;
+                    document.getElementById('isp-display').textContent = fb.connection?.isp || '未知電信業者';
+                    document.getElementById('asn-display').textContent = fb.connection?.asn ? `AS${fb.connection.asn}` : '—';
+                    document.getElementById('location-display').textContent = `${fb.country || ''} ${fb.city || ''}`.trim();
+                    document.getElementById('coords-display').textContent = `${fb.latitude}, ${fb.longitude}`;
+                    
+                    const mapLink = document.getElementById('map-link');
+                    mapLink.href = `https://www.google.com/maps?q=${fb.latitude},${fb.longitude}`;
+                    mapLink.classList.remove('hidden');
+
+                    statusText.textContent = '已透過備援節點完成連線';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                } catch {
+                    state.ipv4 = '取得失敗，請檢查網路';
+                    statusText.textContent = '連線查詢異常';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                }
+            }
+
+            // 獨立偵測 IPv6 出口（使用 ipify IPv6 專線）
+            try {
+                const v6Res = await fetch('https://api64.ipify.org?format=json');
+                const v6Data = await v6Res.json();
+                if (v6Data.ip && v6Data.ip.includes(':')) {
+                    state.ipv6 = v6Data.ip;
+                } else {
+                    state.ipv6 = '未偵測到 IPv6（目前為純 IPv4 網路）';
+                }
+            } catch {
+                state.ipv6 = '未偵測到 IPv6 連線';
+            }
+
+            renderIPDisplay();
+        }
+
+        // 6. 指定 IP / 網域反查功能（支援網域自動透過 Cloudflare DoH 解析為 IP）
+        function quickLookup(target) {
+            document.getElementById('lookup-input').value = target;
+            executeLookup(target);
+        }
+
+        function handleCustomLookup(event) {
+            event.preventDefault();
+            const target = document.getElementById('lookup-input').value.trim();
+            if (!target) {
+                showToast('請先輸入 IP 位址或網域名稱');
+                return;
+            }
+            executeLookup(target);
+        }
+
+        async function executeLookup(rawTarget) {
+            const ipOut = document.getElementById('lookup-ip');
+            const locOut = document.getElementById('lookup-loc');
+            const orgOut = document.getElementById('lookup-org');
+
+            ipOut.textContent = '解析查詢中...';
+            locOut.textContent = '—';
+            orgOut.textContent = '—';
+
+            let queryIP = rawTarget.replace(/^https?:\/\//, '').split('/')[0];
+
+            // 若輸入為網域名稱而非純 IP，先透過 Cloudflare DNS-over-HTTPS 解析 A 紀錄
+            const isIP = /^(\d{1,3}\.){3}\d{1,3}$/.test(queryIP) || queryIP.includes(':');
+            if (!isIP) {
+                try {
+                    const dnsRes = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(queryIP)}&type=A`, {
+                        headers: { 'Accept': 'application/dns-json' }
+                    });
+                    const dnsData = await dnsRes.json();
+                    const answer = dnsData.Answer?.find(a => a.type === 1);
+                    if (answer && answer.data) {
+                        queryIP = answer.data;
+                    } else {
+                        throw new Error('DNS 無法解析該網域');
+                    }
+                } catch {
+                    ipOut.textContent = '網域解析失敗';
+                    return;
+                }
+            }
+
+            try {
+                const res = await fetch(`https://ipwho.is/${encodeURIComponent(queryIP)}`);
+                const data = await res.json();
+                if (!data.success) {
+                    ipOut.textContent = data.message || '無效的 IP 位址';
+                    return;
+                }
+                ipOut.textContent = data.ip;
+                locOut.textContent = `${data.country || ''} ${data.city || ''}`.trim() || '未知地區';
+                orgOut.textContent = `${data.connection?.isp || '未知'} (${data.connection?.asn ? 'AS' + data.connection.asn : ''})`;
+            } catch {
+                ipOut.textContent = '查詢服務暫時無法連線';
+            }
+        }
+
+        // 7. 全球主要節點 HTTP 延遲測速
+        const pingTargets = [
+            { name: 'Cloudflare 全球邊緣節點', host: '1.1.1.1', url: 'https://1.1.1.1/cdn-cgi/trace' },
+            { name: 'Google 亞太服務節點', host: 'google.com', url: 'https://www.google.com/generate_204' },
+            { name: 'GitHub 程式碼託管節點', host: 'github.com', url: 'https://api.github.com' },
+            { name: '中華電信 HiNet 參考端點', host: 'hinet.net', url: 'https://www.hinet.net' }
+        ];
+
+        async function runLatencyTests() {
+            const container = document.getElementById('latency-list');
+            container.innerHTML = pingTargets.map((item, idx) => `
+                <div class="p-3.5 rounded-2xl flex items-center justify-between gap-3" style="background-color: var(--md-sys-color-surface-container);">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-sm truncate">${item.name}</div>
+                        <div class="font-mono text-xs opacity-70">${item.host}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="ping-val-${idx}" class="font-mono text-sm font-bold px-3 py-1 rounded-full" style="background-color: var(--md-sys-color-surface-container-highest);">測試中...</span>
+                    </div>
+                </div>
+            `).join('');
+
+            pingTargets.forEach(async (item, idx) => {
+                const badge = document.getElementById(`ping-val-${idx}`);
+                const start = performance.now();
+                try {
+                    // 使用 no-cors 模式測量真實 TCP/TLS 往返時間
+                    await fetch(item.url + '?_t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' });
+                    const ms = Math.round(performance.now() - start);
+                    badge.textContent = `${ms} ms`;
+                    if (ms < 80) {
+                        badge.className = 'font-mono text-sm font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300';
+                    } else if (ms < 180) {
+                        badge.className = 'font-mono text-sm font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300';
+                    } else {
+                        badge.className = 'font-mono text-sm font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300';
+                    }
+                } catch {
+                    badge.textContent = '逾時';
+                    badge.className = 'font-mono text-sm font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300';
+                }
+            });
+        }
+
+        // 8. WebRTC 本機內網 IP 洩漏檢測與瀏覽器環境指紋
+        function checkWebRTCLeak() {
+            const badge = document.getElementById('webrtc-badge');
+            const detail = document.getElementById('webrtc-detail');
+            badge.textContent = '掃描中';
+            detail.textContent = '正在透過 STUN 協定探測 ICE 候選位址...';
+
+            const foundIPs = new Set();
+            try {
+                const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+                pc.createDataChannel('');
+                pc.createOffer().then(offer => pc.setLocalDescription(offer));
+
+                pc.onicecandidate = (event) => {
+                    if (!event || !event.candidate) return;
+                    const cand = event.candidate.candidate;
+                    const ipMatch = cand.match(/([0-9]{1,3}(\.[0-9]{1,3}){3}|[a-f0-9]{1,4}(:[a-f0-9]{1,4}){7})/);
+                    if (ipMatch && !cand.includes('.local')) {
+                        foundIPs.add(ipMatch[1]);
+                    }
+                };
+
+                setTimeout(() => {
+                    pc.close();
+                    if (foundIPs.size === 0) {
+                        badge.textContent = '已受 mDNS 保護';
+                        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300';
+                        detail.textContent = '瀏覽器已啟用 mDNS 隱私防護，未直接暴露真實區網 IP 位址。';
+                    } else {
+                        badge.textContent = '偵測到暴露位址';
+                        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300';
+                        detail.textContent = `WebRTC 候選位址：${Array.from(foundIPs).join(', ')}`;
+                    }
+                }, 2200);
+            } catch {
+                badge.textContent = '不支援或已停用';
+                detail.textContent = '目前瀏覽器已停用 WebRTC 接口，無洩漏風險。';
+            }
+        }
+
+        function detectEnvironment() {
+            const ua = navigator.userAgent;
+            let browser = '現代瀏覽器';
+            if (ua.includes('Edg/')) browser = 'Microsoft Edge';
+            else if (ua.includes('Chrome/') && !ua.includes('Edg/')) browser = 'Google Chrome';
+            else if (ua.includes('Firefox/')) browser = 'Mozilla Firefox';
+            else if (ua.includes('Safari/') && !ua.includes('Chrome/')) browser = 'Apple Safari';
+
+            let os = '未知系統';
+            if (ua.includes('Android')) os = 'Android';
+            else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS / iPadOS';
+            else if (ua.includes('Windows')) os = 'Windows';
+            else if (ua.includes('Mac OS')) os = 'macOS';
+            else if (ua.includes('Linux')) os = 'Linux';
+
+            document.getElementById('env-browser').textContent = browser;
+            document.getElementById('env-os').textContent = os;
+
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (conn) {
+                const type = (conn.effectiveType || '未知').toUpperCase();
+                const down = conn.downlink ? `~${conn.downlink} Mbps` : '';
+                document.getElementById('env-net').textContent = `${type} ${down}`.trim();
+            } else {
+                document.getElementById('env-net').textContent = navigator.onLine ? '線上連線中' : '離線狀態';
+            }
+        }
+
+        // 一鍵執行全部診斷
+        function runAllDiagnostics() {
+            fetchMainIPInfo();
+            runLatencyTests();
+            checkWebRTCLeak();
+            detectEnvironment();
+            showToast('已重新啟動全方位網路診斷');
+        }
+
+        // 頁面載入初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            runAllDiagnostics();
+        });
+    </script>
 </body>
 </html>

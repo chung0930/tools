@@ -1,57 +1,551 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e12"><title>MP4 壓縮工作台｜Awful Compressor</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8f6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a110e">
+<title>WebM 壓縮工作台｜Awful Compressor</title>
 <style>
-/* Style reminder: analog industrial console; burnt orange actions, CRT-lime data, deliberate asymmetric desktop and rigorously single-column mobile. */
-:root{--bg:#0a0e12;--panel:#111a20;--panel2:#17242a;--line:rgba(218,228,224,.14);--line2:rgba(218,228,224,.29);--text:#ecf1ec;--muted:#8a989d;--orange:#ff6b2c;--orange2:#ff9a72;--lime:#d9ff49;--cyan:#9ad0cb;--red:#ff5a49;--ease:cubic-bezier(.23,1,.32,1)}*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--text);font:13px "IBM Plex Mono","Courier New",monospace}button,select{font:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.hide{display:none!important}
-.app{min-height:100vh;position:relative;overflow:hidden;background:radial-gradient(circle at 82% 7%,rgba(33,76,78,.25),transparent 26%),radial-gradient(circle at 62% 66%,rgba(104,43,25,.18),transparent 35%),linear-gradient(125deg,#090d11,#0f171c 72%,#0b1014)}.app:before{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;opacity:.11;background-image:radial-gradient(rgba(255,255,255,.14) .55px,transparent .55px);background-size:4px 4px}.app:after{content:"";position:fixed;inset:0;z-index:21;pointer-events:none;opacity:.05;background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,255,255,.16) 6px)}.nav,.hero,.summary,.work,.footer{position:relative;z-index:2;max-width:1440px;margin:auto}
-.nav{min-height:76px;padding:14px 48px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;min-width:0}.logo{width:34px;height:34px;flex:0 0 auto}.brand-name{font:20px/1 "Arial Narrow",Impact,sans-serif;letter-spacing:.12em}.brand-sub{margin-top:5px;font-size:9px;letter-spacing:.14em;color:var(--muted)}.nav-state{border:1px solid var(--line2);padding:8px 10px;color:var(--lime);display:inline-flex;align-items:center;gap:8px;font-size:9px;letter-spacing:.13em;white-space:nowrap}.dot{width:6px;height:6px;border-radius:50%;display:block;background:var(--lime);box-shadow:0 0 12px rgba(217,255,73,.8)}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:52px;padding:72px 48px 62px;align-items:center;border-bottom:1px solid var(--line)}.eyebrow,.cap,.label,.sum-label,.monitor-head,.footer{font-size:9px;letter-spacing:.14em;text-transform:uppercase}.eyebrow{color:var(--orange);font-weight:700}.hero h1,.section h2{font-family:"Arial Narrow",Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.02em}.hero h1{font-size:clamp(58px,7.5vw,106px);line-height:.88;margin:18px 0 22px}.hero h1 em{font-style:normal;color:var(--orange)}.lede{max-width:600px;color:#b4c0bf;line-height:1.85;margin:0}.hero-note{display:flex;flex-wrap:wrap;gap:11px;margin-top:25px;color:var(--muted);font-size:9px;letter-spacing:.1em}.hero-note b{color:var(--lime);font-weight:500}.panel-art{border:1px solid var(--line2);padding:18px;background:linear-gradient(145deg,rgba(17,26,32,.94),rgba(7,11,14,.88));box-shadow:17px 17px 0 rgba(255,107,44,.1);transform:rotate(1deg)}.art-head,.art-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.12em}.art-screen{height:144px;position:relative;display:flex;align-items:end;gap:9px;margin:16px 0;padding:17px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 7px),#0a1115;border:1px solid var(--line)}.art-screen:after{content:"";position:absolute;left:0;right:0;top:53%;height:1px;background:var(--orange);box-shadow:0 0 14px var(--orange)}.art-bar{display:block;width:13%;background:var(--orange);height:35%}.art-bar:nth-child(2),.art-bar:nth-child(5){height:78%;background:var(--lime)}.art-bar:nth-child(3){height:54%}.art-bar:nth-child(4){height:91%;background:var(--lime)}.art-bar:nth-child(6){height:25%}.readout{position:absolute;right:17px;top:14px;color:var(--lime);font:48px/1 "Arial Narrow",Impact,sans-serif}.readout small{display:block;text-align:right;color:var(--muted);font:8px "Courier New",monospace;letter-spacing:.13em;margin-top:7px}.art-foot strong{color:var(--orange)}
-.summary{display:grid;grid-template-columns:repeat(4,1fr);padding:0 48px;border-bottom:1px solid var(--line)}.sum{min-height:70px;padding:18px 20px;border-left:1px solid var(--line)}.sum:first-child{border-left:0;padding-left:0}.sum-label{color:var(--muted)}.sum-value{margin-top:8px;font-size:11px}.sum-value b{color:var(--lime);font-weight:500}.sum-value.orange{color:var(--orange)}
-.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:58px;padding:50px 48px 72px}.section{display:flex;align-items:end;gap:13px;margin-bottom:20px}.step{color:var(--orange);font-size:11px;font-weight:700;padding-bottom:4px}.cap{color:var(--muted);margin-bottom:6px}.section h2{font-size:38px;line-height:.9;margin:0}.rule{height:1px;flex:1;background:var(--line);margin-bottom:6px}.space{margin-top:50px}
-.upload{min-height:225px;border:1px dashed rgba(255,107,44,.7);background:linear-gradient(135deg,rgba(255,107,44,.06),rgba(16,24,29,.78));display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:.18s var(--ease)}.upload:hover,.upload.drag{background:linear-gradient(135deg,rgba(255,107,44,.13),rgba(16,24,29,.78));border-color:var(--orange);transform:translateY(-2px)}.upload-icon{display:grid;place-items:center;width:47px;height:47px;border:1px solid var(--orange);font-size:23px;color:var(--orange);margin-bottom:13px}.upload-title{font:29px "Arial Narrow",Impact,sans-serif}.upload-sub{margin-top:8px;color:var(--muted);font-size:10px}.browse{margin-top:16px;border:0;background:var(--orange);color:#101417;padding:11px 17px;font-size:10px;font-weight:700}.browse:hover{background:var(--orange2)}.upload-foot{position:absolute;bottom:16px;color:rgba(235,241,236,.36);font-size:8px;letter-spacing:.12em}.file{min-height:112px;padding:17px;display:flex;align-items:center;gap:15px;border:1px solid var(--line2);background:rgba(17,27,33,.92)}.file-icon{width:66px;height:76px;flex:0 0 auto;border:1px solid var(--orange);color:var(--orange);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:repeating-linear-gradient(0deg,rgba(255,107,44,.1) 0 1px,transparent 1px 5px)}.file-icon b{font:24px "Arial Narrow",Impact,sans-serif}.file-icon span,.ready{font-size:8px;letter-spacing:.12em}.file-info{min-width:0;display:flex;flex-direction:column;gap:7px}.file-info strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-info span{font-size:10px;color:var(--muted)}.ready{color:var(--lime)}.remove{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:20px;padding:8px}.remove:hover{color:var(--orange)}.error{display:none;gap:10px;padding:12px 14px;margin-top:13px;border-left:2px solid var(--red);background:rgba(255,90,73,.1);color:#ffa696;font-size:10px;line-height:1.6}.error.show{display:flex}
-.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card,.effect{padding:15px 16px;border:1px solid var(--line);background:rgba(17,26,32,.78)}.card:focus-within{border-color:var(--orange)}.label{display:block;color:var(--cyan);font-weight:700}.desc{display:block;color:var(--muted);font-size:10px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.select{position:relative;margin-top:16px}.select:after{content:"⌄";position:absolute;right:11px;top:8px;color:var(--orange);font-size:16px;pointer-events:none}.select select{appearance:none;width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line2);padding:11px 27px 11px 10px;font-size:10px;outline:0}.effect{display:flex;justify-content:space-between;align-items:center;gap:12px}.effect-copy{display:flex;gap:10px;min-width:0}.effect-symbol{color:var(--orange);font-size:17px}.effect strong{display:block;font-size:11px}.effect span{display:block;color:var(--muted);font-size:9px;margin-top:5px}.effect select{max-width:130px;flex:0 0 130px;appearance:none;background:var(--panel2);color:var(--text);border:1px solid var(--line2);padding:9px;font-size:9px;outline:0}
-.execute{padding-top:20px;border-top:1px solid var(--line)}.execute-top{display:flex;align-items:center;justify-content:space-between;gap:15px}.execute-note{color:var(--muted);font-size:10px;line-height:1.6}.execute-note b{color:var(--text);font-weight:500}.actions{display:flex;gap:9px}.primary,.secondary,.download{border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:10px;font-weight:700;transition:.16s var(--ease)}.primary{background:var(--orange);color:#101417;padding:15px 18px}.primary:hover:not(:disabled){background:var(--orange2);transform:translateY(-2px)}.primary:disabled{opacity:.38;cursor:not-allowed}.secondary{display:none;background:transparent;border:1px solid rgba(255,107,44,.6);color:var(--orange2);padding:14px 15px}.secondary.show{display:inline-flex}.progress{display:none;margin-top:20px}.progress.show{display:block}.progress-top{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.11em}.progress-top b{color:var(--orange);font-weight:400}.track{height:10px;margin-top:9px;border:1px solid var(--line);background:#17232a}.track span{display:block;width:0;height:100%;background:repeating-linear-gradient(90deg,var(--orange) 0 12px,var(--orange2) 12px 14px);transition:width .18s var(--ease)}.progress-message{margin-top:8px;color:var(--muted);font-size:10px}
-.monitor{align-self:start;position:sticky;top:24px;border:1px solid var(--line2);background:rgba(9,14,18,.93);box-shadow:17px 17px 0 rgba(255,107,44,.1)}.monitor-head{padding:15px 17px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);color:var(--muted)}.monitor-live{color:var(--lime);font-size:8px;display:inline-flex;align-items:center;gap:6px}.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}.tabs button{border:0;border-right:1px solid var(--line);padding:12px 8px;background:transparent;color:var(--muted);font-size:10px;letter-spacing:.1em}.tabs button:last-child{border:0}.tabs button.active{color:var(--orange);background:rgba(255,107,44,.08);box-shadow:inset 0 -2px var(--orange)}.preview{position:relative;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(ellipse at 65% 45%,#25494b,#132329 25%,#080d11 72%)}.preview video{width:100%;height:100%;object-fit:contain;background:#070b0e;position:relative;z-index:1}.meta{position:absolute;z-index:4;top:13px;left:14px;right:14px;display:flex;justify-content:space-between;color:var(--lime);font-size:8px;letter-spacing:.1em;text-shadow:0 1px 2px #000}.scan{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:.35;background:repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 1px,transparent 1px 5px);mix-blend-mode:screen}.signal{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;color:rgba(235,241,236,.5);font-size:9px;letter-spacing:.2em}.bars{height:35px;display:flex;align-items:end;gap:4px}.bars i{display:block;width:7px;height:17px;background:var(--orange)}.bars i:nth-child(2){height:31px}.bars i:nth-child(3){height:21px}.bars i:nth-child(4){height:35px;background:var(--lime)}.bars i:nth-child(5){height:12px}.monitor-section{padding:16px 17px;border-top:1px solid var(--line)}.monitor-title{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.1em}.monitor-title b{color:var(--orange);font-weight:400}.meter{height:8px;background:#17232a;margin:11px 0 8px}.meter span{display:block;width:70%;height:100%;background:repeating-linear-gradient(90deg,var(--orange) 0 10px,var(--orange2) 10px 12px)}.meter-foot{display:flex;justify-content:space-between;color:rgba(235,241,236,.35);font-size:8px}.metrics{padding:0 17px;border-top:1px solid var(--line)}.metric{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(218,228,224,.08);font-size:10px}.metric:last-child{border:0}.metric span{color:var(--muted)}.metric b{font-weight:400}.lime{color:var(--lime)}.download{width:calc(100% - 34px);margin:17px;background:var(--lime);color:#101417;padding:14px 12px;text-decoration:none}.download small{margin-left:auto;color:rgba(16,20,23,.65);font-size:8px}.note{display:flex;gap:9px;padding:0 17px 16px;color:rgba(235,241,236,.45);font-size:9px;line-height:1.65}.note b{color:var(--orange);font:16px/1 "Arial Narrow",Impact,sans-serif}.footer{padding:18px 48px 25px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px 28px;color:rgba(235,241,236,.4);font-size:8px;letter-spacing:.12em}
-@media(max-width:900px){.nav,.hero,.summary,.work,.footer{padding-left:26px;padding-right:26px}.hero{gap:32px}.work{grid-template-columns:minmax(0,1fr) 350px;gap:32px}.monitor{width:350px}}@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:48px}.panel-art{max-width:510px;width:100%;justify-self:end}.work{grid-template-columns:1fr;padding-top:40px}.monitor{position:static;width:100%;max-width:510px;justify-self:end}.summary{grid-template-columns:repeat(2,1fr)}.sum:nth-child(3){border-left:0}.sum:nth-child(n+3){border-top:1px solid var(--line)}}#input{position:fixed!important;inline-size:1px!important;block-size:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important;overflow:hidden!important}@media(max-width:520px){body{font-size:12px}.nav,.hero,.summary,.work,.footer{padding-left:16px;padding-right:16px}.nav{min-height:66px}.brand-name{font-size:17px}.brand-sub{font-size:7px}.nav-state{font-size:7px;padding:7px}.hero{padding-top:38px;padding-bottom:40px}.hero h1{font-size:60px;line-height:.9}.lede{font-size:11px}.hero-note{font-size:8px;gap:8px}.panel-art{padding:14px}.art-screen{height:126px}.readout{font-size:40px}.summary{margin:0}.sum{min-height:61px;padding:14px 10px}.sum:first-child{padding-left:0}.sum-label{font-size:7px}.sum-value{font-size:9px}.work{padding-top:34px;padding-bottom:48px}.section h2{font-size:32px}.controls{grid-template-columns:1fr}.effect{align-items:flex-start}.effect select{max-width:118px;flex-basis:118px}.execute-top{display:block}.execute-note{margin-bottom:13px}.actions{display:grid;grid-template-columns:1fr 1fr}.primary,.secondary{width:100%;padding-left:8px;padding-right:8px}.monitor{box-shadow:9px 9px 0 rgba(255,107,44,.1)}.upload{min-height:228px;padding:23px 14px 45px;text-align:center}.upload-title{font-size:27px;line-height:1.05;max-width:100%}.upload-sub{line-height:1.55}.browse{position:relative;z-index:3;margin-top:15px}.upload-foot{left:12px;right:12px;bottom:13px;white-space:normal;line-height:1.45;text-align:center}.footer{font-size:7px;gap:10px 17px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+/* Material 3 Expressive：色彩角色、形狀變化、彈性動態。不載入任何外部資源。 */
+:root{
+ --primary:#a23f00;--on-primary:#fff;--primary-c:#ffdbcc;--on-primary-c:#351000;
+ --secondary-c:#ffdbcc;--on-secondary-c:#2c160b;
+ --tertiary:#566500;--tertiary-c:#d9ef72;--on-tertiary-c:#181e00;
+ --surface:#fff8f6;--surface-low:#fff1ec;--surface-c:#fceae4;--surface-high:#f6e4de;--surface-highest:#f1dfd8;
+ --on-surface:#231a16;--on-surface-v:#53433d;--outline:#85736c;--outline-v:#d8c2ba;
+ --error-c:#ffdad6;--on-error-c:#410002;
+ --spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.2,0,0,1);
+}
+@media(prefers-color-scheme:dark){:root{
+ --primary:#ffb595;--on-primary:#571e00;--primary-c:#7c2e00;--on-primary-c:#ffdbcc;
+ --secondary-c:#5d4034;--on-secondary-c:#ffdbcc;
+ --tertiary:#bdd259;--tertiary-c:#404c00;--on-tertiary-c:#d9ef72;
+ --surface:#1a110e;--surface-low:#231a16;--surface-c:#271e1a;--surface-high:#322824;--surface-highest:#3d322e;
+ --on-surface:#f1dfd8;--on-surface-v:#d8c2ba;--outline:#a08d85;--outline-v:#53433d;
+ --error-c:#93000a;--on-error-c:#ffdad6;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--surface);color:var(--on-surface);font:15px/1.55 "Google Sans Flex","Google Sans",Roboto,system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1200px;margin:auto;padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left))}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;font-weight:800;font-size:18px}
+.logo{width:44px;height:44px;border-radius:16px 6px 16px 6px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:var(--surface-high);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.accent{background:var(--tertiary-c);color:var(--on-tertiary-c)}
+.hero{border-radius:48px 48px 48px 12px;background:var(--primary-c);color:var(--on-primary-c);padding:48px;position:relative;overflow:hidden}
+.hero h1{margin:0 0 16px;font-size:clamp(40px,7vw,80px);line-height:1.08;font-weight:900;letter-spacing:-.02em;position:relative}
+.hero p{margin:0;max-width:620px;position:relative}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;position:relative}
+.hero .chip{background:var(--surface);color:var(--on-surface)}
+.blob{position:absolute;right:-50px;top:-50px;width:300px;height:300px;fill:var(--primary);opacity:.16;stroke:none}
+main.wrap{padding-top:8px;padding-bottom:32px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;margin-top:24px;align-items:start}
+.column{display:grid;gap:24px;min-width:0}
+.panel{background:var(--surface-low);border-radius:32px;padding:24px}
+h2{display:flex;align-items:center;gap:12px;margin:0 0 20px;font-size:22px;line-height:1.3;font-weight:800}
+.step{width:40px;height:40px;display:grid;place-items:center;background:var(--secondary-c);color:var(--on-secondary-c);border-radius:14px;font-size:16px;flex:none}
+.upload{min-height:240px;border:2px dashed var(--outline-v);border-radius:28px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px;cursor:pointer;transition:border-radius .35s var(--spring),background-color .2s,border-color .2s}
+.upload:hover,.upload.drag{background:var(--surface-high);border-color:var(--primary);border-radius:56px}
+.upload-icon{width:72px;height:72px;display:grid;place-items:center;border-radius:26px;background:var(--primary-c);color:var(--on-primary-c);transition:transform .35s var(--spring),border-radius .35s var(--spring)}
+.upload-icon svg{width:32px;height:32px}
+.upload:hover .upload-icon,.upload.drag .upload-icon{transform:rotate(-8deg) scale(1.08);border-radius:50%}
+.upload strong{font-size:20px}
+.muted{color:var(--on-surface-v);font-size:13px}
+.btn{min-height:56px;padding:0 28px;border-radius:28px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;text-decoration:none;cursor:pointer;transition:border-radius .3s var(--spring),transform .3s var(--spring),filter .2s}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:active:not(:disabled){border-radius:12px;transform:scale(.97)}
+.btn:disabled{background:var(--surface-highest);color:var(--outline);cursor:not-allowed}
+.filled{background:var(--primary);color:var(--on-primary)}
+.tonal{background:var(--secondary-c);color:var(--on-secondary-c)}
+.file{display:flex;align-items:center;gap:16px;padding:16px;border-radius:24px;background:var(--surface-high)}
+.file>div{min-width:0;flex:1}
+.file strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .upload-icon{width:56px;height:56px;border-radius:18px;flex:none}
+.icon-btn{width:48px;height:48px;border-radius:50%;background:transparent;display:grid;place-items:center;flex:none;transition:border-radius .25s var(--spring)}
+.icon-btn:hover{background:var(--surface-highest)}
+.icon-btn:active{border-radius:12px}
+.error{margin:16px 0 0;padding:14px 18px;border-radius:16px;background:var(--error-c);color:var(--on-error-c);font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset:disabled{opacity:.5}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.control{background:var(--surface);border-radius:24px;padding:16px;min-width:0}
+.control-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+output{color:var(--primary);font-size:22px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{--p:50%;appearance:none;-webkit-appearance:none;width:100%;height:48px;margin:4px 0 0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--primary) var(--p),var(--secondary-c) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:44px;margin-top:-14px;border-radius:3px;background:var(--primary);box-shadow:0 0 0 5px var(--surface)}
+input[type=range]::-moz-range-track{height:16px;border-radius:8px;background:var(--secondary-c)}
+input[type=range]::-moz-range-progress{height:16px;border-radius:8px;background:var(--primary)}
+input[type=range]::-moz-range-thumb{width:6px;height:44px;border:0;border-radius:3px;background:var(--primary)}
+.effect{margin-top:20px}
+.effect legend{padding:0;margin-bottom:8px;font-weight:700}
+.effect legend span{font-weight:400;margin-left:8px}
+.group{display:flex;gap:3px}
+.group label{flex:1;min-width:0;position:relative}
+.group input{position:absolute;opacity:0;width:1px;height:1px}
+.group span{display:grid;place-items:center;text-align:center;min-height:48px;height:100%;padding:6px 4px;background:var(--surface-highest);border-radius:8px;font-size:13px;font-weight:600;line-height:1.25;cursor:pointer;transition:border-radius .3s var(--spring),background-color .15s}
+.group label:first-child span{border-radius:24px 8px 8px 24px}
+.group label:last-child span{border-radius:8px 24px 24px 8px}
+.group input:checked+span{background:var(--primary);color:var(--on-primary);border-radius:24px}
+.group input:focus-visible+span{outline:3px solid var(--primary);outline-offset:2px}
+.actions{display:flex;gap:8px;margin-top:20px}
+.actions .filled{flex:1;min-height:72px;border-radius:36px;font-size:18px}
+.actions .tonal{min-height:72px;border-radius:24px}
+.progress{margin-top:20px}
+.progress-top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.progress-top output{font-size:28px}
+/* 波浪進度條：只動 transform，裁切寬度表示進度 */
+.wave{position:relative;height:20px;margin:8px 0;--p:0}
+.wave::before{content:"";position:absolute;right:0;top:7px;height:6px;border-radius:3px;background:var(--secondary-c);width:calc((1 - var(--p))*100% - 6px);max-width:100%}
+.wave-clip{position:absolute;inset:0;clip-path:inset(0 calc((1 - var(--p))*100%) 0 0 round 3px)}
+.wave-line{position:absolute;top:0;bottom:0;left:-40px;right:0;background:var(--primary);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath d='M0 10Q10 2 20 10T40 10' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath d='M0 10Q10 2 20 10T40 10' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E") repeat-x}
+.running .wave-line{animation:wave 1s linear infinite;will-change:transform}
+@keyframes wave{to{transform:translateX(40px)}}
+.monitor{position:sticky;top:16px;background:var(--surface-c)}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tabs button{flex:1;min-height:48px;background:var(--surface-highest);border-radius:24px 8px 8px 24px;font-weight:700;transition:border-radius .3s var(--spring)}
+.tabs button+button{border-radius:8px 24px 24px 8px}
+.tabs button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-radius:24px}
+.preview{position:relative;aspect-ratio:4/3;border-radius:24px;overflow:hidden;background:#0d0a09;color:#d8c2ba;display:grid;place-items:center}
+.preview video,.preview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.preview canvas{image-rendering:pixelated}
+.dims{display:flex;justify-content:space-between;margin:8px 4px;font-variant-numeric:tabular-nums}
+.meter{height:12px;border-radius:6px;background:var(--surface-highest);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--tertiary);transform-origin:left;transition:transform .45s var(--spring)}
+dl{margin:16px 0 0;display:grid;gap:3px}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--surface);border-radius:6px}
+dl div:first-child{border-radius:20px 20px 6px 6px}
+dl div:last-child{border-radius:6px 6px 20px 20px}
+dt{color:var(--on-surface-v)}dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.download{width:100%;margin-top:16px;background:var(--tertiary-c);color:var(--on-tertiary-c);min-height:64px;border-radius:32px}
+footer.wrap{padding-top:8px;padding-bottom:32px;text-align:center}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}.monitor{position:static}}
+@media(max-width:560px){
+ .wrap{padding-left:12px;padding-right:12px}.brand{font-size:15px}header .chip{font-size:11px;padding:5px 10px}
+ .hero{padding:28px 22px;border-radius:36px 36px 36px 10px}.panel{padding:16px;border-radius:28px}
+ .sliders{grid-template-columns:1fr}.group span{font-size:12px}.actions .filled{font-size:16px;padding:0 16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="app"><header class="nav"><div class="brand"><svg class="logo" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="6" fill="#10181d" stroke="#ff6b2c" stroke-width="3"/><circle cx="32" cy="32" r="15" fill="none" stroke="#dce5e4" stroke-width="5"/><circle cx="32" cy="32" r="5" fill="#ff6b2c"/><path d="M5 24h54M5 32h54M5 40h54" stroke="#0b1014" stroke-width="5"/></svg><div><div class="brand-name">AWFUL / COMPRESSOR</div><div class="brand-sub">MP4 LOCAL WORKBENCH · FULL LENGTH MODE</div></div></div><span class="nav-state"><i class="dot"></i> MP4 PREFERRED</span></header>
-<main><section class="hero"><div><div class="eyebrow">↯ LOSSY BY DESIGN</div><h1>壓爛畫面，<br><em>不剪掉後面。</em></h1><p class="lede">輸出會跑完整支影片，不裁掉尾段、不縮短播放時間。你可以把它壓得很小，也能把雜訊與不同步色塊一路推到整個畫面都壞掉。</p><div class="hero-note"><b>FULL DURATION</b><span>/</span><span>MP4 PREFERRED</span><span>/</span><span>LOCAL ONLY</span></div></div><div class="panel-art" aria-hidden="true"><div class="art-head"><span>OUTPUT FEED / FULL LENGTH</span><span>TRACKING: UNSTABLE</span></div><div class="art-screen"><i class="art-bar"></i><i class="art-bar"></i><i class="art-bar"></i><i class="art-bar"></i><i class="art-bar"></i><i class="art-bar"></i><div class="readout">96P<small>MP4 PROFILE</small></div></div><div class="art-foot"><span>ALL SEGMENTS PRESERVED</span><strong>READY</strong></div></div></section>
-<section class="summary"><div class="sum"><div class="sum-label">OUTPUT</div><div class="sum-value"><b>MP4</b> / PREFERRED</div></div><div class="sum"><div class="sum-label">TIMELINE</div><div class="sum-value"><b>FULL</b> / NO TRIM</div></div><div class="sum"><div class="sum-label">EFFECT RANGE</div><div class="sum-value">OFF → <b>FULL SCREEN</b></div></div><div class="sum"><div class="sum-label">STATUS</div><div id="mode" class="sum-value orange">WAITING FOR FILE</div></div></section>
-<section class="work"><div><div class="section"><span class="step">01</span><div><div class="cap">SOURCE MATERIAL</div><h2>丟進完整影片</h2></div><span class="rule"></span></div><input id="input" type="file" accept="video/*,.mkv,.avi" hidden><div id="upload" class="upload" role="button" tabindex="0"><div class="upload-icon">⇧</div><div class="upload-title">拖曳影片到這裡</div><div class="upload-sub">影片不會上傳，也不會裁掉後段</div><button id="browse" class="browse" type="button">選擇檔案</button><div class="upload-foot">FULL-LENGTH PROCESSING · LOCAL FILES ONLY</div></div><div id="file" class="file hide"><div class="file-icon"><b>▣</b><span>VIDEO</span></div><div class="file-info"><strong id="fileName">—</strong><span id="fileMeta">—</span><div class="ready">✓ ALL SEGMENTS WILL BE KEPT</div></div><button id="remove" class="remove" type="button">↶</button></div><div id="error" class="error"><span>⚠</span><span id="errorText"></span></div>
-<div class="section space"><span class="step">02</span><div><div class="cap">COMPRESSION CONTROLS</div><h2>大小、速度、失真</h2></div><span class="rule"></span></div><div class="controls"><label class="card"><span class="label">MAX HEIGHT</span><span class="desc">從可辨識到純像素</span><div class="select"><select id="height"><option value="140">140p — 最寬容</option><option value="120">120p — 模糊開始</option><option value="96" selected>96p — 建議</option><option value="72">72p — 像素警報</option><option value="48">48p — 抽象派</option><option value="32">32p — 幾乎是提示</option><option value="24">24p — 記憶殘片</option></select></div></label><label class="card"><span class="label">VIDEO BITRATE</span><span class="desc">下限更低，完整時長仍保留</span><div class="select"><select id="vbit"><option value="120">120 kbps — 克制</option><option value="80">80 kbps — 模糊</option><option value="45" selected>45 kbps — 建議</option><option value="24">24 kbps — 色塊</option><option value="12">12 kbps — 壞掉</option><option value="8">8 kbps — 極小</option><option value="4">4 kbps — 只剩輪廓</option></select></div></label><label class="card"><span class="label">AUDIO BITRATE</span><span class="desc">保留音調，低音不增益</span><div class="select"><select id="abit"><option value="24">24 kbps — 還能聽</option><option value="16">16 kbps — 有音調</option><option value="12">12 kbps — 電話旁邊</option><option value="8" selected>8 kbps — 機器在唱</option><option value="6">6 kbps — 聲音傳聞</option><option value="4">4 kbps — 最低試驗</option></select></div></label><label class="card"><span class="label">FRAME RATE</span><span class="desc">降低流暢度，不縮短影片</span><div class="select"><select id="fps"><option value="15">15 fps — 還算順</option><option value="12">12 fps — 建議</option><option value="8" selected>8 fps — 翻頁書</option><option value="5">5 fps — 監視器</option><option value="3">3 fps — 斷續</option><option value="2">2 fps — 幻燈片</option><option value="1">1 fps — 時間碎片</option></select></div></label><div class="effect"><div class="effect-copy"><b class="effect-symbol">◖</b><div><strong>音訊雜音強度</strong><span>只在降音量與限幅後加入</span></div></div><select id="noise"><option value="0">關閉</option><option value="1">輕微</option><option value="2" selected>明顯</option><option value="3">很髒</option><option value="4">近乎白噪</option></select></div><div class="effect"><div class="effect-copy"><b class="effect-symbol">≋</b><div><strong>中高頻 EQ 強度</strong><span>不碰低音、不做低頻增益</span></div></div><select id="eq"><option value="0">關閉</option><option value="1">輕微</option><option value="2" selected>壞掉</option><option value="3">刺耳</option><option value="4">極端</option></select></div><div class="effect"><div class="effect-copy"><b class="effect-symbol">▧</b><div><strong>色塊位移強度</strong><span>最高為全螢幕馬賽克錯拍</span></div></div><select id="glitch"><option value="0">關閉</option><option value="1">小色塊</option><option value="2" selected>多色塊</option><option value="3">大片漂移</option><option value="4">全螢幕馬賽克</option></select></div></div>
-<div class="section space"><span class="step">03</span><div><div class="cap">EXECUTE DAMAGE</div><h2>輸出標準 MP4</h2></div><span class="rule"></span></div><div class="execute"><div class="execute-top"><div class="execute-note">完整時長會保留；瀏覽器優先輸出 <b>MP4/H.264</b>。如果這台瀏覽器不支援 MP4 編碼，才會自動改為 WebM。</div><div class="actions"><button id="cancel" class="secondary" type="button">停止</button><button id="compress" class="primary" type="button" disabled>▶ 開始完整壓縮</button></div></div><div id="progress" class="progress"><div class="progress-top"><span id="progressLabel">ENCODING FULL TIMELINE</span><b id="percent">0%</b></div><div class="track"><span id="progressBar"></span></div><div id="progressMessage" class="progress-message">準備保留整支影片的每一段。</div></div></div></div>
-<aside class="monitor"><div class="monitor-head"><span>OUTPUT MONITOR</span><span class="monitor-live"><i class="dot"></i> LIVE</span></div><div class="tabs"><button id="sourceTab" class="active" type="button">原片</button><button id="resultTab" type="button">壓完的</button></div><div class="preview"><div class="meta"><span id="feed">INPUT_FEED</span><span id="dims">NO SIGNAL</span></div><video id="video" controls hidden></video><div id="signal" class="signal"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><span id="signalText">NO SIGNAL</span></div><div class="scan"></div></div><canvas id="canvas" class="hide"></canvas><div class="monitor-section"><div class="monitor-title"><span>損壞預算</span><b id="meterLabel">96P / 53 KBPS</b></div><div class="meter"><span id="meter"></span></div><div class="meter-foot"><span>更低更爛</span><span>完整長度保留</span></div></div><div class="metrics"><div class="metric"><span>來源時長</span><b id="sourceTime">—</b></div><div class="metric"><span>輸出時長</span><b id="outputTime">FULL LENGTH</b></div><div class="metric"><span>預估輸出</span><b id="estimate">—</b></div><div class="metric"><span>畫面效果</span><b id="glitchState" class="lime">MULTI BLOCKS</b></div><div class="metric"><span>音訊</span><b id="audioState" class="lime">NOISY / SAFE BASS</b></div></div><a id="download" class="download hide" href="#" download="awful.mp4">⇩ 下載完整版本 <small id="downloadSize"></small></a><div class="note"><b>?</b><span>長影片會花比較久，但不會裁掉後段。請讓分頁保持開啟，並預留手機儲存空間。</span></div></aside></section></main><footer class="footer"><span>AWFUL / COMPRESSOR v1.2</span><span>FULL LENGTH MODE</span><span>MP4 PREFERRED</span><span>LOCAL PROCESSING ONLY</span></footer></div>
+<header class="wrap">
+ <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M4 4l5 5M9 4v5H4M20 20l-5-5M15 20v-5h5M14 10l6-6M4 20l6-6"/></svg></span>Awful Compressor</div>
+ <span class="chip accent" id="mode" role="status">等待檔案</span>
+</header>
+
+<main class="wrap">
+ <section class="hero">
+  <svg class="blob" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 2l11 11 16-2 4 16 15 8-7 15 7 15-15 8-4 16-16-2-11 11-11-11-16 2-4-16-15-8 7-15-7-15 15-8 4-16 16 2z" stroke="currentColor" stroke-linejoin="round"/></svg>
+  <h1>壓爛畫面，<br>不剪掉後面。</h1>
+  <p>輸出會跑完整支影片，不裁掉尾段、不縮短播放時間。你可以把它壓得很小，也能把雜訊與不同步色塊一路推到整個畫面都壞掉。</p>
+  <div class="chips"><span class="chip">完整時長</span><span class="chip">WebM / VP8 + Opus</span><span class="chip">只在本機處理</span></div>
+ </section>
+
+ <div class="work">
+  <div class="column">
+   <section class="panel">
+    <h2><span class="step">1</span>丟進完整影片</h2>
+    <input id="input" type="file" accept="video/*,.mkv,.avi" hidden>
+    <div id="upload" class="upload" role="button" tabindex="0">
+     <span class="upload-icon"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></span>
+     <strong>拖曳影片到這裡</strong>
+     <span class="muted">影片不會上傳，也不會裁掉後段</span>
+     <span class="btn tonal">選擇檔案</span>
+    </div>
+    <div id="file" class="file" hidden>
+     <span class="upload-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span>
+     <div><strong id="fileName"></strong><span id="fileMeta" class="muted"></span></div>
+     <button id="remove" class="icon-btn" type="button" aria-label="移除影片" title="移除影片"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+   </section>
+
+   <section class="panel">
+    <h2><span class="step">2</span>大小、速度、失真</h2>
+    <fieldset id="settings">
+     <div class="sliders" id="sliders"></div>
+     <div id="effects"></div>
+    </fieldset>
+   </section>
+
+   <section class="panel">
+    <h2><span class="step">3</span>輸出完整 WebM</h2>
+    <div class="muted">完整時長會保留，編碼時間約等於影片長度。切到其他分頁時會自動暫停，回來後接著處理。</div>
+    <div class="actions">
+     <button id="compress" class="btn filled" type="button" disabled>開始完整壓縮</button>
+     <button id="cancel" class="btn tonal" type="button" hidden>停止</button>
+    </div>
+    <div id="progress" class="progress" hidden>
+     <div class="progress-top"><span id="progressMessage"></span><output id="percent">0%</output></div>
+     <div class="wave" id="wave" role="progressbar" aria-label="編碼進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="wave-clip"><div class="wave-line"></div></div></div>
+    </div>
+   </section>
+  </div>
+
+  <aside class="panel monitor">
+   <div class="tabs"><button id="sourceTab" type="button" aria-pressed="true">原片</button><button id="resultTab" type="button" aria-pressed="false">壓完的</button></div>
+   <div class="preview">
+    <span id="signal">尚無畫面</span>
+    <video id="sourceVideo" controls playsinline preload="metadata" hidden></video>
+    <video id="resultVideo" controls playsinline loop preload="metadata" hidden></video>
+    <canvas id="canvas" hidden></canvas>
+   </div>
+   <div class="dims muted"><span id="feed">輸入畫面</span><span id="dims">—</span></div>
+   <div class="dims"><strong>損壞預算</strong><span id="meterLabel"></span></div>
+   <div class="meter"><i id="meter"></i></div>
+   <dl>
+    <div><dt>來源時長</dt><dd id="sourceTime">—</dd></div>
+    <div><dt>輸出時長</dt><dd id="outputTime">完整長度</dd></div>
+    <div><dt>預估大小</dt><dd id="estimate">—</dd></div>
+    <div><dt>畫面效果</dt><dd id="glitchState"></dd></div>
+    <div><dt>音訊</dt><dd id="audioState"></dd></div>
+   </dl>
+   <a id="download" class="btn download" hidden><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>下載完整版本 <span id="downloadSize"></span></a>
+   <p class="muted">長影片會花比較久。請讓分頁保持在前景，並預留儲存空間。實際大小可能高於預估，瀏覽器編碼器有自己的位元率下限。</p>
+  </aside>
+ </div>
+</main>
+<footer class="wrap muted">Awful Compressor v2.0 · 完整長度模式 · 只在本機處理</footer>
+
 <script>
-/* Style reminder: direct physical-console feedback; preserve full media duration while only degrading fidelity. */
 (()=>{
- document.title='WebM 壓縮工作台｜Awful Compressor';document.querySelector('.brand-sub').textContent='WEBM LOCAL WORKBENCH · FULL LENGTH MODE';document.querySelector('.nav-state').lastChild.textContent=' WEBM OUTPUT';document.querySelector('.hero-note').querySelectorAll('span')[1].textContent='WEBM OUTPUT';document.querySelector('.readout small').textContent='WEBM PROFILE';document.querySelector('.summary .sum-value b').textContent='WEBM';document.querySelectorAll('.section h2')[2].textContent='輸出完整 WebM';document.querySelector('.execute-note').innerHTML='完整時長會保留；直接輸出 <b>WebM / VP8 + Opus</b>，避免額外轉檔造成畫面異常。';document.querySelector('.footer').children[2].textContent='WEBM OUTPUT';document.querySelector('#download').download='awful.webm';
- const $=id=>document.getElementById(id),E={input:$('input'),upload:$('upload'),browse:$('browse'),file:$('file'),fileName:$('fileName'),fileMeta:$('fileMeta'),remove:$('remove'),error:$('error'),errorText:$('errorText'),height:$('height'),vbit:$('vbit'),abit:$('abit'),fps:$('fps'),noise:$('noise'),eq:$('eq'),glitch:$('glitch'),compress:$('compress'),cancel:$('cancel'),progress:$('progress'),progressBar:$('progressBar'),percent:$('percent'),progressMessage:$('progressMessage'),mode:$('mode'),sourceTab:$('sourceTab'),resultTab:$('resultTab'),video:$('video'),signal:$('signal'),signalText:$('signalText'),feed:$('feed'),dims:$('dims'),canvas:$('canvas'),meterLabel:$('meterLabel'),meter:$('meter'),sourceTime:$('sourceTime'),outputTime:$('outputTime'),estimate:$('estimate'),glitchState:$('glitchState'),audioState:$('audioState'),download:$('download'),downloadSize:$('downloadSize')};
- const S={file:null,source:'',output:'',duration:0,width:0,height:0,tab:'source',recording:false,cancelled:false,recorder:null,worker:null,raf:0,ready:false};
- const bytes=n=>{if(!n)return'0 B';let u=['B','KB','MB','GB'],i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),3);return`${(n/1024**i).toFixed(i?1:0)} ${u[i]}`};
- const clock=n=>{if(!isFinite(n))return'—';let h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=Math.floor(n%60);return(h?h+':':'')+m.toString().padStart(2,'0')+':'+s.toString().padStart(2,'0')};
- const even=n=>{n=Math.max(2,Math.round(n));return n%2?n-1:n};
- const num=id=>+E[id].value;
- const showError=t=>{E.errorText.textContent=t;E.error.classList.add('show')},clearError=()=>E.error.classList.remove('show');
- const setProgress=(p,m)=>{p=Math.max(0,Math.min(100,p));E.progressBar.style.width=p+'%';E.percent.textContent=Math.round(p)+'%';if(m)E.progressMessage.textContent=m};
- const setting=()=>({h:num('height'),v:num('vbit'),a:num('abit'),fps:num('fps'),noise:num('noise'),eq:num('eq'),glitch:num('glitch')});
- const stats=()=>{let x=setting(),w=S.width&&S.height?even(S.width/S.height*x.h):0;E.meterLabel.textContent=`${x.h}P / ${x.v+x.a} KBPS`;E.meter.style.width=Math.min(100,Math.max(8,100-x.h/140*31))+'%';E.sourceTime.textContent=S.duration?clock(S.duration):'—';E.outputTime.textContent=S.duration?'≈ '+clock(S.duration):'FULL LENGTH';E.estimate.textContent=S.duration?'≈ '+bytes(S.duration*(x.v+x.a)*1000/8):'—';E.glitchState.textContent=['CLEAN','SMALL BLOCK','MULTI BLOCKS','LARGE DRIFT','FULL SCREEN MOSAIC'][x.glitch];E.glitchState.classList.toggle('lime',x.glitch>0);E.audioState.textContent=x.noise?'NOISY / SAFE BASS':'CLEAN / SAFE BASS';E.audioState.classList.toggle('lime',x.noise>0);if(S.tab==='result')E.dims.textContent=S.ready?`${w}×${x.h}`:'WAITING'};
- const tab=t=>{S.tab=t;E.sourceTab.classList.toggle('active',t==='source');E.resultTab.classList.toggle('active',t==='result');E.feed.textContent=t==='source'?'INPUT_FEED':'OUTPUT_FEED';if(t==='source'){E.dims.textContent=S.width?`${S.width}×${S.height}`:'NO SIGNAL';if(S.source){E.video.src=S.source;E.video.loop=false;E.video.hidden=false;E.signal.classList.add('hide')}else{E.video.hidden=true;E.signal.classList.remove('hide');E.signalText.textContent='NO SIGNAL'}}else{E.dims.textContent=S.ready?`${even(S.width/S.height*num('height'))}×${num('height')}`:'WAITING';if(S.output){E.video.src=S.output;E.video.loop=true;E.video.hidden=false;E.signal.classList.add('hide')}else{E.video.hidden=true;E.signal.classList.remove('hide');E.signalText.textContent=S.recording?'ENCODING FULL TIMELINE':'WAITING'}}};
- const reset=()=>{if(S.recording&&S.recorder){S.cancelled=true;try{S.recorder.stop()}catch(_){}}if(S.source)URL.revokeObjectURL(S.source);if(S.output)URL.revokeObjectURL(S.output);Object.assign(S,{file:null,source:'',output:'',duration:0,width:0,height:0,recording:false,cancelled:false,recorder:null,worker:null,ready:false});E.input.value='';E.upload.classList.remove('hide');E.file.classList.add('hide');E.compress.disabled=true;E.cancel.classList.remove('show');E.progress.classList.remove('show');E.download.classList.add('hide');E.mode.textContent='WAITING FOR FILE';clearError();tab('source');stats()};
- const load=file=>{if(!file)return;let ok=file.type.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.name);if(!ok){showError('這不是支援的影片檔。請選擇 MP4、MOV、M4V、WebM、MKV 或 AVI。');return}if(S.source)URL.revokeObjectURL(S.source);if(S.output)URL.revokeObjectURL(S.output);Object.assign(S,{file,source:URL.createObjectURL(file),output:'',duration:0,width:0,height:0,ready:false});E.fileName.textContent=file.name;E.fileMeta.textContent=bytes(file.size)+' · 正在讀取完整時間軸…';E.upload.classList.add('hide');E.file.classList.remove('hide');E.compress.disabled=false;E.download.classList.add('hide');E.mode.textContent='FULL LENGTH READY';clearError();E.video.src=S.source;E.video.onloadedmetadata=()=>{S.duration=E.video.duration||0;S.width=E.video.videoWidth;S.height=E.video.videoHeight;E.fileMeta.textContent=`${bytes(file.size)} · ${clock(S.duration)} · ${S.width}×${S.height} · 完整時長保留`;stats();tab('source')};tab('source');stats()};
- const typeFor=()=>['video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
- const audioGraph=(audio,worker,strength,noiseStrength)=>{let node=audio.createMediaElementSource(worker),scale=[0,.25,.65,1,1.55][strength];if(scale){[[900,-8.2,.9],[1750,5.6,1.1],[2750,-9.4,.8]].forEach(([f,g,q])=>{let b=audio.createBiquadFilter();b.type='peaking';b.frequency.value=f;b.gain.value=g*scale;b.Q.value=q;node.connect(b);node=b})}let gain=audio.createGain();gain.gain.value=.18;let comp=audio.createDynamicsCompressor();comp.threshold.value=-29;comp.knee.value=8;comp.ratio.value=14;comp.attack.value=.003;comp.release.value=.08;let dest=audio.createMediaStreamDestination();node.connect(gain).connect(comp).connect(dest);let src=null;if(noiseStrength){let b=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),d=b.getChannelData(0),amp=[0,.012,.035,.075,.13][noiseStrength];for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*amp;src=audio.createBufferSource();src.buffer=b;src.loop=true;let ng=audio.createGain();ng.gain.value=.55;src.connect(ng).connect(dest);src.start()}return{dest,src}};
- const paintNoise=(ctx,w,h,level)=>{let n=[0,8,28,75,180][level];for(let i=0;i<n;i++){ctx.fillStyle=i%3?'rgba(255,107,44,.12)':'rgba(217,255,73,.10)';ctx.fillRect(Math.random()*w,Math.random()*h,1+(i%2),1)}};
- const glitch=(ctx,snap,w,h,level,frame)=>{if(!level)return;let count=[0,1,3,6,0][level],maxShift=[0,.06,.13,.22,0][level];if(level===4){let cols=5,rows=4,cw=Math.ceil(w/cols),ch=Math.ceil(h/rows);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let sx=Math.max(0,Math.min(w-cw,x*cw+(Math.random()-.5)*cw*.8)),sy=Math.max(0,Math.min(h-ch,y*ch+(Math.random()-.5)*ch*.7));ctx.drawImage(snap,sx,sy,cw,ch,x*cw,y*ch,cw,ch)}return}for(let i=0;i<count;i++){let bw=Math.max(2,w*(.16+Math.random()*.3)),bh=Math.max(2,h*(.1+Math.random()*.28)),x=Math.random()*(w-bw),y=Math.random()*(h-bh),shift=(Math.random()-.5)*w*maxShift;ctx.drawImage(snap,x,y,bw,bh,Math.max(0,Math.min(w-bw,x+shift)),y,bw,bh);if(frame%3===0){ctx.fillStyle='rgba(217,255,73,.15)';ctx.fillRect(Math.max(0,x+shift),y,bw,1)}}};
- const start=async()=>{if(!S.file||S.recording)return;if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){showError('這個瀏覽器不支援即時影片編碼，請改用最新版 Chrome 或 Edge。');return}clearError();S.recording=true;S.cancelled=false;E.compress.disabled=true;E.cancel.classList.add('show');E.progress.classList.add('show');E.mode.textContent='ENCODING FULL LENGTH';setProgress(0,'正在建立完整時間軸；尾段不會被裁掉。');tab('result');let worker=document.createElement('video');worker.src=S.source;worker.preload='auto';worker.playsInline=true;S.worker=worker;
- try{await new Promise((yes,no)=>{worker.onloadedmetadata=yes;worker.onerror=()=>no(new Error('影片無法解碼，請換一支影片再試。'));worker.load()});let x=setting(),w=even(worker.videoWidth/worker.videoHeight*x.h),ctx=E.canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('無法建立影像畫布。');E.canvas.width=w;E.canvas.height=x.h;ctx.imageSmoothingEnabled=false;let frameCanvas=document.createElement('canvas'),snapCanvas=document.createElement('canvas');frameCanvas.width=snapCanvas.width=w;frameCanvas.height=snapCanvas.height=x.h;let fctx=frameCanvas.getContext('2d',{alpha:false}),sctx=snapCanvas.getContext('2d',{alpha:false}),vs=E.canvas.captureStream(x.fps),AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('這個瀏覽器不支援音訊處理。');let audio=new AC;await audio.resume();let ag=audioGraph(audio,worker,x.eq,x.noise),stream=new MediaStream([...vs.getVideoTracks(),...ag.dest.stream.getAudioTracks()]),mime=typeFor();if(!mime)throw new Error('找不到可用的 WebM 編碼器，請改用最新版 Chrome 或 Edge。');let parts=[],rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:x.v*1000,audioBitsPerSecond:x.a*1000});S.recorder=rec;let frame=0,lastSnap=-99;
-  const cleanup=()=>{stream.getTracks().forEach(t=>t.stop());vs.getTracks().forEach(t=>t.stop());try{ag.src?.stop()}catch(_){}audio.close();worker.pause();worker.removeAttribute('src');worker.load();cancelAnimationFrame(S.raf);S.worker=null;S.recorder=null};
-  const draw=force=>{if((worker.ended&&!force)||S.cancelled)return;fctx.drawImage(worker,0,0,w,x.h);ctx.drawImage(frameCanvas,0,0,w,x.h);let interval=[99,12,7,4,3][x.glitch];if(frame-lastSnap>=interval||force){sctx.drawImage(frameCanvas,0,0,w,x.h);lastSnap=frame}glitch(ctx,snapCanvas,w,x.h,x.glitch,frame);paintNoise(ctx,w,x.h,x.noise);ctx.fillStyle='rgba(255,107,44,.10)';ctx.fillRect(0,Math.floor(performance.now()/13%x.h),w,1);frame++;let p=Math.min(99,worker.duration?worker.currentTime/worker.duration*100:0);setProgress(p,p<25?'正在壓低畫質，完整時長保持中…':p<80?'中後段仍在編碼，沒有被裁掉…':'正在寫入最後片段與尾段…');if(!force)S.raf=requestAnimationFrame(draw)};
-  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};rec.onerror=()=>{cleanup();S.recording=false;E.cancel.classList.remove('show');E.compress.disabled=false;E.mode.textContent='ERROR';showError('編碼器中途停止。請把影像位元率提高到 8 kbps 以上後再試。')};rec.onstop=()=>{cleanup();S.recording=false;E.cancel.classList.remove('show');if(S.cancelled){E.compress.disabled=false;E.mode.textContent='CANCELLED';setProgress(0,'已停止。原片沒有被修改。');tab('source');return}let blob=new Blob(parts,{type:mime});S.output=URL.createObjectURL(blob);S.ready=true;E.download.href=S.output;E.download.download=`${S.file.name.replace(/\.[^/.]+$/,'')}-awful-full.webm`;E.downloadSize.textContent=bytes(blob.size);E.download.classList.remove('hide');E.compress.disabled=false;E.compress.textContent='↻ 再壓一次';E.mode.textContent='WEBM READY';setProgress(100,'完成：已產生具畫面的完整時長 WebM。');stats();tab('result')};worker.onended=()=>{draw(true);setTimeout(()=>{if(rec.state!=='inactive')rec.stop()},80)};rec.start(1000);draw(false);await worker.play()}catch(err){S.recording=false;E.cancel.classList.remove('show');E.compress.disabled=false;E.mode.textContent='ERROR';showError(err instanceof Error?err.message:'壓縮失敗，請換一支影片再試。')}};
- E.browse.onclick=e=>{e.stopPropagation();E.input.click()};E.upload.onclick=()=>E.input.click();E.upload.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')E.input.click()};E.input.onchange=e=>{load(e.target.files[0]);e.target.value=''};['dragenter','dragover'].forEach(t=>E.upload.addEventListener(t,e=>{e.preventDefault();E.upload.classList.add('drag')}));['dragleave','drop'].forEach(t=>E.upload.addEventListener(t,e=>{e.preventDefault();E.upload.classList.remove('drag')}));E.upload.ondrop=e=>load(e.dataTransfer.files[0]);E.remove.onclick=reset;E.compress.onclick=start;E.cancel.onclick=()=>{if(S.recorder&&S.recording){S.cancelled=true;E.progressMessage.textContent='正在停止編碼…';try{S.recorder.stop()}catch(_){}}};[E.height,E.vbit,E.abit,E.fps,E.noise,E.eq,E.glitch].forEach(e=>e.onchange=stats);E.sourceTab.onclick=()=>tab('source');E.resultTab.onclick=()=>tab('result');stats()
+'use strict';
+const $=id=>document.getElementById(id);
+const E=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
+
+/* ---------- 設定控制項 ---------- */
+const SLIDERS=[ // [key, 標題, 單位, 預設, [[值, 說明]...]]，由左到右越來越爛
+ ['h','畫面高度','p',96,[[140,'最寬容'],[120,'模糊開始'],[96,'建議'],[72,'像素警報'],[48,'抽象派'],[32,'幾乎是提示'],[24,'記憶殘片']]],
+ ['v','影像位元率',' kbps',45,[[120,'克制'],[80,'模糊'],[45,'建議'],[24,'色塊'],[12,'壞掉'],[8,'極小'],[4,'只剩輪廓']]],
+ ['a','音訊位元率',' kbps',8,[[24,'還能聽'],[16,'有音調'],[12,'電話旁邊'],[8,'機器在唱'],[6,'聲音傳聞'],[4,'最低試驗']]],
+ ['fps','影格率',' fps',8,[[15,'還算順'],[12,'流暢一點'],[8,'翻頁書'],[5,'監視器'],[3,'斷續'],[2,'幻燈片'],[1,'時間碎片']]]
+];
+const EFFECTS=[
+ ['noise','音訊雜音','降音量與限幅後加入',['關閉','輕微','明顯','很髒','近白噪']],
+ ['eq','中高頻 EQ','不增益低音',['關閉','輕微','壞掉','刺耳','極端']],
+ ['glitch','色塊位移','最高為全螢幕錯拍',['關閉','小色塊','多色塊','大漂移','全螢幕']]
+];
+E.sliders.innerHTML=SLIDERS.map(([k,title,,def,opts])=>`<div class="control"><div class="control-head"><label for="s-${k}">${title}</label><output id="o-${k}"></output></div><input type="range" id="s-${k}" min="0" max="${opts.length-1}" step="1" value="${opts.findIndex(o=>o[0]===def)}"><div class="muted" id="d-${k}"></div></div>`).join('');
+E.effects.innerHTML=EFFECTS.map(([k,title,hint,names])=>`<fieldset class="effect"><legend>${title}<span class="muted">${hint}</span></legend><div class="group">${names.map((n,i)=>`<label><input type="radio" name="${k}" value="${i}"${i===2?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>`).join('');
+
+const setting=()=>{
+ const x={};
+ for(const [k,,,,opts] of SLIDERS)x[k]=opts[$('s-'+k).value][0];
+ for(const [k] of EFFECTS)x[k]=+document.querySelector(`input[name=${k}]:checked`).value;
+ return x;
+};
+
+/* ---------- 狀態與工具 ---------- */
+const S={file:null,source:'',output:'',outputDims:'',duration:0,width:0,height:0,tab:'source',job:null};
+const bytes=n=>{if(!n)return'0 B';const i=Math.max(0,Math.min(Math.floor(Math.log(n)/Math.log(1024)),3));return`${(n/1024**i).toFixed(i?1:0)} ${['B','KB','MB','GB'][i]}`};
+const clock=n=>{if(!isFinite(n))return'—';const h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=Math.floor(n%60);return(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
+const even=n=>Math.max(2,Math.round(n/2)*2);
+const showError=t=>{E.error.textContent=t;E.error.hidden=false};
+const clearError=()=>{E.error.hidden=true};
+let shownPercent=-1,shownMessage='';
+const setProgress=(p,m)=>{
+ p=Math.floor(Math.max(0,Math.min(100,p)));
+ if(p!==shownPercent){shownPercent=p;E.wave.style.setProperty('--p',p/100);E.wave.setAttribute('aria-valuenow',p);E.percent.textContent=p+'%'}
+ if(m&&m!==shownMessage)E.progressMessage.textContent=shownMessage=m;
+};
+
+function stats(){
+ const x=setting();
+ for(const [k,,unit,,opts] of SLIDERS){
+  const input=$('s-'+k),[value,desc]=opts[input.value];
+  $('o-'+k).textContent=value+unit;$('d-'+k).textContent=desc;
+  input.setAttribute('aria-valuetext',`${value}${unit}，${desc}`);
+  input.style.setProperty('--p',input.value/input.max*100+'%');
+ }
+ const damage=SLIDERS.reduce((sum,[k])=>sum+$('s-'+k).value/$('s-'+k).max,0)/SLIDERS.length;
+ E.meter.style.transform=`scaleX(${Math.max(.06,damage)})`;
+ E.meterLabel.textContent=`${x.h}p / ${x.v+x.a} kbps`;
+ const known=isFinite(S.duration)&&S.duration>0;
+ E.sourceTime.textContent=known?clock(S.duration):'—';
+ E.outputTime.textContent=known?'≈ '+clock(S.duration):'完整長度';
+ E.estimate.textContent=known?'≈ '+bytes(S.duration*(x.v+x.a)*125):'—';
+ E.glitchState.textContent=['乾淨','小色塊','多色塊','大片漂移','全螢幕馬賽克'][x.glitch];
+ E.audioState.textContent=x.noise?'加雜音／低音安全':'無雜音／低音安全';
+}
+
+/* 兩個 <video> 各自固定來源，切換分頁不重新載入 */
+function view(tab=S.tab){
+ S.tab=tab;
+ const source=tab==='source',live=!source&&!!S.job;
+ E.sourceTab.setAttribute('aria-pressed',source);E.resultTab.setAttribute('aria-pressed',!source);
+ E.sourceVideo.hidden=!(source&&S.source);
+ E.resultVideo.hidden=!(!source&&!live&&S.output);
+ E.canvas.hidden=!live;
+ if(!source||E.sourceVideo.hidden)E.sourceVideo.pause();
+ if(source||E.resultVideo.hidden)E.resultVideo.pause();
+ E.signal.hidden=!(E.sourceVideo.hidden&&E.resultVideo.hidden&&E.canvas.hidden);
+ E.signal.textContent=source?'尚無畫面':'等待壓縮';
+ E.feed.textContent=source?'輸入畫面':live?'即時編碼畫面':'輸出畫面';
+ E.dims.textContent=source?(S.width?`${S.width}×${S.height}`:'—'):live?`${E.canvas.width}×${E.canvas.height}`:S.outputDims||'—';
+}
+
+function dropOutput(){
+ if(S.output)URL.revokeObjectURL(S.output);
+ S.output=S.outputDims='';
+ E.resultVideo.removeAttribute('src');E.resultVideo.load();
+ E.download.removeAttribute('href');E.download.hidden=true;
+}
+function dropSource(){
+ E.sourceVideo.removeAttribute('src');E.sourceVideo.load();
+ if(S.source)URL.revokeObjectURL(S.source);
+ Object.assign(S,{file:null,source:'',duration:0,width:0,height:0});
+}
+function busy(on){
+ E.settings.disabled=E.remove.disabled=on;
+ E.compress.disabled=on||!S.file;
+ E.cancel.hidden=!on;
+ E.progress.classList.toggle('running',on);
+}
+function reset(){
+ S.job?.abort();
+ dropOutput();dropSource();
+ E.input.value='';E.upload.hidden=false;E.file.hidden=true;E.progress.hidden=true;
+ E.compress.disabled=true;E.compress.textContent='開始完整壓縮';E.mode.textContent='等待檔案';
+ clearError();view('source');stats();
+}
+function load(file){
+ if(!file||S.job)return;
+ if(!(file.type.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.name))){showError('這不是支援的影片檔。請選擇 MP4、MOV、M4V、WebM、MKV 或 AVI。');return}
+ reset();
+ S.file=file;S.source=URL.createObjectURL(file);
+ E.fileName.textContent=file.name;E.fileMeta.textContent=bytes(file.size)+' · 讀取中…';
+ E.upload.hidden=true;E.file.hidden=false;E.compress.disabled=false;E.mode.textContent='可以開始';
+ E.sourceVideo.src=S.source;view('source');
+}
+E.sourceVideo.onloadedmetadata=()=>{
+ const v=E.sourceVideo;
+ Object.assign(S,{duration:v.duration,width:v.videoWidth,height:v.videoHeight});
+ E.fileMeta.textContent=`${bytes(S.file.size)} · ${clock(S.duration)} · ${S.width}×${S.height}`;
+ stats();view();
+};
+E.sourceVideo.onerror=()=>{if(S.source)showError('瀏覽器無法解碼這支影片，請改用 MP4 (H.264) 或 WebM。')};
+
+/* ---------- WebM 時長修補 ----------
+   MediaRecorder 產生的 WebM 沒有 Duration，播放器會顯示未知長度、無法拖曳。
+   只改寫檔頭的 Info 區塊；格式不如預期時原樣返回。 */
+async function addDuration(blob,ms){
+ const b=new Uint8Array(await blob.slice(0,4096).arrayBuffer());
+ const find=(sig,from=0,to=b.length)=>{for(let i=from;i<=to-sig.length;i++)if(sig.every((c,j)=>b[i+j]===c))return i;return-1};
+ const vint=at=>{let len=1,mask=128;while(len<=8&&!(b[at]&mask)){len++;mask>>=1}let n=b[at]&(mask-1);for(let i=1;i<len;i++)n=n*256+b[at+i];return{len,n}};
+ const segment=find([0x18,0x53,0x80,0x67]),info=find([0x15,0x49,0xA9,0x66]);
+ // 有 SeekHead 或固定大小的 Segment 時，插入位元組會弄壞位移，所以略過
+ if(segment<0||info<0||find([0x11,0x4D,0x9B,0x74],0,info)>=0||b[segment+4]!==1||b[segment+5]!==255)return blob;
+ const size=vint(info+4),start=info+4+size.len,end=start+size.n;
+ if(end>b.length)return blob;
+ let scale=1e6;
+ for(let p=start;p<end;){
+  let idLen=1,mask=128;while(idLen<4&&!(b[p]&mask)){idLen++;mask>>=1}
+  const id=b.slice(p,p+idLen).reduce((n,c)=>n*256+c,0),s=vint(p+idLen),data=p+idLen+s.len;
+  if(id===0x4489)return blob;
+  if(id===0x2AD7B1)scale=b.slice(data,data+s.n).reduce((n,c)=>n*256+c,0);
+  p=data+s.n;
+ }
+ const duration=new Uint8Array([0x44,0x89,0x88,0,0,0,0,0,0,0,0]);
+ new DataView(duration.buffer).setFloat64(3,ms*1e6/scale);
+ const newSize=new Uint8Array(8);
+ for(let n=size.n+duration.length,i=7;i>0;i--,n=Math.floor(n/256))newSize[i]=n%256;
+ newSize[0]=1;
+ return new Blob([b.slice(0,info+4),newSize,b.slice(start,end),duration,blob.slice(end)],{type:blob.type});
+}
+
+/* ---------- 音訊與畫面處理 ---------- */
+function audioGraph(audio,media,eqLevel,noiseLevel){
+ let node=audio.createMediaElementSource(media);
+ const scale=[0,.25,.65,1,1.55][eqLevel];
+ if(scale)for(const [f,g,q] of [[900,-8.2,.9],[1750,5.6,1.1],[2750,-9.4,.8]]){
+  const band=audio.createBiquadFilter();band.type='peaking';band.frequency.value=f;band.gain.value=g*scale;band.Q.value=q;node.connect(band);node=band;
+ }
+ const gain=audio.createGain();gain.gain.value=.18;
+ const comp=audio.createDynamicsCompressor();
+ comp.threshold.value=-29;comp.knee.value=8;comp.ratio.value=14;comp.attack.value=.003;comp.release.value=.08;
+ const dest=audio.createMediaStreamDestination();
+ node.connect(gain).connect(comp).connect(dest);
+ if(noiseLevel){
+  const buffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),d=buffer.getChannelData(0),amp=[0,.012,.035,.075,.13][noiseLevel];
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*amp;
+  const src=audio.createBufferSource(),ng=audio.createGain();
+  src.buffer=buffer;src.loop=true;ng.gain.value=.55;src.connect(ng).connect(dest);src.start();
+ }
+ return dest.stream;
+}
+
+function createPainter(media,w,h,x){
+ const ctx=E.canvas.getContext('2d',{alpha:false});
+ const snap=document.createElement('canvas');snap.width=w;snap.height=h;
+ const sctx=snap.getContext('2d',{alpha:false});
+ if(!ctx||!sctx)throw new Error('無法建立影像畫布。');
+ ctx.imageSmoothingEnabled=false;
+ const level=x.glitch,interval=[0,.2,.12,.07,.05][level],specks=[0,8,28,75,180][x.noise];
+ let lastSnap=-Infinity,frame=0;
+ return()=>{
+  const now=performance.now()/1000;
+  if(level&&now-lastSnap>=interval){sctx.drawImage(media,0,0,w,h);lastSnap=now}
+  if(level===4){ // 整面由色塊覆蓋，不需要先畫底圖
+   const cw=Math.ceil(w/5),ch=Math.ceil(h/4);
+   for(let y=0;y<4;y++)for(let i=0;i<5;i++){
+    const sx=Math.max(0,Math.min(w-cw,i*cw+(Math.random()-.5)*cw*.8)),sy=Math.max(0,Math.min(h-ch,y*ch+(Math.random()-.5)*ch*.7));
+    ctx.drawImage(snap,sx,sy,cw,ch,i*cw,y*ch,cw,ch);
+   }
+  }else{
+   ctx.drawImage(media,0,0,w,h);
+   const count=[0,1,3,6][level],maxShift=[0,.06,.13,.22][level];
+   for(let i=0;i<count;i++){
+    const bw=Math.max(2,w*(.16+Math.random()*.3)),bh=Math.max(2,h*(.1+Math.random()*.28)),bx=Math.random()*(w-bw),by=Math.random()*(h-bh);
+    const dx=Math.max(0,Math.min(w-bw,bx+(Math.random()-.5)*w*maxShift));
+    ctx.drawImage(snap,bx,by,bw,bh,dx,by,bw,bh);
+    if(frame%3===0){ctx.fillStyle='rgba(217,255,73,.15)';ctx.fillRect(dx,by,bw,1)}
+   }
+  }
+  for(let color=0;color<2;color++){ // 同色雜點一次設定
+   ctx.fillStyle=color?'rgba(255,107,44,.12)':'rgba(217,255,73,.10)';
+   for(let i=color;i<specks;i+=2)ctx.fillRect(Math.random()*w,Math.random()*h,1+(i%2),1);
+  }
+  ctx.fillStyle='rgba(255,107,44,.10)';ctx.fillRect(0,Math.floor(now*77%h),w,1);
+  frame++;
+ };
+}
+
+/* ---------- 編碼流程：每次工作自行持有與釋放資源 ---------- */
+async function start(){
+ if(!S.file||S.job)return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!window.MediaRecorder||!E.canvas.captureStream||!AC){showError('這個瀏覽器不支援即時影片編碼，請改用最新版 Chrome 或 Edge。');return}
+ const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime){showError('找不到可用的 WebM 編碼器，請改用最新版 Chrome 或 Edge。');return}
+
+ const abort=new AbortController(),signal=abort.signal;
+ const job=S.job={abort:()=>abort.abort()};
+ const x=setting(),media=document.createElement('video');
+ let audio,stream,recorder,timer=0,wakeLock;
+
+ clearError();dropOutput();busy(true);
+ E.progress.hidden=false;E.mode.textContent='編碼中';shownPercent=-1;setProgress(0,'正在準備…');
+ E.canvas.width=E.canvas.height=2;view('result');
+
+ try{
+  audio=new AC();audio.resume().catch(()=>{}); // 必須在點擊事件內同步建立
+  media.preload='auto';media.playsInline=true;
+  await new Promise((yes,no)=>{
+   media.onloadeddata=yes;
+   media.onerror=()=>no(new Error('影片無法解碼，請換一支影片再試。'));
+   signal.addEventListener('abort',()=>no(new DOMException('','AbortError')),{once:true});
+   media.src=S.source;media.load();
+  });
+  if(!media.videoWidth)throw new Error('讀不到影像軌，瀏覽器可能不支援這支影片的編碼。');
+  const h=even(x.h),w=even(media.videoWidth/media.videoHeight*h);
+  E.canvas.width=w;E.canvas.height=h;view();
+  const paint=createPainter(media,w,h,x);
+  paint();
+  const video=E.canvas.captureStream(); // 只在畫布更新時取一格，影格率由計時器控制
+  stream=new MediaStream([...video.getVideoTracks(),...audioGraph(audio,media,x.eq,x.noise).getAudioTracks()]);
+  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:x.v*1000,audioBitsPerSecond:x.a*1000});
+
+  const parts=[];let recorded=0,since=0;
+  const tally=()=>{if(since){recorded+=performance.now()-since;since=0}};
+  const stopped=new Promise((yes,no)=>{
+   recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+   recorder.onerror=()=>no(new Error('編碼器中途停止。請提高影像位元率或高度後再試。'));
+   recorder.onstop=yes;
+   media.onerror=()=>no(new Error('播放途中解碼失敗，影片可能已損壞。'));
+   signal.addEventListener('abort',()=>no(new DOMException('','AbortError')),{once:true});
+  });
+
+  const tick=()=>{
+   paint();
+   const p=media.duration&&isFinite(media.duration)?Math.min(99,media.currentTime/media.duration*100):0;
+   setProgress(p,p<80?'正在編碼完整時間軸…':'正在寫入尾段…');
+  };
+  const halt=()=>{clearInterval(timer);timer=0};
+  // 錄製狀態跟著播放狀態走，緩衝或暫停時不會錄進凍結畫面
+  media.onplaying=()=>{
+   if(recorder.state==='paused')recorder.resume();
+   if(!since)since=performance.now();
+   if(!timer)timer=setInterval(tick,1000/x.fps);
+   E.mode.textContent='編碼中';E.progress.classList.add('running');
+  };
+  const hold=()=>{
+   if(media.ended||recorder.state!=='recording')return;
+   recorder.pause();tally();halt();
+   E.mode.textContent='已暫停';E.progress.classList.remove('running');setProgress(shownPercent,'已暫停，回到此分頁後繼續');
+  };
+  media.onpause=media.onwaiting=hold;
+  media.onended=()=>{
+   halt();paint();
+   setTimeout(()=>{tally();if(recorder.state!=='inactive')recorder.stop()},Math.max(80,1000/x.fps));
+  };
+  const play=()=>media.play().catch(err=>{if(!document.hidden&&!signal.aborted){showError('瀏覽器阻止了播放，請按「停止」後重試。');console.warn(err)}});
+  const lock=async()=>{try{wakeLock=await navigator.wakeLock?.request('screen');if(signal.aborted||S.job!==job)wakeLock?.release()}catch(_){}};
+  document.addEventListener('visibilitychange',()=>{
+   if(media.ended)return;
+   if(document.hidden){media.pause();hold()}else{play();lock()}
+  },{signal});
+
+  recorder.start(1000);since=performance.now();
+  if(document.hidden)hold();else{lock();play()}
+  await stopped;
+
+  const raw=new Blob(parts,{type:mime});
+  if(!raw.size)throw new Error('沒有產生任何資料，請提高位元率後再試。');
+  const blob=await addDuration(raw,recorded);
+  if(signal.aborted)return;
+  S.output=URL.createObjectURL(blob);S.outputDims=`${w}×${h}`;
+  E.resultVideo.src=S.output;
+  E.download.href=S.output;E.download.download=`${S.file.name.replace(/\.[^/.]+$/,'')}-awful-full.webm`;
+  E.downloadSize.textContent=bytes(blob.size);E.download.hidden=false;
+  E.compress.textContent='再壓一次';E.mode.textContent='WebM 完成';
+  setProgress(100,'完成，已產生完整時長的 WebM');
+ }catch(err){
+  if(S.file){
+   if(signal.aborted){E.mode.textContent='已停止';setProgress(0,'已停止，原片沒有被修改')}
+   else{E.mode.textContent='發生錯誤';E.progress.hidden=true;showError(err?.message||'壓縮失敗，請換一支影片再試。')}
+  }
+ }finally{
+  const cancelled=signal.aborted;
+  abort.abort(); // 一併移除事件監聽
+  clearInterval(timer);
+  media.onloadeddata=media.onerror=media.onplaying=media.onpause=media.onwaiting=media.onended=null;
+  if(recorder){recorder.ondataavailable=recorder.onstop=recorder.onerror=null;if(recorder.state!=='inactive')recorder.stop()}
+  stream?.getTracks().forEach(t=>t.stop());
+  media.pause();media.removeAttribute('src');media.load();
+  audio?.close().catch(()=>{});
+  wakeLock?.release().catch(()=>{});
+  if(S.job===job){
+   S.job=null;busy(false);
+   view(S.output?'result':cancelled?'source':S.tab);
+  }
+ }
+}
+
+/* ---------- 事件 ---------- */
+E.upload.onclick=()=>E.input.click();
+E.upload.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)E.input.click()}};
+E.input.onchange=()=>{const f=E.input.files[0];E.input.value='';load(f)};
+// 整頁接收拖放，避免瀏覽器直接開啟檔案而離開頁面
+const hasFiles=e=>e.dataTransfer?.types.includes('Files');
+addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();E.upload.classList.add('drag')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)E.upload.classList.remove('drag')});
+addEventListener('drop',e=>{if(hasFiles(e)){e.preventDefault();E.upload.classList.remove('drag');load(e.dataTransfer.files[0])}});
+addEventListener('beforeunload',e=>{if(S.job){e.preventDefault();e.returnValue=''}});
+E.remove.onclick=reset;
+E.compress.onclick=start;
+E.cancel.onclick=()=>S.job?.abort();
+E.settings.addEventListener('input',stats);
+E.sourceTab.onclick=()=>view('source');
+E.resultTab.onclick=()=>view('result');
+stats();view();
 })();
 </script>
 </body>
