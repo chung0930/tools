@@ -185,6 +185,9 @@ h1,h2,p{margin:0}
 .tag[data-g="男"]{background:var(--tag-m-bg);color:var(--tag-m-fg)}
 .tag[data-g="女"]{background:var(--tag-f-bg);color:var(--tag-f-fg)}
 .tag[data-g=""]{background:var(--sc);color:var(--on-sc)}
+  .tag[data-g="未知"]{background:var(--sc);color:var(--on-sv)}
+  .teacher{color:var(--on-sv);font-size:.9375rem;margin-top:2px}
+  .teacher b{color:var(--on-s);font-weight:600}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
 .table-card{overflow:hidden;animation:rise .6s var(--spring-soft) both .05s}
@@ -220,7 +223,7 @@ mark{background:color-mix(in srgb,var(--p) 26%,transparent);color:inherit;border
   .summary h2{font-size:1.5rem}
   .tbl,.tbl tbody{display:block}
   .tbl thead{display:none}
-  .tbl tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"cls seat name g" "sid sid pid pid";align-items:center;gap:10px 10px;padding:16px;border-top:1px solid color-mix(in srgb,var(--olv) 60%,transparent)}
+  .tbl tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"cls seat name g" "sid sid pid pid" "teacher teacher teacher teacher";align-items:center;gap:10px 10px;padding:16px;border-top:1px solid color-mix(in srgb,var(--olv) 60%,transparent)}
   .tbl tbody tr:first-child{border-top:0}
   .tbl td{display:block;padding:0;border:0;width:auto}
   .c-cls{grid-area:cls;padding:2px 10px;border-radius:999px;background:var(--sc);color:var(--on-sc);font-size:.8125rem}
@@ -230,6 +233,7 @@ mark{background:color-mix(in srgb,var(--p) 26%,transparent);color:inherit;border
   .c-id{grid-area:sid}.c-pid{grid-area:pid;text-align:right}
   .c-id::before,.c-pid::before{content:attr(data-label);display:block;font-family:var(--font);font-size:.6875rem;letter-spacing:.06em;color:var(--on-sv);margin-bottom:1px}
   .c-pid{justify-self:end}
+  .c-teacher{grid-area:teacher;color:var(--on-sv);font-size:.875rem}
   .tbl.no-cls tr{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"seat name g" "sid sid pid"}
   .login-card{padding:32px 22px 22px}
 }
@@ -255,7 +259,7 @@ noscript{display:block;padding:24px;text-align:center}
 </style>
 </head>
 <body>
-<noscript>請啟用JavaScript</noscript>
+<noscript>此系統需要啟用 JavaScript。</noscript>
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <!-- 啟動中：只顯示載入圈，不會預先載入任何資料 -->
@@ -274,7 +278,7 @@ noscript{display:block;padding:24px;text-align:center}
     <p id="loginMsg" class="helper" role="alert" aria-live="polite"></p>
     <div id="lockBox" class="lockbox" role="alert" hidden><span class="t" id="lockTime">0:00</span><span class="d">輸入錯誤次數過多，已暫時鎖定。倒數結束後才能再次登入。</span><i class="bar" id="lockBar"></i></div>
     <button id="loginBtn" class="btn filled ripple" type="submit"><span class="spinner sm"></span><span class="label">登入</span></button>
-    <p class="privacy">為保護資料安全，連續輸入錯誤會暫時鎖定。</p>
+    <p class="privacy">為保護資料安全，登入時會記錄連線與裝置資訊（IP、內網 IP、地區、瀏覽器、裝置、電量）。連續輸入錯誤會暫時鎖定。</p>
   </form>
 </section>
 
@@ -283,7 +287,7 @@ noscript{display:block;padding:24px;text-align:center}
   <header class="appbar">
     <div class="brand"><span class="logo sm" data-icon="school"></span><span>學生資料查詢</span></div>
     <label class="searchbar"><span data-icon="search"></span>
-      <input id="q" type="search" placeholder="搜尋姓名、學號、身分證、班級" maxlength="30" autocomplete="off" spellcheck="false" aria-label="搜尋">
+      <input id="q" type="search" placeholder="搜尋姓名、學號、身分證、班級、班導" maxlength="30" autocomplete="off" spellcheck="false" aria-label="搜尋">
       <button type="button" id="qClear" class="icon-btn sm ripple" hidden aria-label="清除搜尋"><span data-icon="close"></span></button></label>
     <div class="actions">
       <button type="button" class="icon-btn ripple theme-toggle" aria-label="切換深淺色"><span data-icon="moon"></span></button>
@@ -315,7 +319,7 @@ noscript{display:block;padding:24px;text-align:center}
  *               'https://ipapi.co/json/'              （IP + 地區）
  * ================================================================ */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbxntWmwZxb6e8NatEtVG_Pztl6r0ZWk29Ns3zio3_0Lr82W2_RiCpy7Ifb0lIZiVbFNsA/exec',      // 例：'https://script.google.com/macros/s/AKfycb.../exec'
+  API_URL: 'https://script.google.com/macros/s/AKfycbxhXB4XrU3jyL6bed-4iZ3MqSAEqPjn4dzVdSoi_39upnFmmvKtAcP8xWd2ng4WLCRd1Q/exec',      // 例：'https://script.google.com/macros/s/AKfycb.../exec'
   IP_API_URL: ''
 };
 
@@ -415,7 +419,7 @@ async function api(action, params = {}, opts = {}){
   const url = getApiUrl();
   if (!url) throw new ApiErr('NO_API', '系統尚未完成設定（缺少 API 網址），請聯絡管理員。');
   const body = { action, ...params };
-  if (opts.auth !== false) body.token = state.token;
+  if (opts.auth !== false) body.token = opts.token || state.token;
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
   let res;
   try {
@@ -629,7 +633,7 @@ function endSession(note){
 }
 async function logout(note){
   const tok = state.token;
-  if (tok) { api('logout', {}, { auth: true }).catch(() => {}); }  // 盡力通知後端；不等待
+  if (tok) { api('logout', {}, { auth: true, token: tok }).catch(() => {}); }  // 盡力通知後端；帶原 token，不受畫面清空影響
   endSession(note || '已登出');
   if (!note) toast('已登出');
 }
@@ -647,18 +651,32 @@ async function enterApp(user){
   show('app');
   showSkeleton();
   try {
-    const r = await api('classes');
-    state.classes = Array.isArray(r.classes) ? r.classes : [];
+    let first = null;
+    try {
+      const b = await api('bootstrap');            // 一次拿班級清單＋第一班，少一次來回
+      state.classes = Array.isArray(b.classes) ? b.classes : [];
+      first = b.first || null;
+    } catch (e) {
+      if (e.code !== 'BAD_REQUEST') throw e;       // 舊版後端沒有 bootstrap 時退回兩段式
+      const r = await api('classes');
+      state.classes = Array.isArray(r.classes) ? r.classes : [];
+    }
     renderChips();
     if (!state.classes.length) { renderState('empty', '尚無學生資料', '請確認「學生資料」工作表已有內容。'); return; }
-    await selectClass(state.classes[0].c);
+    if (first && first.class === state.classes[0].c) {
+      state.mode = 'class'; state.current = first.class; markChip(first.class);
+      state.cache.set('c:' + first.class, { t: Date.now(), v: first });
+      renderClass(first);
+    } else {
+      await selectClass(state.classes[0].c);
+    }
   } catch (e) { if (state.token) renderState('warn', '載入失敗', e.message, () => enterApp(user)); }
 }
 
 function renderChips(){
   const nav = $('#chips'); nav.replaceChildren();
   state.classes.forEach((c, i) => {
-    const b = el('button', { class: 'chip ripple', type: 'button', 'aria-pressed': 'false', 'data-c': c.c, title: `${c.c} 班（${c.total} 人）` },
+    const b = el('button', { class: 'chip ripple', type: 'button', 'aria-pressed': 'false', 'data-c': c.c, title: `${c.c} 班（${c.total} 人）・班導 ${c.tn || '未知'}（${c.tg || '未知'}）` },
       icon('check'), el('span', {}, c.c), el('span', { class: 'chip-n' }, String(c.total)));
     b.firstChild.classList.add('chip-check');
     b.style.setProperty('--i', Math.min(i, 20));
@@ -710,23 +728,26 @@ function hl(text, q){
   f.append(text.slice(0, i), el('mark', {}, text.slice(i, i + q.length)), text.slice(i + q.length));
   return f;
 }
-function blank(v, cls){ return v ? v : el('span', { class: 'muted' }, '—'); }
+function blank(v){ return v ? v : el('span', { class: 'muted' }, '未知'); } // 後端空白格子顯示「未知」
 
 function buildTable(rows, { withClass, q }){
-  const cols = (withClass ? [['cls', '班級']] : []).concat([['seat', '座號'], ['name', '姓名'], ['g', '性別'], ['id', '學號'], ['pid', '身分證']]);
+  const cols = (withClass ? [['cls', '班級']] : []).concat([['seat', '座號'], ['name', '姓名'], ['g', '性別'], ['id', '學號'], ['pid', '身分證']], withClass ? [['teacher', '班導']] : []);
   const head = el('tr'); cols.forEach(([, t]) => head.append(el('th', { scope: 'col' }, t)));
   const body = el('tbody');
+  const frag = document.createDocumentFragment();
   rows.forEach((r, i) => {
     const tr = el('tr'); tr.style.setProperty('--i', Math.min(i, 22));
     if (withClass) tr.append(el('td', { class: 'c-cls', 'data-label': '班級' }, hl(r.c, q)));
-    tr.append(el('td', { class: 'c-seat', 'data-label': '座號' }, r.s || '—'));
+    tr.append(el('td', { class: 'c-seat', 'data-label': '座號' }, r.s || '未知'));
     tr.append(el('td', { class: 'c-name', 'data-label': '姓名' }, hl(r.n, q)));
-    const g = el('td', { class: 'c-g', 'data-label': '性別' }, el('span', { class: 'tag', 'data-g': r.g === '男' || r.g === '女' ? r.g : '' }, r.g || '—'));
-    tr.append(g);
-    tr.append(el('td', { class: 'c-id', 'data-label': '學號' }, r.id ? hl(r.id, q) : blank('')));
-    tr.append(el('td', { class: 'c-pid', 'data-label': '身分證' }, r.pid ? hl(r.pid, q) : blank('')));
-    body.append(tr);
+    const g = r.g || '未知';
+    tr.append(el('td', { class: 'c-g', 'data-label': '性別' }, el('span', { class: 'tag', 'data-g': g === '男' || g === '女' ? g : '未知' }, g)));
+    tr.append(el('td', { class: 'c-id', 'data-label': '學號' }, r.id && r.id !== '未知' ? hl(r.id, q) : blank('')));
+    tr.append(el('td', { class: 'c-pid', 'data-label': '身分證' }, r.pid && r.pid !== '未知' ? hl(r.pid, q) : blank('')));
+    if (withClass) tr.append(el('td', { class: 'c-teacher', 'data-label': '班導' }, hl(r.tn || '未知', q), `（${r.tg || '未知'}）`));
+    frag.append(tr);
   });
+  body.append(frag);
   return el('table', { class: withClass ? 'tbl' : 'tbl no-cls' }, el('thead', {}, head), body);
 }
 function summary(titleNode, subNode, tags){
@@ -734,8 +755,11 @@ function summary(titleNode, subNode, tags){
 }
 function renderClass(d){
   const num = el('b', {}, '0');
-  const sub = el('p', { class: 'sub' }, '共 ', num, ' 位學生');
-  const tags = el('div', { class: 'tags' }, el('span', { class: 'tag', 'data-g': '男' }, `男 ${d.male}`), el('span', { class: 'tag', 'data-g': '女' }, `女 ${d.female}`));
+  const t = d.teacher || {};
+  const sub = el('div', {}, el('p', { class: 'sub' }, '共 ', num, ' 位學生'),
+    el('p', { class: 'teacher' }, '班導：', el('b', {}, t.n || '未知'), `（${t.g || '未知'}）`));
+  const tags = el('div', { class: 'tags' }, el('span', { class: 'tag', 'data-g': '男' }, `男 ${d.male}`), el('span', { class: 'tag', 'data-g': '女' }, `女 ${d.female}`),
+    d.other ? el('span', { class: 'tag', 'data-g': '未知' }, `未知 ${d.other}`) : null);
   $('#result').replaceChildren(summary(`${d.class} 班`, sub, tags), el('div', { class: 'card table-card' }, buildTable(d.rows, { withClass: false, q: '' })));
   tween(num, d.total);
 }
@@ -759,9 +783,10 @@ const runSearch = debounce(async () => {
   qClear.hidden = !qInput.value;
   if (!q) { if (state.current) selectClass(state.current); return; }
   if (!/[\p{L}\p{N}]/u.test(q)) { state.seq++; renderState('search', '請輸入文字或數字', '標點符號或空白無法搜尋。'); return; }
+  if (q.length < 2 && /^[\x00-\x7f]+$/.test(q)) { state.seq++; renderState('search', '請再輸入一個字', '英數字搜尋至少 2 個字元。'); return; }
   const seq = ++state.seq; showSkeleton(); markChip(null);
   try {
-    const data = await api('search', { q });
+    const data = await cached('q:' + q.toLowerCase(), () => api('search', { q }));
     if (seq === state.seq) renderSearch(data, q);
   } catch (e) { if (seq === state.seq && state.token) renderState('warn', '搜尋失敗', e.message, runSearch); }
 }, 320);
@@ -773,7 +798,7 @@ qClear.addEventListener('click', () => { qInput.value = ''; qClear.hidden = true
 async function boot(){
   show('splash');
   if (!getApiUrl()) {                                   // 管理員尚未設定 API 網址
-    show('login'); loginError('系統尚未完成設定，請聯絡管理員。');
+    show('login'); loginError('系統尚未完成設定（缺少 API 網址），請聯絡管理員。');
     loginBtn.disabled = true; acc.readOnly = pw.readOnly = true; return;
   }
   const lk = readLock();
@@ -786,7 +811,11 @@ async function boot(){
   show('login');
   if (lk) applyLock(lk); else acc.focus({ preventScroll: true });
 }
-addEventListener('pageshow', e => { if (e.persisted && !state.token) { wipeUI(); show('login'); } });
+addEventListener('pageshow', e => {
+  if (!e.persisted) return;
+  if (!state.token) { wipeUI(); show('login'); return; }
+  api('session').catch(() => {}); // 從快取還原時重新驗證，失效會由 api() 自動登出清畫面
+});
 boot();
 })();
 </script>
