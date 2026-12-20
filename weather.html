@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>苗栗天氣</title>
-<meta name="description" content="苗栗縣 18 鄉鎮市 277 村里目前天氣與未來 48 小時預報，五來源比對合併，每小時自動更新">
+<title>全台天氣</title>
+<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每小時自動更新">
 <meta name="theme-color" content="#2d3748">
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="preconnect" href="https://api.met.no">
@@ -127,7 +127,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 </script>
 <canvas id="fx"></canvas>
 <main>
-<div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 苗栗縣天氣</h1>
+<div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 全台天氣</h1>
 <p class="sub" id="updated">資料時間載入中… · 每小時自動更新</p></div>
 <button class="gear" id="gear" aria-label="子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span></button></div>
 <div class="menu" id="menu"><div class="panel">
@@ -140,9 +140,10 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 <p id="locmsg" role="status"></p>
 <p class="stale" id="stale" role="status"></p>
 <div class="selrow">
-  <label>鄉鎮市<select id="townSel" aria-label="選擇鄉鎮市"></select></label>
+  <label>縣市<select id="countySel" aria-label="選擇縣市"></select></label>
+  <label>鄉鎮市區<select id="townSel" aria-label="選擇鄉鎮市區"></select></label>
   <label>村里<select id="villSel" aria-label="選擇村里"></select></label>
-  <label style="flex:1 1 120px">搜尋村里<input id="villSearch" type="search" placeholder="輸入村里名（可跨鄉鎮）…" aria-label="搜尋村里"></label>
+  <label style="flex:1 1 120px">搜尋村里<input id="villSearch" type="search" placeholder="輸入村里名（本縣市）…" aria-label="搜尋村里"></label>
 </div>
 <section class="panel" id="panel">
   <div class="now">
@@ -155,10 +156,11 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <svg id="curve" aria-label="溫度曲線"></svg>
   <h2>逐時預報（可左右滑）</h2>
   <div class="hours" id="hours"></div>
-  <h2>全縣一覽（點選切換）</h2>
+  <h2 id="ovTitle">本縣市一覽（點選切換）</h2>
   <div class="overview" id="overview"></div>
 </section>
 <p class="foot" id="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每小時自動更新 · <a href="index.html">回首頁</a></p>
+<p class="foot">免責聲明：本頁為多模型資料合併，僅供參考；實際天氣以中央氣象署官方預報為準，災害天氣請依官方警特報。</p>
 </main>
 <div id="toast" role="status"></div>
 <script>
@@ -191,7 +193,8 @@ const CODES={0:["晴","sun","moon"],1:["大致晴朗","sunCloud","moon"],2:["多
 85:["陣雪","snow","snow"],86:["陣雪","snowflake","snowflake"],95:["雷雨","thunder","thunder"],96:["雷雨冰雹","thunder","thunder"],99:["雷雨冰雹","thunder","thunder"]};
 const info=(c,d)=>CODES[c]||["—","cloudSun","cloud"];
 const isRain=c=>[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(c);
-let DATA=null,VILL=null,cur=4,curVill=null,VIEW=null; // 預設頭份市
+let DATA=null,VILL=null,cur=0,curVill=null,VIEW=null; // 預設苗栗縣頭份市（init 決定）
+const villCountyCache=new Map(); /* 村里清單分縣市按需載入快取 */
 let selGen=0,villAbort=null,villLoading=false; /* 選擇世代：舊的村里載入結果不准寫入 VIEW（16）；切換時取消進行中的 fetch（6） */
 const villCache=new Map(); /* 村里記憶體快取，LRU 上限 12 筆（5） */
 const VILL_TTL=30*60e3; /* 村里快取期限 30 分鐘：頁面開整天也要更新，不能凍結在第一次抓取 */
@@ -220,6 +223,18 @@ function validData(d){return !!(d&&typeof d.updated_at==="string"&&!isNaN(Date.p
   &&Array.isArray(d.towns)&&d.towns.length
   &&d.towns.every(t=>t&&typeof t.name==="string"&&t.current&&typeof t.current==="object"
     &&Array.isArray(t.hourly)&&t.hourly.length))}
+/* format=2 緊湊格式解碼：times 共用、hourly 陣列還原成物件；舊版格式直接用 */
+function decodeData(d){
+  if(!d||d.format!==2||!Array.isArray(d.times))return d;
+  for(const t of d.towns){t.county=t.county||"苗栗縣";
+    t.hourly=t.hourly.map((a,j)=>({time:d.times[j],temp:a[0],
+      temp_range:(a[1]!=null&&a[2]!=null)?[a[1],a[2]]:null,pop:a[3],precip:a[4],
+      code:a[5],wind:a[6],is_day:a[7],n:a[8]}))}
+  return d}
+const COUNTIES=["基隆市","臺北市","新北市","桃園市","新竹市","新竹縣","苗栗縣","臺中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","臺南市","高雄市","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣"];
+const COUNTY_FILE={"基隆市":"10017","臺北市":"63000","新北市":"65000","桃園市":"68000","新竹市":"10018","新竹縣":"10004","苗栗縣":"10005","臺中市":"66000","彰化縣":"10007","南投縣":"10008","雲林縣":"10009","嘉義市":"10020","嘉義縣":"10010","臺南市":"67000","高雄市":"64000","屏東縣":"10013","宜蘭縣":"10002","花蓮縣":"10015","臺東縣":"10014","澎湖縣":"10016","金門縣":"09020","連江縣":"09007"};
+const curCounty=()=>DATA.towns[cur].county||"苗栗縣";
+const townIdx=(county,name)=>DATA.towns.findIndex(t=>(t.county||"苗栗縣")===county&&t.name===name);
 
 /* 背景粒子：雨 / 星星 / 飄浮光點 */
 const cv=$("fx"),ctx=cv.getContext("2d");let parts=[],mode="dots",rainN=170,slant=1.6;
@@ -294,9 +309,9 @@ function render(i,preserve){
   cur=i;const t=VIEW||DATA.towns[i],c=t.current,[desc,icD,icN]=info(c.code);
   const isDay=c.is_day==null?(new Date().getHours()>=6&&new Date().getHours()<18):!!c.is_day;
   syncSelects();
-  try{localStorage.setItem("miaoli-town",DATA.towns[i].name);
-    if(curVill)localStorage.setItem("miaoli-village",curVill);else localStorage.removeItem("miaoli-village");
-    history.replaceState(null,"","?town="+encodeURIComponent(DATA.towns[i].name)+(curVill?"&village="+encodeURIComponent(curVill):""))}catch(e){}
+  try{localStorage.setItem("tw-county",curCounty());localStorage.setItem("tw-town",DATA.towns[i].name);
+    if(curVill)localStorage.setItem("tw-village",curVill);else localStorage.removeItem("tw-village");
+    history.replaceState(null,"","?county="+encodeURIComponent(curCounty())+"&town="+encodeURIComponent(DATA.towns[i].name)+(curVill?"&village="+encodeURIComponent(curVill):""))}catch(e){}
   const rain=isRain(c.code);
   /* 只換天氣背景 class，保留 noanim 等設定 class（之前整串覆蓋會把動畫開關洗掉） */
   const bgName=!isDay?"night":rain?"rain":"day";
@@ -316,7 +331,8 @@ function render(i,preserve){
   if(wantSun&&!sunEl){const s=document.createElement("div");s.className="sun";document.body.appendChild(s)}
   else if(!wantSun&&sunEl)sunEl.remove();
   const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap");
-  $("town").textContent="苗栗縣 "+DATA.towns[i].name+(curVill?" "+curVill:"");$("icon").innerHTML=iconHTML(isDay?icD:icN);
+  $("town").textContent=curCounty()+" "+DATA.towns[i].name+(curVill?" "+curVill:"");
+  $("ovTitle").textContent=curCounty()+"一覽（點選切換）";$("icon").innerHTML=iconHTML(isDay?icD:icN);
   const rng=(num(c.temp_range?.[0])!=null&&num(c.temp_range?.[1])!=null)?c.temp_range:null,spread=rng?rng[1]-rng[0]:0;
   $("desc").textContent=(villLoading&&curVill)?"村里天氣載入中…":
     desc+(SET.src&&rng?` · ${c.n_sources||5} 來源比對 ${cvT(rng[0]).toFixed(0)}–${cvT(rng[1]).toFixed(0)}°${SET.unit}`+(spread>=3?"（分歧較大）":spread<1.5?"（一致）":""):"");
@@ -337,7 +353,7 @@ function render(i,preserve){
     ease>0?`${iconHTML("umbrella")}約 ${t.hourly[ease].time.slice(5,10).replace("-","/")} ${t.hourly[ease].time.slice(11,13)} 時降雨機率降到 50% 以下`:ease===0?`${iconHTML("umbrella")}目前降雨機率已低於 50%`:`${iconHTML("umbrella")}未來 48 小時降雨機率都在 50% 以上`,
     `${iconHTML("thermometer")}最暖 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${fmtT(warm.temp)}`
   ].map((x,j)=>`<span style="animation-delay:${j*90}ms">${x}</span>`).join("");
-  $("overview").innerHTML=[...DATA.towns].map((x,j)=>({x,j})).sort((a,b)=>(num(b.x.current.temp)??-999)-(num(a.x.current.temp)??-999))
+  $("overview").innerHTML=DATA.towns.map((x,j)=>({x,j})).filter(({x})=>(x.county||"苗栗縣")===curCounty()).sort((a,b)=>(num(b.x.current.temp)??-999)-(num(a.x.current.temp)??-999))
     .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="selectTown(${j},null,false,true);scrollTop()"><span>${iconHTML(x.current.is_day?d:n)} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>${iconHTML("droplet")}${num(x.hourly[0]?.pop)??0}%</span></button>`}).join("");
   /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
   drawCurve(t);$("curve").setAttribute("aria-label",`${DATA.towns[i].name}${curVill?" "+curVill:""}未來48小時溫度，最高${hTemps.length?fmtT(Math.max(...hTemps)):"--"}，最低${hTemps.length?fmtT(Math.min(...hTemps)):"--"}`);
@@ -353,8 +369,10 @@ function render(i,preserve){
   renderUpdated();
 }
 addEventListener("keydown",e=>{if(!DATA||["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
-  if(e.key==="ArrowRight")selectTown((cur+1)%DATA.towns.length,null,false,true);
-  if(e.key==="ArrowLeft")selectTown((cur+DATA.towns.length-1)%DATA.towns.length,null,false,true);});
+  const sib=DATA.towns.map((x,j)=>j).filter(j=>(DATA.towns[j].county||"苗栗縣")===curCounty());
+  const k=sib.indexOf(cur);if(k<0)return;
+  if(e.key==="ArrowRight")selectTown(sib[(k+1)%sib.length],null,false,true);
+  if(e.key==="ArrowLeft")selectTown(sib[(k+sib.length-1)%sib.length],null,false,true);});
 /* 子選項選單 */
 function applySet(){
   document.body.classList.toggle("noanim",!SET.anim);
@@ -382,15 +400,17 @@ const majority=a=>{a=a.filter(v=>v!=null);if(!a.length)return null;const c={};a.
   const mx=Math.max(...Object.values(c));return a.find(v=>c[v]===mx)}; /* 平票取先出現者＝best_match 優先（14） */
 function fillVillages(filter=""){
   const curTown=DATA.towns[cur].name;
-  let html='<option value="">全鄉鎮市（中心）</option>',curListed=false;
+  if(!VILL||VILL.county!==curCounty()){
+    $("villSel").innerHTML='<option value="">全鄉鎮市區（中心）</option><option value="" disabled>村里清單載入中…</option>';return}
+  let html='<option value="">全鄉鎮市區（中心）</option>',curListed=false;
   if(!filter){
     const list=(VILL&&VILL.towns[curTown])||[];
     curListed=list.some(v=>v[0]===curVill);
     html+=list.map(v=>`<option value="${esc(v[0])}"${v[0]===curVill?" selected":""}>${esc(v[0])}</option>`).join("");
   }else if(VILL){
-    /* 跨鄉鎮搜尋（8）：全縣 277 村里一起找，選了自動切到該鄉鎮 */
+    /* 跨鄉鎮搜尋：本縣市村里一起找，選了自動切到該鄉鎮 */
     let found=0;
-    for(const t of DATA.towns){
+    for(const t of DATA.towns.filter(x=>(x.county||"苗栗縣")===curCounty())){
       const hits=(VILL.towns[t.name]||[]).filter(v=>v[0].includes(filter)||t.name.includes(filter));
       if(!hits.length)continue;
       found+=hits.length;
@@ -408,14 +428,19 @@ function fillVillages(filter=""){
 }
 function syncSelects(){
   if(!DATA)return;
+  const county=curCounty();
+  if($("countySel").dataset.county!==county){$("countySel").dataset.county=county;$("countySel").value=county;
+    $("townSel").innerHTML=DATA.towns.filter(t=>(t.county||"苗栗縣")===county)
+      .map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("")}
   $("townSel").value=DATA.towns[cur].name;
-  if($("villSel").dataset.town!==DATA.towns[cur].name){$("villSel").dataset.town=DATA.towns[cur].name;fillVillages($("villSearch").value.trim())}
+  const vkey=county+"/"+DATA.towns[cur].name;
+  if($("villSel").dataset.town!==vkey){$("villSel").dataset.town=vkey;fillVillages($("villSearch").value.trim())}
   const want=curVill||"",wantTab=curVill?DATA.towns[cur].name+"\t"+curVill:"";
   if([...$("villSel").options].some(o=>o.value===want))$("villSel").value=want;
   else if(wantTab&&[...$("villSel").options].some(o=>o.value===wantTab))$("villSel").value=wantTab;
 }
 async function fetchVillage(townName,v,signal){
-  const key=townName+"/"+v[0];
+  const key=curCounty()+"/"+townName+"/"+v[0];
   const memHit=villCacheGet(key);if(memHit)return memHit;
   try{const c=JSON.parse(localStorage.getItem("miaoli-villcache")||"{}");
     if(c[key]&&Date.now()-c[key].t<30*60e3){c[key].v.fetched_at=c[key].t;villCacheSet(key,c[key].v);return c[key].v}}catch(e){}
@@ -489,6 +514,17 @@ async function selectTown(i,villageName,preserve,manual){
   if(i!==cur)$("villSearch").value=""; /* 切鄉鎮清掉殘留搜尋字（2） */
   cur=i;curVill=villageName||null;VIEW=null;
   $("villSel").dataset.town=""; // 強制重填村里選單
+  if(!VILL||VILL.county!==curCounty()){
+    /* 村里清單分縣市按需載入：先顯示鄉鎮天氣，清單到了再補村里 */
+    render(i,preserve);
+    const county=curCounty(),vill=curVill;
+    loadVillages(county).then(v=>{
+      if(gen!==selGen)return;
+      if(!v){locMsg("村里清單載入失敗，目前只能看鄉鎮天氣",true);return}
+      if(vill)selectTown(i,vill,preserve,manual);
+      else{$("villSel").dataset.town="";syncSelects()}});
+    return;
+  }
   if(curVill&&VILL){
     const v=(VILL.towns[DATA.towns[i].name]||[]).find(x=>x[0]===curVill);
     if(v){
@@ -508,9 +544,11 @@ async function selectTown(i,villageName,preserve,manual){
   }
   render(i,preserve);
 }
-$("townSel").onchange=e=>{const j=DATA.towns.findIndex(t=>t.name===e.target.value);if(j>=0)selectTown(j,null,false,true)};
+$("countySel").onchange=e=>{const j=DATA.towns.findIndex(t=>(t.county||"苗栗縣")===e.target.value);
+  if(j>=0)selectTown(j,null,false,true)};
+$("townSel").onchange=e=>{const j=townIdx(curCounty(),e.target.value);if(j>=0)selectTown(j,null,false,true)};
 $("villSel").onchange=e=>{const val=e.target.value;
-  if(val.includes("\t")){const[tn,vn]=val.split("\t");const j=DATA.towns.findIndex(t=>t.name===tn);
+  if(val.includes("\t")){const[tn,vn]=val.split("\t");const j=townIdx(curCounty(),tn);
     $("villSearch").value="";if(j>=0){selectTown(j,vn,false,true);return}}
   selectTown(cur,val||null,false,true)};
 $("villSearch").oninput=e=>{intentGen++;fillVillages(e.target.value.trim())};
@@ -519,12 +557,18 @@ $("villSearch").oninput=e=>{intentGen++;fillVillages(e.target.value.trim())};
 function haversine(lat1,lon1,lat2,lon2){const R=6371,r=Math.PI/180;
   const a=Math.sin((lat2-lat1)*r/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin((lon2-lon1)*r/2)**2;
   return 2*R*Math.asin(Math.sqrt(a))}
-function nearestVillage(lat,lon){let best=null;
-  if(VILL)DATA.towns.forEach((t,j)=>{(VILL.towns[t.name]||[]).forEach(v=>{
-    const d=haversine(lat,lon,v[1],v[2]);if(!best||d<best.d)best={j,vill:v[0],d}})});
-  if(!best)DATA.towns.forEach((t,j)=>{const d=haversine(lat,lon,t.lat,t.lon);
-    if(!best||d<best.d)best={j,vill:null,d}});
+function nearestTown(lat,lon){let best=null;
+  DATA.towns.forEach((t,j)=>{const d=haversine(lat,lon,t.lat,t.lon);
+    if(!best||d<best.d)best={j,d}});
   return best}
+async function nearestVillage(lat,lon){
+  const {j}=nearestTown(lat,lon),county=DATA.towns[j].county||"苗栗縣";
+  const vill=await loadVillages(county);
+  let best=null;
+  if(vill)DATA.towns.forEach((t,k)=>{if((t.county||"苗栗縣")!==county)return;
+    (vill.towns[t.name]||[]).forEach(v=>{const d=haversine(lat,lon,v[1],v[2]);
+      if(!best||d<best.d)best={j:k,vill:v[0],d}})});
+  return best||{j,vill:null,d:haversine(lat,lon,DATA.towns[j].lat,DATA.towns[j].lon)}}
 function locMsg(txt,err){const m=$("locmsg");m.textContent=txt;m.className=err?"err":"";m.style.display="block"}
 function clearLocMsg(){const m=$("locmsg");m.textContent="";m.className="";m.style.display="none"}
 let locating=false;
@@ -538,14 +582,17 @@ function locate(){
   const done=()=>{locating=false;btn.disabled=false;btn.textContent="定位"};
   navigator.geolocation.getCurrentPosition(async pos=>{
     if(intentGen!==myIntent){done();return} /* 等 GPS 期間使用者已手動改選，不搶畫面 */
-    const{latitude:lat,longitude:lon}=pos.coords,{j,vill,d}=nearestVillage(lat,lon),t=DATA.towns[j];
+    const{latitude:lat,longitude:lon}=pos.coords;
+    btn.textContent="載入中…";
+    const{j,vill,d}=await nearestVillage(lat,lon),t=DATA.towns[j];
+    if(intentGen!==myIntent){done();return}
     btn.textContent="載入中…";
     try{await selectTown(j,vill)}finally{done()} /* 載入完才恢復按鈕（18） */
     if(cur!==j||curVill!==(vill||null))return; /* 使用者已改選，不蓋他的畫面 */
     scrollTop();
-    const place=t.name+(vill?" "+vill:"");
+    const place=(t.county||"苗栗縣")+" "+t.name+(vill?" "+vill:"");
     locMsg(d<=25?`已定位到${place}（距離約 ${d.toFixed(1)} 公里）`
-      :`你不在苗栗附近，已切到最近的${place}（距離約 ${d.toFixed(0)} 公里）`);
+      :`你不在台灣附近，已切到最近的${place}（距離約 ${d.toFixed(0)} 公里）`);
   },err=>{
     done();
     if(intentGen!==myIntent)return; /* 已手動改選，定位錯誤訊息也不用跳出來 */
@@ -596,10 +643,10 @@ async function checkForUpdate(force){
     const d=await fetchJsonTimeout("weather-data.json?t="+Date.now(),10000,null,{cache:"no-store"});
     if(!validData(d))return; /* 損壞 payload 不套用，DATA 不被污染、之後還能自癒（第二輪 4） */
     if(new Date(d.updated_at)<=new Date(DATA.updated_at))return;
-    const townName=DATA.towns[cur].name,vill=curVill;
-    DATA=d; /* 村里快取有 30 分鐘期限（第二輪 2）：過期時下面 selectTown 會自動重抓村里 */
+    const county=curCounty(),townName=DATA.towns[cur].name,vill=curVill;
+    DATA=decodeData(d); /* 村里快取有 30 分鐘期限（第二輪 2）：過期時下面 selectTown 會自動重抓村里 */
     renderUpdated();
-    const idx=d.towns.findIndex(t=>t.name===townName);
+    const idx=townIdx(county,townName);
     await selectTown(idx>=0?idx:cur,vill,true); /* 不強制還原捲動位置（17） */
     const t=new Date(d.updated_at);
     toast(`資料已更新 · 資料時間 ${pad2(t.getHours())}:${pad2(t.getMinutes())}`);
@@ -615,29 +662,38 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"){renderUpdated();checkForUpdate(false)} /* 不無條件重抓（24） */
 });
 
-const fetchVillages=()=>fetchJsonTimeout("villages.json",8000)
-  .then(v=>v&&v.towns?v:null).catch(()=>null);
-/* 村里清單與鄉鎮天氣分開載（第二輪 3）：villages hang 住/逾時不拖垮主畫面，
-   天氣先顯示，村里清單到了再補選單與上次的村里 */
-const villPromise=fetchVillages().then(v=>v||fetchVillages()); /* 村里清單失敗重試一次（19），每次都有 8 秒逾時 */
-fetchJsonTimeout("weather-data.json",12000,null,{cache:"no-cache"})
+/* 村里清單分縣市按需載入（villages/<縣市代碼>.json），快取在記憶體 */
+async function loadVillages(county){
+  if(villCountyCache.has(county)){VILL=villCountyCache.get(county);return VILL}
+  const file=COUNTY_FILE[county];if(!file)return null;
+  const load=()=>fetchJsonTimeout("villages/"+file+".json",8000)
+    .then(v=>v&&v.towns?{county,towns:v.towns}:null).catch(()=>null);
+  const v=await load()||await load(); /* 失敗重試一次，每次 8 秒逾時 */
+  if(v){villCountyCache.set(county,v);VILL=v}
+  return v;
+}
+fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
 .then(d=>{
   if(!validData(d))throw new Error("bad payload");
-  DATA=d;renderUpdated();
-  $("townSel").innerHTML=d.towns.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
+  DATA=decodeData(d);renderUpdated();
+  $("countySel").innerHTML=COUNTIES.filter(c=>DATA.towns.some(t=>(t.county||"苗栗縣")===c))
+    .map(c=>`<option value="${c}">${c}</option>`).join("");
   const params=new URLSearchParams(location.search);
-  const want=params.get("town")||(()=>{try{return localStorage.getItem("miaoli-town")}catch(e){return null}})();
-  const wantVill=params.get("village")||(()=>{try{return localStorage.getItem("miaoli-village")}catch(e){return null}})();
-  const idx=d.towns.findIndex(t=>t.name===want),startIdx=idx>=0?idx:cur;
-  selectTown(startIdx,null); /* 先顯示鄉鎮天氣，不等村里清單 */
+  const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  const wantCounty=params.get("county")||ls("tw-county")||"苗栗縣";
+  const want=params.get("town")||ls("tw-town")||ls("miaoli-town")||"頭份市";
+  const wantVill=params.get("village")||ls("tw-village")||ls("miaoli-village");
+  let startIdx=townIdx(wantCounty,want);
+  if(startIdx<0)startIdx=townIdx("苗栗縣","頭份市");
+  if(startIdx<0)startIdx=0;
   const initIntent=intentGen;
-  villPromise.then(vill=>{
-    VILL=vill;
+  selectTown(startIdx,null); /* 先顯示鄉鎮天氣，村里清單按需載入 */
+  loadVillages(DATA.towns[startIdx].county||"苗栗縣").then(vill=>{
     if(!vill){locMsg("村里清單載入失敗，目前只能看鄉鎮天氣，請稍後重新整理",true);
       $("villSearch").placeholder="村里清單載入失敗"}
     else if(wantVill&&intentGen===initIntent&&cur===startIdx&&!curVill)
       selectTown(startIdx,wantVill); /* 使用者還沒手動改選，才還原上次村里 */
-    else{$("villSel").dataset.town="";syncSelects()} /* 補上村里選單 */
+    else{$("villSel").dataset.town="";syncSelects()}
     if(SET.auto&&!params.get("town")&&intentGen===initIntent)locate();
   });
 }).catch(()=>{$("updated").innerHTML='資料載入失敗 <button class="chip" onclick="location.reload()">重新載入</button>'});
