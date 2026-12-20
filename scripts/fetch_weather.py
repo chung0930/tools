@@ -476,17 +476,33 @@ class RateLimiter:
             self.paused_until[source] = time.time() + pause
         print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), other sources continue")
         print(f"PROGRESS stage=paused-429 source={source} wait={pause:.0f}")
+        _rl_save()
         return pause
     def on_auth_error(self, source):
         # 401/403 授權碼錯誤：長暫停 6 小時，避免 22 縣市逐個拿壞碼硬打被封
         with self.lock:
             self.paused_until[source] = time.time() + 6*3600
         print(f"auth error from {source}: pausing this source 6h, check API key")
-        print(f"PROGRESS stage=paused-auth source={source} wait=21600")
+        print(f"PROGRESS stage=paused-auth source={source} wait=21600"); _rl_save()
     def on_success(self, source):
         with self.lock:
             self.strikes[source] = 0
 LIMITER = RateLimiter()
+# 429 長暫停跨輪持久化：程序結束不消失，下一輪不拿 strike1 重新硬打（防封）
+_RL_FILE = os.path.join(".fetch-cache", "rate-limit.json")
+try:
+    _rl = json.load(open(_RL_FILE, encoding="utf-8"))
+    LIMITER.paused_until = {k: float(v) for k, v in (_rl.get("paused_until") or {}).items() if float(v) > time.time()}
+    LIMITER.strikes = {k: int(v) for k, v in (_rl.get("strikes") or {}).items()}
+    if LIMITER.paused_until: print("rate-limit pause restored:", {k: round(v-time.time()) for k,v in LIMITER.paused_until.items()})
+except Exception:
+    pass
+def _rl_save():
+    try:
+        os.makedirs(".fetch-cache", exist_ok=True)
+        json.dump({"paused_until": LIMITER.paused_until, "strikes": LIMITER.strikes}, open(_RL_FILE, "w", encoding="utf-8"))
+    except Exception:
+        pass
 def source_of(url):
     if "open-meteo" in url: return "open-meteo"
     if "api.met.no" in url: return "met"
@@ -546,8 +562,14 @@ def get(url, timeout=20, retries=2, headers=None):
             last = e
             log_error(source, e, attempt)
             if e.code == 429:
+                ra = 0
                 try: ra = float(e.headers.get("Retry-After", 0) or 0)
-                except (TypeError, ValueError, AttributeError): ra = 0
+                except (TypeError, ValueError, AttributeError):
+                    try:
+                        import email.utils
+                        dt = email.utils.parsedate_to_datetime(e.headers.get("Retry-After", ""))
+                        ra = max(0, dt.timestamp() - time.time())
+                    except Exception: ra = 0
                 pause = LIMITER.on_429(source, ra)
                 if attempt >= retries or pause > 180:
                     raise  # 長暫停不重試本輪，墊舊資料保護帳號
@@ -622,7 +644,7 @@ def cached(source, fetch_fn, progress_stage=None):
                 return data
         except TypeError:
             pass
-    if fresh:
+    if fresh or (source == "cwa-alerts" and fresh == []):
         cache_save(source, _cache_encode(fresh))
     elif data is not None:
         print(f"{source} fetch returned empty, using stale cache")
