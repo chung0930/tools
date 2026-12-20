@@ -6,6 +6,7 @@
 天氣代碼取多數決；相同/相近資訊合併成一筆呈現。
 """
 import json, os, statistics, sys, time, urllib.request, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
 TOWNS = [
@@ -20,13 +21,17 @@ MODELS = ["best_match", "ecmwf_ifs025", "gfs_seamless", "jma_seamless"]
 UA = {"User-Agent": "chung0930-weather/1.1 github.com/chung0930/tools"}
 
 def get(url):
+    # timeout 15 秒、最多 3 次、退避 1/2 秒（最後一次失敗不再白睡）：
+    # 單來源最壞 3*15+3=48 秒，配合鄉鎮並行，整批最壞遠低於每小時排程間隔
     last = None
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
                 return json.load(r)
         except Exception as e:
-            last = e; time.sleep(2 * (attempt + 1))
+            last = e
+            if attempt < 2:
+                time.sleep(attempt + 1)
     raise last
 
 def fetch_om(lat, lon):
@@ -142,17 +147,24 @@ def main():
                 old_towns = {t["name"]: t for t in json.load(f).get("towns", [])}
         except Exception as e:
             print("old weather-data.json unreadable:", e)
-    towns, failed = [], []
-    for name, lat, lon in TOWNS:
+    # 18 鄉鎮並行抓（6 執行緒）：序列抓最壞耗時會超過每小時排程間隔，
+    # 並行後最壞約 3 輪 × 單鄉鎮最壞（兩來源各 48 秒）≈ 5 分鐘內。
+    # executor.map 保證結果順序與 TOWNS 一致。
+    def build_or_old(town):
+        name, lat, lon = town
         try:
-            towns.append(build_town(name, lat, lon))
+            return build_town(name, lat, lon), None
         except Exception as e:
             print("TOWN FAIL", name, e)
-            failed.append(name)
-            if name in old_towns:
-                towns.append(old_towns[name])  # 沿用舊資料，前端照常顯示 18 鄉鎮
-    if not towns:
-        print("all towns failed, keep old weather-data.json")
+            return old_towns.get(name), name  # 沿用舊資料，前端照常顯示 18 鄉鎮
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        results = list(ex.map(build_or_old, TOWNS))
+    towns = [t for t, _ in results if t is not None]
+    failed = [name for _, name in results if name]
+    if len(failed) == len(TOWNS):
+        # 全失敗：不寫檔、不蓋新 updated_at，exit 1 讓 workflow 失敗可見；
+        # 舊檔原封保留，前端過期橫幅才會正確觸發（不假裝更新成功）
+        print("all towns failed, keep old weather-data.json untouched")
         sys.exit(1)
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
            "source": "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併",
