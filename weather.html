@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>苗栗天氣</title>
+<meta name="description" content="苗栗縣 18 鄉鎮市目前天氣與未來 48 小時預報，五來源比對合併，每 5 小時更新">
+<meta name="theme-color" content="#2d3748">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--card:rgba(255,255,255,.14);--line:rgba(255,255,255,.25)}
@@ -25,11 +27,13 @@ h1{font-size:1.5rem;letter-spacing:.1em;animation:fadeDown .7s both}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .chip{border:1px solid var(--line);background:var(--card);color:#fff;border-radius:999px;padding:7px 14px;font-size:.92rem;cursor:pointer;backdrop-filter:blur(6px);transition:all .25s;animation:rise .5s both}
 .chip:hover{transform:translateY(-2px) scale(1.05)}
+.chip:focus-visible,a:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+.stale{background:rgba(255,193,7,.22);border:1px solid rgba(255,224,138,.65);border-radius:12px;padding:9px 12px;margin:-6px 0 14px;font-size:.88rem;display:none}
 .chip.on{background:#fff;color:#2b6cb0;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;backdrop-filter:blur(10px);box-shadow:0 14px 36px rgba(0,0,0,.22)}
 .panel.swap{animation:swap .55s both}
 @keyframes swap{0%{opacity:0;transform:translateY(16px) rotateX(6deg)}100%{opacity:1;transform:none}}
-.now{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.now{display:flex;align-items:center;gap:18px;flex-wrap:nowrap;min-width:0}.now>div{min-width:0}
 .bigicon{font-size:4.2rem;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.3))}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
 .temp{font-size:4rem;font-weight:800;line-height:1}
@@ -45,10 +49,12 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 #curve path.area{fill:rgba(255,224,138,.14);stroke:none}
 #curve path.band{fill:rgba(255,255,255,.16);stroke:none}
 #curve text.dim{opacity:.75}
+#curve rect.pop{fill:rgba(99,179,237,.55)}
+#curve line.day{stroke:rgba(255,255,255,.35);stroke-dasharray:4 4}
 #curve circle{fill:#fff;stroke:#f6ad2d;stroke-width:2}
 #curve text{fill:#fff;font-size:11px;text-anchor:middle}
-.hours{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.hour{flex:0 0 76px;min-height:138px;scroll-snap-align:start;background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;animation:rise .55s both;transition:transform .25s}
+.hours{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent;padding:6px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.hour{flex:0 0 76px;min-height:158px;scroll-snap-align:start;background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;animation:rise .55s both;transition:transform .25s}
 .hour:hover{transform:translateY(-5px)}
 .hour .ic{font-size:1.55rem;display:block;margin:4px 0;animation:bob 3.4s ease-in-out infinite}
 .hour .t{font-weight:800;font-size:1.05rem}
@@ -56,10 +62,17 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 .hour .hh{font-size:.8rem;opacity:.9}
 .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:7px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#63b3ed,#2b6cb0);border-radius:3px;transition:width 1s ease}
+.insight{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.insight span{background:rgba(255,224,138,.18);border:1px solid rgba(255,224,138,.4);border-radius:999px;padding:6px 12px;font-size:.85rem;animation:rise .6s both}
+.overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}
+.ov{background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:14px;padding:10px;color:#fff;text-align:left;cursor:pointer;transition:all .25s;animation:rise .55s both;font:inherit}
+.ov:hover{transform:translateY(-3px);background:rgba(255,255,255,.2)}
+.ov.on{background:#fff;color:#2b6cb0}
+.ov b{display:block;font-size:1.05rem}.ov span{font-size:.8rem;opacity:.9}
 .foot{opacity:.8;font-size:.8rem;margin-top:18px;text-align:center}
 a{color:#ffe08a}
 @media(max-width:520px){.temp{font-size:3.1rem}.bigicon{font-size:3.2rem}.panel{padding:16px}.chip{padding:6px 11px;font-size:.88rem}.chips{gap:6px}.stats{grid-template-columns:repeat(2,1fr)}.hour{flex-basis:70px}h1{font-size:1.3rem}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body class="day">
@@ -67,17 +80,21 @@ a{color:#ffe08a}
 <main>
 <h1>🌦 苗栗縣天氣</h1>
 <p class="sub" id="updated">載入中…</p>
-<div class="chips" id="chips"></div>
+<p class="stale" id="stale" role="status"></p>
+<div class="chips" id="chips" role="group" aria-label="選擇鄉鎮"></div>
 <section class="panel" id="panel">
   <div class="now">
     <div class="bigicon" id="icon">⛅</div>
     <div><div class="town" id="town">—</div><div class="temp"><span id="temp">--</span>°C</div><div class="desc" id="desc">—</div></div>
   </div>
+  <div class="insight" id="insight"></div>
   <div class="stats" id="stats"></div>
-  <h2>未來 48 小時溫度</h2>
+  <h2>未來 48 小時溫度（藍柱＝降雨機率）</h2>
   <svg id="curve" aria-label="溫度曲線"></svg>
   <h2>逐時預報（可左右滑）</h2>
   <div class="hours" id="hours"></div>
+  <h2>全縣一覽（點選切換）</h2>
+  <div class="overview" id="overview"></div>
 </section>
 <p class="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每 5 小時自動更新 · <a href="index.html">回首頁</a></p>
 </main>
@@ -94,19 +111,20 @@ let DATA=null,cur=4; // 預設頭份市
 const $=id=>document.getElementById(id);
 
 /* 背景粒子：雨 / 星星 / 飄浮光點 */
-const cv=$("fx"),ctx=cv.getContext("2d");let parts=[],mode="dots";
+const cv=$("fx"),ctx=cv.getContext("2d");let parts=[],mode="dots",rainN=170,slant=1.6;
 function resize(){cv.width=innerWidth;cv.height=innerHeight}
 addEventListener("resize",resize);resize();
 function setMode(m){mode=m;parts=[];
-  const n=m==="rain"?170:m==="stars"?130:45;
+  const n=m==="rain"?rainN:m==="stars"?130:45;
   for(let i=0;i<n;i++)parts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,
     s:m==="rain"?10+Math.random()*14:1+Math.random()*2.2,v:m==="rain"?9+Math.random()*8:.15+Math.random()*.4,
     a:Math.random()*Math.PI*2});}
-function tick(){ctx.clearRect(0,0,cv.width,cv.height);
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tick(){if(document.hidden||reduced){setTimeout(()=>requestAnimationFrame(tick),400);return}ctx.clearRect(0,0,cv.width,cv.height);
   for(const p of parts){
     if(mode==="rain"){ctx.strokeStyle="rgba(190,220,255,.55)";ctx.lineWidth=1.4;ctx.beginPath();
-      ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-3,p.y+p.s);ctx.stroke();
-      p.y+=p.v;p.x-=1.6;if(p.y>cv.height){p.y=-20;p.x=Math.random()*cv.width}}
+      ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-slant*2,p.y+p.s);ctx.stroke();
+      p.y+=p.v;p.x-=slant;if(p.y>cv.height){p.y=-20;p.x=Math.random()*cv.width}}
     else{const tw=.45+.55*Math.abs(Math.sin(Date.now()/900+p.a));
       ctx.fillStyle=mode==="stars"?`rgba(255,255,255,${tw})`:`rgba(255,240,190,${.35*tw})`;
       ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();
@@ -118,7 +136,7 @@ function clouds(){document.querySelectorAll(".cloud,.sun").forEach(e=>e.remove()
   for(let i=0;i<5;i++){const c=document.createElement("div");c.className="cloud";
     const w=170+Math.random()*200;c.style.cssText=`width:${w}px;height:${w*.36}px;top:${1+Math.random()*16}vh;left:0;animation-duration:${55+Math.random()*60}s;animation-delay:-${Math.random()*70}s`;
     document.body.appendChild(c)}}
-function countUp(el,to){const from=parseFloat(el.textContent)||0,t0=performance.now();
+function countUp(el,to){if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=to.toFixed(1);return}const prev=parseFloat(el.textContent);const from=isNaN(prev)?to-2.5:prev,t0=performance.now();
   (function f(t){const k=Math.min(1,(t-t0)/750),e=1-Math.pow(1-k,3);
     el.textContent=(from+(to-from)*e).toFixed(1);if(k<1)requestAnimationFrame(f)})(t0)}
 const dirs=["北","東北","東","東南","南","西南","西","西北"];
@@ -136,7 +154,9 @@ function drawCurve(t){
   const band=H.map((h,j)=>(j?"L":"M")+X(j).toFixed(1)+" "+Y(his[j]).toFixed(1)).join(" ")+
     H.map((h,j)=>"L"+X(H.length-1-j).toFixed(1)+" "+Y(los[H.length-1-j]).toFixed(1)).join(" ")+" Z";
   const step=W<520?8:6;
-  svg.innerHTML=`<path class="band" d="${band}"/><path class="area" d="${line} L${W-24} ${Hh-26} L24 ${Hh-26} Z"/><path class="line" d="${line}"/>`+
+  const bars=H.map((h,j)=>`<rect class="pop" x="${(X(j)-3).toFixed(1)}" y="${(Hh-26-(h.pop??0)/100*26).toFixed(1)}" width="6" height="${((h.pop??0)/100*26).toFixed(1)}" rx="2"><title>${h.time.slice(5,16)} 降雨機率 ${h.pop??0}%</title></rect>`).join("");
+  const days=H.map((h,j)=>h.time.slice(11,13)==="00"&&j>0?`<line class="day" x1="${X(j)}" y1="8" x2="${X(j)}" y2="${Hh-26}"/><text class="dim" x="${X(j)+16}" y="16">${h.time.slice(5,10).replace("-","/")}</text>`:"").join("");
+  svg.innerHTML=`<path class="band" d="${band}"/><path class="area" d="${line} L${W-24} ${Hh-26} L24 ${Hh-26} Z"/>${bars}${days}<path class="line" d="${line}"/>`+
     pts.filter((_,j)=>j%step===0).map((p,k)=>{const j=k*step;return `<circle cx="${p[0]}" cy="${p[1]}" r="4"><animate attributeName="r" values="3;5.5;3" dur="2s" begin="${k*.25}s" repeatCount="indefinite"/></circle><text x="${p[0]}" y="${p[1]-11}">${H[j].temp.toFixed(0)}°</text><text class="dim" x="${p[0]}" y="${Hh-8}">${H[j].time.slice(11,13)}時</text>`}).join("");
   const path=svg.querySelector(".line"),len=path.getTotalLength();
   path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
@@ -146,39 +166,55 @@ let rsz;addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(
 
 function render(i){
   cur=i;const t=DATA.towns[i],c=t.current,[desc,icD,icN]=info(c.code);
-  document.querySelectorAll(".chip").forEach((e,j)=>e.classList.toggle("on",j===i));
+  document.querySelectorAll(".chip").forEach((e,j)=>{e.classList.toggle("on",j===i);e.setAttribute("aria-pressed",j===i)});try{localStorage.setItem("miaoli-town",DATA.towns[i].name);history.replaceState(null,"","?town="+encodeURIComponent(DATA.towns[i].name))}catch(e){}
   const rain=isRain(c.code);
   document.body.className=!c.is_day?"night":rain?"rain":"day";
-  setMode(rain?"rain":!c.is_day?"stars":"dots");clouds();
+  rainN=Math.round(70+Math.min(160,(t.hourly[0].pop??50)*1.6));slant=Math.min(4,.6+c.wind/14);setMode(rain?"rain":!c.is_day?"stars":"dots");clouds();
   if(c.is_day&&!rain&&c.code<=2){const s=document.createElement("div");s.className="sun";document.body.appendChild(s)}
   const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap");
   $("town").textContent="苗栗縣 "+t.name;$("icon").textContent=c.is_day?icD:icN;
   const rng=c.temp_range,spread=rng?rng[1]-rng[0]:0;
   $("desc").textContent=desc+(rng?` · ${c.n_sources||5} 來源比對 ${rng[0].toFixed(0)}–${rng[1].toFixed(0)}°C`+(spread>=3?"（分歧較大）":spread<1.5?"（一致）":""):"");
   countUp($("temp"),c.temp);
-  const stats=[[c.feels.toFixed(1)+"°C","體感溫度"],[c.humidity+"%","相對濕度"],
+  const stats=[[c.feels.toFixed(1)+"°C","體感溫度"],[Math.round(c.humidity)+"%","相對濕度"],
     [c.wind.toFixed(0)+" km/h","風速（"+dirs[Math.round(c.wind_dir/45)%8]+"風）"],
     [c.precip+" mm","目前降雨"],
     [Math.max(...t.hourly.map(h=>h.temp)).toFixed(1)+"°C","48 小時最高"],
-    [Math.min(...t.hourly.map(h=>h.temp)).toFixed(1)+"°C","48 小時最低"],[rng?rng[0].toFixed(1)+"–"+rng[1].toFixed(1)+"°C":"—","來源溫度範圍"]];
+    [Math.min(...t.hourly.map(h=>h.temp)).toFixed(1)+"°C","48 小時最低"],[t.hourly.reduce((a,h)=>a+(h.precip||0),0).toFixed(1)+" mm","48 小時累積降雨"]];
   $("stats").innerHTML=stats.map((s,j)=>`<div class="stat" style="animation-delay:${j*70}ms"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+  const maxPop=Math.max(...t.hourly.map(h=>h.pop??0));
+  const ease=t.hourly.findIndex(h=>(h.pop??0)<50);
+  const warm=t.hourly.reduce((a,h)=>h.temp>a.temp?h:a,t.hourly[0]);
+  $("insight").innerHTML=[
+    `💧 48 小時最高降雨機率 ${maxPop.toFixed(0)}%`,
+    ease>0?`🌂 約 ${t.hourly[ease].time.slice(5,10).replace("-","/")} ${t.hourly[ease].time.slice(11,13)} 時降雨機率降到 50% 以下`:ease===0?"🌂 目前降雨機率已低於 50%":"☔ 未來 48 小時降雨機率都在 50% 以上",
+    `🌡 最暖 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${warm.temp.toFixed(1)}°C`
+  ].map((x,j)=>`<span style="animation-delay:${j*90}ms">${x}</span>`).join("");
+  $("overview").innerHTML=[...DATA.towns].map((x,j)=>({x,j})).sort((a,b)=>b.x.current.temp-a.x.current.temp)
+    .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="render(${j});scrollTo({top:0,behavior:'smooth'})"><span>${x.current.is_day?d:n} ${x.name}</span><b>${x.current.temp.toFixed(1)}°C</b><span>💧${x.hourly[0].pop??0}%</span></button>`}).join("");
   /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
-  drawCurve(t);
+  drawCurve(t);$("curve").setAttribute("aria-label",`${t.name}未來48小時溫度，最高${Math.max(...t.hourly.map(h=>h.temp)).toFixed(1)}度，最低${Math.min(...t.hourly.map(h=>h.temp)).toFixed(1)}度`);
   /* 逐時卡片 */
   const H=t.hourly;
   $("hours").innerHTML=H.map((h,j)=>{const[,d,n]=info(h.code);const day=h.time.slice(5,10).replace("-","/");
     return `<div class="hour" style="animation-delay:${Math.min(j,20)*45}ms"><div class="hh">${j===0?"現在":h.time.slice(11,13)+"時"}</div>
     <span class="ic" style="animation-delay:${j*.18}s">${h.is_day?d:n}</span><div class="t">${h.temp.toFixed(0)}°</div>${h.temp_range&&h.temp_range[1]-h.temp_range[0]>=3?`<div class="p" style="color:#ffd9a0">${h.temp_range[0].toFixed(0)}–${h.temp_range[1].toFixed(0)}°</div>`:""}
-    <div class="p">💧${h.pop??0}%</div><div class="bar"><i style="width:0" data-w="${h.pop??0}"></i></div>
+    <div class="p">💧${h.pop??0}%</div><div class="p" style="color:#d6f5d6">🍃${Math.round(h.wind??0)}</div><div class="bar"><i style="width:0" data-w="${h.pop??0}"></i></div>
     <div class="hh">${h.time.slice(11,13)==="00"?day:"&nbsp;"}</div></div>`}).join("");
   requestAnimationFrame(()=>document.querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w+"%"));
   $("hours").scrollLeft=0;
 }
-fetch("weather-data.json?t="+Date.now()).then(r=>r.json()).then(d=>{
+addEventListener("keydown",e=>{if(!DATA||e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight")render((cur+1)%DATA.towns.length);
+  if(e.key==="ArrowLeft")render((cur+DATA.towns.length-1)%DATA.towns.length);});
+fetch("weather-data.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   DATA=d;$("updated").textContent="資料更新："+d.updated_at.replace("T"," ").slice(0,16)+"（每 5 小時更新）";
-  $("chips").innerHTML=d.towns.map((t,j)=>`<button class="chip" style="animation-delay:${j*40}ms" onclick="render(${j})">${t.name}</button>`).join("");
-  render(cur);
-}).catch(()=>{$("updated").textContent="資料載入失敗，請稍後再試"});
+  const ageH=(Date.now()-new Date(d.updated_at))/36e5;
+  if(ageH>6){const st=$("stale");st.style.display="block";st.textContent=`⚠ 資料已 ${ageH.toFixed(0)} 小時未更新，顯示的是上次資料`;}
+  $("chips").innerHTML=d.towns.map((t,j)=>`<button class="chip" aria-pressed="false" style="animation-delay:${j*40}ms" onclick="render(${j})">${t.name}</button>`).join("");
+  const want=new URLSearchParams(location.search).get("town")||(()=>{try{return localStorage.getItem("miaoli-town")}catch(e){return null}})();
+  const idx=d.towns.findIndex(t=>t.name===want);render(idx>=0?idx:cur);
+}).catch(()=>{$("updated").innerHTML='資料載入失敗 <button class="chip" onclick="location.reload()">重新載入</button>'});
 </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 合併：溫度取中位數並保留範圍（分歧大時前端標示），降雨機率取中位數，
 天氣代碼取多數決；相同/相近資訊合併成一筆呈現。
 """
-import json, statistics, urllib.request, urllib.parse
+import json, statistics, time, urllib.request, urllib.parse
 from collections import Counter
 from datetime import datetime, timezone, timedelta
 
@@ -21,15 +21,21 @@ MODELS = ["best_match", "ecmwf_ifs025", "gfs_seamless", "jma_seamless"]
 UA = {"User-Agent": "chung0930-weather/1.1 github.com/chung0930/tools"}
 
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-        return json.load(r)
+    last = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                return json.load(r)
+        except Exception as e:
+            last = e; time.sleep(2 * (attempt + 1))
+    raise last
 
 def fetch_om(lat, lon):
     q = urllib.parse.urlencode({
         "latitude": lat, "longitude": lon, "timezone": "Asia/Taipei",
         "forecast_days": 4, "models": ",".join(MODELS),
         "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
-        "hourly": "temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day",
+        "hourly": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day",
     })
     return get("https://api.open-meteo.com/v1/forecast?" + q)
 
@@ -81,19 +87,31 @@ def main():
             pops = [h[f"precipitation_probability_{m}"][i] for m in MODELS
                     if f"precipitation_probability_{m}" in h]
             codes = [h[f"weather_code_{m}"][i] for m in MODELS if f"weather_code_{m}" in h]
+            prec_h = [h[f"precipitation_{m}"][i] for m in MODELS if f"precipitation_{m}" in h]
+            if met.get(key, (None, None))[1] is not None:
+                prec_h.append(met[key][1])
             hourly.append({
                 "time": h["time"][i], "temp": med(temps), "temp_range": spread(temps),
-                "pop": med(pops), "precip": h[f"precipitation_best_match"][i],
-                "code": majority(codes), "wind": h[f"wind_speed_10m_best_match"][i],
+                "pop": med(pops), "precip": med(prec_h),
+                "code": majority(codes), "wind": med([h[f"wind_speed_10m_{m}"][i] for m in MODELS if f"wind_speed_10m_{m}" in h]),
                 "is_day": h[f"is_day_best_match"][i], "n": len([t for t in temps if t is not None]),
             })
+        def hmed(var):
+            return med([h[f"{var}_{m}"][start] for m in MODELS if f"{var}_{m}" in h])
+        precips = [h[f"precipitation_{m}"][start] for m in MODELS if f"precipitation_{m}" in h]
+        if met.get(now, (None, None))[1] is not None:
+            precips.append(met[now][1])
+        codes_now = [h[f"weather_code_{m}"][start] for m in MODELS if f"weather_code_{m}" in h]
         out["towns"].append({
             "name": name, "lat": lat, "lon": lon,
             "current": {"time": cur["time"], "temp": med(cur_temps) or cur["temperature_2m"],
-                        "temp_range": spread(cur_temps), "n_sources": len(cur_temps),
-                        "humidity": cur["relative_humidity_2m"], "feels": cur["apparent_temperature"],
-                        "precip": cur["precipitation"], "code": cur["weather_code"],
-                        "wind": cur["wind_speed_10m"], "wind_dir": cur["wind_direction_10m"],
+                        "temp_range": spread(cur_temps), "n_sources": len([t for t in cur_temps if t is not None]),
+                        "humidity": hmed("relative_humidity_2m") or cur["relative_humidity_2m"],
+                        "feels": hmed("apparent_temperature") or cur["apparent_temperature"],
+                        "precip": med(precips) if precips else cur["precipitation"],
+                        "code": majority(codes_now) if codes_now else cur["weather_code"],
+                        "wind": hmed("wind_speed_10m") or cur["wind_speed_10m"],
+                        "wind_dir": cur["wind_direction_10m"],
                         "is_day": cur["is_day"]},
             "hourly": hourly,
         })
