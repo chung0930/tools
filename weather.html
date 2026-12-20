@@ -11,10 +11,13 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--card:rgba(255,255,255,.14);--line:rgba(255,255,255,.25)}
-body{font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff;min-height:100vh;overflow-x:hidden;transition:background 1.2s}
-body.day{background:linear-gradient(160deg,#2b6cb0,#4299e1 45%,#90cdf4)}
-body.rain{background:linear-gradient(160deg,#2d3748,#4a5568 55%,#718096)}
-body.night{background:linear-gradient(160deg,#0b1026,#1a2340 55%,#2c3e63)}
+html{background:#334155}
+body{font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff;min-height:100vh;overflow-x:hidden;background:linear-gradient(160deg,#334155,#475569 55%,#64748b)}
+.bglayer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1s ease}
+.bglayer.on{opacity:1}
+#bg-day{background:linear-gradient(160deg,#2b6cb0,#4299e1 45%,#90cdf4)}
+#bg-rain{background:linear-gradient(160deg,#2d3748,#4a5568 55%,#718096)}
+#bg-night{background:linear-gradient(160deg,#0b1026,#1a2340 55%,#2c3e63)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:0}
 .cloud{position:fixed;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.13),transparent 70%);pointer-events:none;z-index:0;animation:drift linear infinite}
 @keyframes drift{from{transform:translateX(-40vw)}to{transform:translateX(120vw)}}
@@ -41,12 +44,14 @@ h1{font-size:1.5rem;letter-spacing:.1em;animation:fadeDown .7s both}
 .panel.swap{animation:swap .55s both}
 @keyframes swap{0%{opacity:0;transform:translateY(16px) rotateX(6deg)}100%{opacity:1;transform:none}}
 .now{display:flex;align-items:center;gap:18px;flex-wrap:nowrap;min-width:0}.now>div{min-width:0}
-.wicon{width:1em;height:1em;object-fit:contain;vertical-align:-.12em}
-.gear .wicon{width:24px;height:24px;vertical-align:middle}
-h1 .wicon{width:1.15em;height:1.15em}
-.stat .wicon{width:1.05em;height:1.05em;margin-right:.3em}
+.wicon{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.32em}
+.gear .wicon{width:30px;height:30px;vertical-align:middle}
+h1 .wicon{width:1.45em;height:1.45em}
+.stat .wicon{width:1.5em;height:1.5em;margin-right:.3em}
 .insight .wicon,.ov .wicon,.hour .p .wicon{margin-right:.25em}
-.bigicon{font-size:4.2rem;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.3))}
+.ov .wicon{width:2.3em;height:2.3em}
+.opt .wicon{width:1.5em;height:1.5em}
+.bigicon{font-size:5.8rem;line-height:1;flex:0 0 auto;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.3))}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
 .temp{font-size:4rem;font-weight:800;line-height:1}
 .town{font-size:1.35rem;font-weight:700}
@@ -66,9 +71,9 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 #curve circle{fill:#fff;stroke:#f6ad2d;stroke-width:2}
 #curve text{fill:#fff;font-size:11px;text-anchor:middle}
 .hours{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent;padding:6px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.hour{flex:0 0 76px;min-height:158px;scroll-snap-align:start;background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;animation:rise .55s both;transition:transform .25s}
+.hour{flex:0 0 82px;min-height:172px;scroll-snap-align:start;background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;animation:rise .55s both;transition:transform .25s}
 .hour:hover{transform:translateY(-5px)}
-.hour .ic{font-size:1.55rem;display:block;margin:4px 0;animation:bob 3.4s ease-in-out infinite}
+.hour .ic{font-size:2.15rem;line-height:1.15;display:block;margin:4px 0;animation:bob 3.4s ease-in-out infinite}
 .hour .t{font-weight:800;font-size:1.05rem}
 .hour .p{font-size:.78rem;color:#bfe3ff}
 .hour .hh{font-size:.8rem;opacity:.9}
@@ -83,7 +88,7 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 .ov b{display:block;font-size:1.05rem}.ov span{font-size:.8rem;opacity:.9}
 .foot{opacity:.8;font-size:.8rem;margin-top:18px;text-align:center}
 a{color:#ffe08a}
-@media(max-width:520px){.temp{font-size:3.1rem}.bigicon{font-size:3.2rem}.panel{padding:16px}.chip{padding:6px 11px;font-size:.88rem}.chips{gap:6px}.stats{grid-template-columns:repeat(2,1fr)}.hour{flex-basis:70px}h1{font-size:1.3rem}}
+@media(max-width:520px){.temp{font-size:3.1rem}.bigicon{font-size:4.5rem}.panel{padding:16px}.chip{padding:6px 11px;font-size:.88rem}.chips{gap:6px}.stats{grid-template-columns:repeat(2,1fr)}.hour{flex-basis:76px}h1{font-size:1.3rem}}
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .gear{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:#fff;border-radius:999px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;backdrop-filter:blur(6px);transition:transform .35s}
 .gear:hover{transform:rotate(40deg) scale(1.06)}
@@ -108,7 +113,13 @@ body.noanim #fx,body.noanim .cloud,body.noanim .sun{display:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
 </style>
 </head>
-<body class="day">
+<body>
+<div class="bglayer" id="bg-day"></div><div class="bglayer" id="bg-rain"></div><div class="bglayer" id="bg-night"></div>
+<script>/* 首屏背景：先套上次天氣快取；無快取夜間用夜色、白天用中性漸層，避免先閃預設藍再跳 */
+(function(){var bg=null;try{bg=localStorage.getItem("miaoli-bg")}catch(e){}
+if(bg!=="day"&&bg!=="rain"&&bg!=="night"){var h=new Date().getHours();bg=(h<6||h>=18)?"night":null}
+if(bg){document.body.classList.add(bg);var el=document.getElementById("bg-"+bg);if(el)el.classList.add("on")}})();
+</script>
 <canvas id="fx"></canvas>
 <main>
 <div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 苗栗縣天氣</h1>
@@ -201,7 +212,7 @@ function tick(){if(document.hidden||reduced||!SET.anim){setTimeout(()=>requestAn
       ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();
       p.y-=p.v;p.x+=Math.sin(p.a+=.005)*.25;if(p.y<-4){p.y=cv.height+4;p.x=Math.random()*cv.width}}}
   requestAnimationFrame(tick)}
-setMode("dots");tick();
+setMode(document.body.classList.contains("rain")?"rain":document.body.classList.contains("night")?"stars":"dots");tick();
 
 function clouds(){document.querySelectorAll(".cloud,.sun").forEach(e=>e.remove());
   for(let i=0;i<5;i++){const c=document.createElement("div");c.className="cloud";
@@ -243,8 +254,11 @@ function render(i){
     history.replaceState(null,"","?town="+encodeURIComponent(DATA.towns[i].name)+(curVill?"&village="+encodeURIComponent(curVill):""))}catch(e){}
   const rain=isRain(c.code);
   /* 只換天氣背景 class，保留 noanim 等設定 class（之前整串覆蓋會把動畫開關洗掉） */
+  const bgName=!c.is_day?"night":rain?"rain":"day";
   document.body.classList.remove("day","rain","night");
-  document.body.classList.add(!c.is_day?"night":rain?"rain":"day");
+  document.body.classList.add(bgName);
+  ["day","rain","night"].forEach(n=>$("bg-"+n).classList.toggle("on",n===bgName));
+  try{localStorage.setItem("miaoli-bg",bgName)}catch(e){}
   rainN=Math.round(70+Math.min(160,(t.hourly[0].pop??50)*1.6));slant=Math.min(4,.6+c.wind/14);setMode(rain?"rain":!c.is_day?"stars":"dots");clouds();
   if(c.is_day&&!rain&&c.code<=2){const s=document.createElement("div");s.className="sun";document.body.appendChild(s)}
   const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap");
