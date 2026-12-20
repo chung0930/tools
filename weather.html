@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>苗栗天氣</title>
-<meta name="description" content="苗栗縣 18 鄉鎮市目前天氣與未來 48 小時預報，五來源比對合併，每 5 小時更新">
+<meta name="description" content="苗栗縣 18 鄉鎮市 277 村里目前天氣與未來 48 小時預報，五來源比對合併，每 5 小時更新">
 <meta name="theme-color" content="#2d3748">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -25,6 +25,11 @@ h1{font-size:1.5rem;letter-spacing:.1em;animation:fadeDown .7s both}
 @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.selrow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;animation:rise .5s both}
+.selrow label{flex:1 1 150px;display:flex;flex-direction:column;gap:5px;font-size:.8rem;opacity:.95}
+.selrow select,.selrow input{width:100%;border:1px solid var(--line);background:rgba(255,255,255,.92);color:#1a365d;border-radius:14px;padding:12px 14px;font-size:1rem;font:inherit;cursor:pointer}
+.selrow input{cursor:text}
+.selrow select:focus-visible,.selrow input:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
 .chip{border:1px solid var(--line);background:var(--card);color:#fff;border-radius:999px;padding:7px 14px;font-size:.92rem;cursor:pointer;backdrop-filter:blur(6px);transition:all .25s;animation:rise .5s both}
 .chip:hover{transform:translateY(-2px) scale(1.05)}
 .chip:focus-visible,a:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
@@ -103,7 +108,7 @@ body.noanim #fx,body.noanim .cloud,body.noanim .sun{display:none}
 <p class="sub" id="updated">載入中…</p></div>
 <button class="gear" id="gear" aria-label="子選項" aria-expanded="false" aria-controls="menu">⚙️</button></div>
 <div class="menu" id="menu"><div class="panel">
-  <div class="opt"><span>📍 定位到最近鄉鎮</span><button class="locbtn" id="locbtn">定位</button></div>
+  <div class="opt"><span>📍 定位到最近村里</span><button class="locbtn" id="locbtn">定位</button></div>
   <div class="opt"><span>開啟時自動定位</span><button class="sw" id="opt-auto" role="switch" aria-checked="false" aria-label="開啟時自動定位"></button></div>
   <div class="opt"><span>溫度單位</span><div class="seg" id="opt-unit"><button data-u="C">°C</button><button data-u="F">°F</button></div></div>
   <div class="opt"><span>動畫效果</span><button class="sw" id="opt-anim" role="switch" aria-checked="true" aria-label="動畫效果"></button></div>
@@ -111,7 +116,11 @@ body.noanim #fx,body.noanim .cloud,body.noanim .sun{display:none}
 </div></div>
 <p id="locmsg" role="status"></p>
 <p class="stale" id="stale" role="status"></p>
-<div class="chips" id="chips" role="group" aria-label="選擇鄉鎮"></div>
+<div class="selrow">
+  <label>鄉鎮市<select id="townSel" aria-label="選擇鄉鎮市"></select></label>
+  <label>村里<select id="villSel" aria-label="選擇村里"></select></label>
+  <label style="flex:1 1 120px">搜尋村里<input id="villSearch" type="search" placeholder="輸入村里名…" aria-label="搜尋村里"></label>
+</div>
 <section class="panel" id="panel">
   <div class="now">
     <div class="bigicon" id="icon">⛅</div>
@@ -137,7 +146,8 @@ const CODES={0:["晴","☀️","🌙"],1:["大致晴朗","🌤️","🌙"],2:["�
 85:["陣雪","🌨️","🌨️"],86:["陣雪","❄️","❄️"],95:["雷雨","⛈️","⛈️"],96:["雷雨冰雹","⛈️","⛈️"],99:["雷雨冰雹","⛈️","⛈️"]};
 const info=(c,d)=>CODES[c]||["—","⛅","☁️"];
 const isRain=c=>[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(c);
-let DATA=null,cur=4; // 預設頭份市
+let DATA=null,VILL=null,cur=4,curVill=null,VIEW=null; // 預設頭份市
+const villCache={};
 const $=id=>document.getElementById(id);
 const SET=Object.assign({unit:"C",anim:true,src:true,auto:false},(()=>{try{return JSON.parse(localStorage.getItem("miaoli-settings")||"{}")}catch(e){return{}}})());
 const saveSet=()=>{try{localStorage.setItem("miaoli-settings",JSON.stringify(SET))}catch(e){}};
@@ -196,17 +206,20 @@ function drawCurve(t){
   path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
   path.getBoundingClientRect();path.style.transition="stroke-dashoffset 1.4s ease";path.style.strokeDashoffset=0;
 }
-let rsz;addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(DATA)drawCurve(DATA.towns[cur])},200)});
+let rsz;addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(DATA)drawCurve(VIEW||DATA.towns[cur])},200)});
 
 function render(i){
-  cur=i;const t=DATA.towns[i],c=t.current,[desc,icD,icN]=info(c.code);
-  document.querySelectorAll(".chip").forEach((e,j)=>{e.classList.toggle("on",j===i);e.setAttribute("aria-pressed",j===i)});try{localStorage.setItem("miaoli-town",DATA.towns[i].name);history.replaceState(null,"","?town="+encodeURIComponent(DATA.towns[i].name))}catch(e){}
+  cur=i;const t=VIEW||DATA.towns[i],c=t.current,[desc,icD,icN]=info(c.code);
+  syncSelects();
+  try{localStorage.setItem("miaoli-town",DATA.towns[i].name);
+    if(curVill)localStorage.setItem("miaoli-village",curVill);else localStorage.removeItem("miaoli-village");
+    history.replaceState(null,"","?town="+encodeURIComponent(DATA.towns[i].name)+(curVill?"&village="+encodeURIComponent(curVill):""))}catch(e){}
   const rain=isRain(c.code);
   document.body.className=!c.is_day?"night":rain?"rain":"day";
   rainN=Math.round(70+Math.min(160,(t.hourly[0].pop??50)*1.6));slant=Math.min(4,.6+c.wind/14);setMode(rain?"rain":!c.is_day?"stars":"dots");clouds();
   if(c.is_day&&!rain&&c.code<=2){const s=document.createElement("div");s.className="sun";document.body.appendChild(s)}
   const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap");
-  $("town").textContent="苗栗縣 "+t.name;$("icon").textContent=c.is_day?icD:icN;
+  $("town").textContent="苗栗縣 "+DATA.towns[i].name+(curVill?" "+curVill:"");$("icon").textContent=c.is_day?icD:icN;
   const rng=c.temp_range,spread=rng?rng[1]-rng[0]:0;
   $("desc").textContent=desc+(SET.src&&rng?` · ${c.n_sources||5} 來源比對 ${cvT(rng[0]).toFixed(0)}–${cvT(rng[1]).toFixed(0)}°${SET.unit}`+(spread>=3?"（分歧較大）":spread<1.5?"（一致）":""):"");
   $("unit").textContent="°"+SET.unit;$("foot").style.display=SET.src?"":"none";
@@ -226,7 +239,7 @@ function render(i){
     `🌡 最暖 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${fmtT(warm.temp)}`
   ].map((x,j)=>`<span style="animation-delay:${j*90}ms">${x}</span>`).join("");
   $("overview").innerHTML=[...DATA.towns].map((x,j)=>({x,j})).sort((a,b)=>b.x.current.temp-a.x.current.temp)
-    .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="render(${j});scrollTo({top:0,behavior:'smooth'})"><span>${x.current.is_day?d:n} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>💧${x.hourly[0].pop??0}%</span></button>`}).join("");
+    .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="selectTown(${j});scrollTo({top:0,behavior:'smooth'})"><span>${x.current.is_day?d:n} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>💧${x.hourly[0].pop??0}%</span></button>`}).join("");
   /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
   drawCurve(t);$("curve").setAttribute("aria-label",`${t.name}未來48小時溫度，最高${Math.max(...t.hourly.map(h=>h.temp)).toFixed(1)}度，最低${Math.min(...t.hourly.map(h=>h.temp)).toFixed(1)}度`);
   /* 逐時卡片 */
@@ -239,9 +252,9 @@ function render(i){
   requestAnimationFrame(()=>document.querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w+"%"));
   $("hours").scrollLeft=0;
 }
-addEventListener("keydown",e=>{if(!DATA||e.target.tagName==="INPUT")return;
-  if(e.key==="ArrowRight")render((cur+1)%DATA.towns.length);
-  if(e.key==="ArrowLeft")render((cur+DATA.towns.length-1)%DATA.towns.length);});
+addEventListener("keydown",e=>{if(!DATA||["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
+  if(e.key==="ArrowRight")selectTown((cur+1)%DATA.towns.length);
+  if(e.key==="ArrowLeft")selectTown((cur+DATA.towns.length-1)%DATA.towns.length);});
 /* 子選項選單 */
 function applySet(){
   document.body.classList.toggle("noanim",!SET.anim);
@@ -258,24 +271,114 @@ $("opt-src").onclick=()=>{SET.src=!SET.src;saveSet();applySet();rerender()};
 document.querySelectorAll("#opt-unit button").forEach(b=>b.onclick=()=>{SET.unit=b.dataset.u;saveSet();applySet();rerender()});
 applySet();
 
-/* 定位：找最近的苗栗鄉鎮 */
+
+/* 村里選單＋村里座標即時天氣（Open-Meteo 四模型＋MET Norway，同鄉鎮合併法） */
+const med=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);if(!a.length)return null;
+  const m=a.length>>1;return Math.round((a.length%2?a[m]:(a[m-1]+a[m])/2)*10)/10};
+const spread=a=>{a=a.filter(v=>v!=null);return a.length>1?[Math.round(Math.min(...a)*10)/10,Math.round(Math.max(...a)*10)/10]:null};
+const majority=a=>{a=a.filter(v=>v!=null);const c={};a.forEach(v=>c[v]=(c[v]||0)+1);
+  return a.length?+Object.entries(c).sort((x,y)=>y[1]-x[1])[0][0]:3};
+function fillVillages(filter=""){
+  const list=(VILL&&VILL.towns[DATA.towns[cur].name])||[];
+  $("villSel").innerHTML='<option value="">全鄉鎮市（中心）</option>'+
+    list.filter(v=>!filter||v[0].includes(filter))
+        .map(v=>`<option value="${v[0]}"${v[0]===curVill?" selected":""}>${v[0]}</option>`).join("");
+}
+function syncSelects(){
+  if(!DATA)return;
+  $("townSel").value=DATA.towns[cur].name;
+  if($("villSel").dataset.town!==DATA.towns[cur].name){$("villSel").dataset.town=DATA.towns[cur].name;fillVillages($("villSearch").value.trim())}
+  $("villSel").value=curVill||"";
+}
+async function fetchVillage(townName,v){
+  const key=townName+"/"+v[0];
+  if(villCache[key])return villCache[key];
+  const models=["best_match","ecmwf_ifs025","gfs_seamless","jma_seamless"];
+  const q=new URLSearchParams({latitude:v[1],longitude:v[2],timezone:"Asia/Taipei",forecast_days:4,
+    models:models.join(","),
+    current:"temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
+    hourly:"temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day"});
+  const [d,met]=await Promise.all([
+    fetch("https://api.open-meteo.com/v1/forecast?"+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+      .catch(()=>fetch("https://api.open-meteo.com/v1/forecast?"+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})),
+    fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${v[1]}&lon=${v[2]}`)
+      .then(r=>r.ok?r.json():null).catch(()=>null)]);
+  const metMap={};
+  if(met)for(const ts of met.properties.timeseries){
+    const t=new Date(ts.time).toLocaleString("sv-SE",{timeZone:"Asia/Taipei"}).slice(0,13).replace(" ","T");
+    metMap[t]=[ts.data.instant.details.air_temperature,
+               ts.data.next_1_hours?.details?.precipitation_amount];}
+  const h=d.hourly,now=d.current.time.slice(0,13);
+  let start=h.time.findIndex(t=>t.slice(0,13)>=now);if(start<0)start=0;
+  const hourly=[];let curTemps=[];
+  for(let i=start;i<Math.min(start+48,h.time.length);i++){
+    const key=h.time[i].slice(0,13),temps=models.map(m=>h["temperature_2m_"+m][i]);
+    if(metMap[key]?.[0]!=null)temps.push(metMap[key][0]);
+    if(i===start)curTemps=temps;
+    const prec=models.map(m=>h["precipitation_"+m][i]);
+    if(metMap[key]?.[1]!=null)prec.push(metMap[key][1]);
+    hourly.push({time:h.time[i],temp:med(temps),temp_range:spread(temps),
+      pop:med(models.map(m=>h["precipitation_probability_"+m]?.[i])),
+      precip:med(prec),code:majority(models.map(m=>h["weather_code_"+m][i])),
+      wind:med(models.map(m=>h["wind_speed_10m_"+m][i])),
+      is_day:h.is_day_best_match[i],n:temps.filter(x=>x!=null).length});
+  }
+  const hm=varr=>med(models.map(m=>h[varr+"_"+m]?.[start]));
+  const prec0=models.map(m=>h["precipitation_"+m][start]);
+  if(metMap[now]?.[1]!=null)prec0.push(metMap[now][1]);
+  const view={name:townName,lat:v[1],lon:v[2],hourly,
+    current:{time:d.current.time,temp:med(curTemps)??d.current.temperature_2m,
+      temp_range:spread(curTemps),n_sources:curTemps.filter(x=>x!=null).length,
+      humidity:hm("relative_humidity_2m")??d.current.relative_humidity_2m,
+      feels:hm("apparent_temperature")??d.current.apparent_temperature,
+      precip:med(prec0)??d.current.precipitation,
+      code:majority(models.map(m=>h["weather_code_"+m][start])),
+      wind:hm("wind_speed_10m")??d.current.wind_speed_10m,
+      wind_dir:d.current.wind_direction_10m,is_day:d.current.is_day}};
+  villCache[key]=view;return view;
+}
+async function selectTown(i,villageName){
+  cur=i;curVill=villageName||null;VIEW=null;
+  $("villSel").dataset.town=""; // 強制重填村里選單
+  if(curVill&&VILL){
+    const v=(VILL.towns[DATA.towns[i].name]||[]).find(x=>x[0]===curVill);
+    if(v){
+      render(i); // 先顯示鄉鎮資料，村里資料抓到再換
+      try{VIEW=await fetchVillage(DATA.towns[i].name,v);
+        if(cur===i&&curVill===villageName)render(i);
+      }catch(e){locMsg("村里天氣抓取失敗，先顯示鄉鎮資料",true)}
+      return;
+    }
+    curVill=null;
+  }
+  render(i);
+}
+$("townSel").onchange=e=>{const j=DATA.towns.findIndex(t=>t.name===e.target.value);if(j>=0)selectTown(j)};
+$("villSel").onchange=e=>selectTown(cur,e.target.value||null);
+$("villSearch").oninput=e=>fillVillages(e.target.value.trim());
+
+/* 定位：找最近的苗栗村里 */
 function haversine(lat1,lon1,lat2,lon2){const R=6371,r=Math.PI/180;
   const a=Math.sin((lat2-lat1)*r/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin((lon2-lon1)*r/2)**2;
   return 2*R*Math.asin(Math.sqrt(a))}
-function nearestTown(lat,lon){let best=null;
-  DATA.towns.forEach((t,j)=>{const d=haversine(lat,lon,t.lat,t.lon);if(!best||d<best.d)best={j,d}});
+function nearestVillage(lat,lon){let best=null;
+  if(VILL)DATA.towns.forEach((t,j)=>{(VILL.towns[t.name]||[]).forEach(v=>{
+    const d=haversine(lat,lon,v[1],v[2]);if(!best||d<best.d)best={j,vill:v[0],d}})});
+  if(!best)DATA.towns.forEach((t,j)=>{const d=haversine(lat,lon,t.lat,t.lon);
+    if(!best||d<best.d)best={j,vill:null,d}});
   return best}
 function locMsg(txt,err){const m=$("locmsg");m.textContent=txt;m.className=err?"err":"";m.style.display="block"}
 function locate(){
   if(!DATA){locMsg("資料還沒載入好，稍等一下再定位",true);return}
   if(!navigator.geolocation){locMsg("這個瀏覽器不支援定位，請手動選鄉鎮",true);return}
   const btn=$("locbtn");btn.disabled=true;btn.textContent="定位中…";
-  navigator.geolocation.getCurrentPosition(pos=>{
+  navigator.geolocation.getCurrentPosition(async pos=>{
     btn.disabled=false;btn.textContent="定位";
-    const{latitude:lat,longitude:lon}=pos.coords,{j,d}=nearestTown(lat,lon),t=DATA.towns[j];
-    render(j);scrollTo({top:0,behavior:"smooth"});
-    locMsg(d<=25?`📍 已定位到${t.name}（距離約 ${d.toFixed(1)} 公里）`
-      :`📍 你不在苗栗附近，已切到最近的${t.name}（距離約 ${d.toFixed(0)} 公里）`);
+    const{latitude:lat,longitude:lon}=pos.coords,{j,vill,d}=nearestVillage(lat,lon),t=DATA.towns[j];
+    await selectTown(j,vill);scrollTo({top:0,behavior:"smooth"});
+    const place=t.name+(vill?" "+vill:"");
+    locMsg(d<=25?`📍 已定位到${place}（距離約 ${d.toFixed(1)} 公里）`
+      :`📍 你不在苗栗附近，已切到最近的${place}（距離約 ${d.toFixed(0)} 公里）`);
   },err=>{
     btn.disabled=false;btn.textContent="定位";
     locMsg(err.code===1?"定位權限被拒絕，請在瀏覽器設定允許，或手動選鄉鎮"
@@ -284,13 +387,21 @@ function locate(){
 }
 $("locbtn").onclick=locate;
 
-fetch("weather-data.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+Promise.all([
+  fetch("weather-data.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),
+  fetch("villages.json").then(r=>r.ok?r.json():null).catch(()=>null)
+]).then(([d,vill])=>{
+  VILL=vill;
   DATA=d;$("updated").textContent="資料更新："+d.updated_at.replace("T"," ").slice(0,16)+"（每 5 小時更新）";
   const ageH=(Date.now()-new Date(d.updated_at))/36e5;
   if(ageH>6){const st=$("stale");st.style.display="block";st.textContent=`⚠ 資料已 ${ageH.toFixed(0)} 小時未更新，顯示的是上次資料`;}
-  $("chips").innerHTML=d.towns.map((t,j)=>`<button class="chip" aria-pressed="false" style="animation-delay:${j*40}ms" onclick="render(${j})">${t.name}</button>`).join("");
-  const want=new URLSearchParams(location.search).get("town")||(()=>{try{return localStorage.getItem("miaoli-town")}catch(e){return null}})();
-  const idx=d.towns.findIndex(t=>t.name===want);render(idx>=0?idx:cur);if(SET.auto&&!new URLSearchParams(location.search).get("town"))locate();
+  $("townSel").innerHTML=d.towns.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
+  const params=new URLSearchParams(location.search);
+  const want=params.get("town")||(()=>{try{return localStorage.getItem("miaoli-town")}catch(e){return null}})();
+  const wantVill=params.get("village")||(()=>{try{return localStorage.getItem("miaoli-village")}catch(e){return null}})();
+  const idx=d.towns.findIndex(t=>t.name===want);
+  selectTown(idx>=0?idx:cur,wantVill);
+  if(SET.auto&&!params.get("town"))locate();
 }).catch(()=>{$("updated").innerHTML='資料載入失敗 <button class="chip" onclick="location.reload()">重新載入</button>'});
 </script>
 </body>
