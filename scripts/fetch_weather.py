@@ -397,6 +397,8 @@ CWA_CODES = {"宜蘭縣":"001","桃園市":"005","新竹縣":"009","苗栗縣":"
     "花蓮縣":"041","澎湖縣":"045","基隆市":"049","新竹市":"053","嘉義市":"057",
     "臺北市":"061","高雄市":"065","新北市":"069","臺中市":"073","臺南市":"077",
     "連江縣":"081","金門縣":"085"}
+# 優先鄉鎮：每輪先抓頭份、先推一版上線，再抓其餘 368 鄉鎮推完整版（鍾 2026-12-21）
+PRIORITY_TOWN = ("苗栗縣", "頭份市")
 
 DEADLINE = None  # main 設定：整輪上限 8 分鐘，超過就用已抓到的部分出檔（第三輪 35）
 def past_deadline():
@@ -449,6 +451,7 @@ class RateLimiter:
                     if self.first_request_at is None:
                         self.first_request_at = now
                     self.last_request_at = now
+                    _rl_save()  # 每次放行就持久化，下一段程序接著算間隔
                     return True
                 if self.paused_until.get(source, 0) - now > 30:
                     return False  # 429/認證長暫停：本輪直接放棄該來源墊舊資料，不阻塞等待、不硬打
@@ -494,13 +497,21 @@ try:
     _rl = json.load(open(_RL_FILE, encoding="utf-8"))
     LIMITER.paused_until = {k: float(v) for k, v in (_rl.get("paused_until") or {}).items() if float(v) > time.time()}
     LIMITER.strikes = {k: int(v) for k, v in (_rl.get("strikes") or {}).items()}
+    # 跨程序間隔：優先段與完整段是兩個程序，上個程序最後請求時間也要算，
+    # 新程序第一個請求一樣至少隔 GLOBAL_MIN_INTERVAL，不因換程序就連打
+    _last = float(_rl.get("last_request_at") or 0)
+    if _last:
+        LIMITER.global_next_ok = _last + GLOBAL_MIN_INTERVAL
+        LIMITER.next_ok = {k: float(v) for k, v in (_rl.get("next_ok") or {}).items()}
     if LIMITER.paused_until: print("rate-limit pause restored:", {k: round(v-time.time()) for k,v in LIMITER.paused_until.items()})
 except Exception:
     pass
 def _rl_save():
     try:
         os.makedirs(".fetch-cache", exist_ok=True)
-        json.dump({"paused_until": LIMITER.paused_until, "strikes": LIMITER.strikes}, open(_RL_FILE, "w", encoding="utf-8"))
+        json.dump({"paused_until": LIMITER.paused_until, "strikes": LIMITER.strikes,
+                   "last_request_at": LIMITER.last_request_at, "next_ok": LIMITER.next_ok},
+                  open(_RL_FILE, "w", encoding="utf-8"))
     except Exception:
         pass
 def source_of(url):
@@ -803,7 +814,7 @@ def parse_cwa(d):
                         if t > t0 + timedelta(hours=12):
                             break
     return out
-def fetch_cwa_all():
+def fetch_cwa_all(counties=None):
     """中央氣象署 22 縣市鄉鎮預報；沒 CWA_API_KEY 回 {}（不影響其他來源）。
     回傳 {(縣市,鄉鎮): {hour: {temp,pop}}}，單縣市失敗跳過該縣市。"""
     key = os.environ.get("CWA_API_KEY", "").strip()
@@ -821,11 +832,12 @@ def fetch_cwa_all():
             return county, {}
     # 鄉鎮名以臺/台正規化後對上 TOWNS 的正式名，未對上的印出來不靜默丟掉（第三輪 34）
     canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
+    codes = {c: CWA_CODES[c] for c in counties} if counties else CWA_CODES
     out, unmatched = {}, []; cwa_done = 0
     with ThreadPoolExecutor(max_workers=1) as ex:  # 循序抓，配合全域節流保護授權碼
-        for county, towns in ex.map(one, CWA_CODES.items()):
+        for county, towns in ex.map(one, codes.items()):
             cwa_done += 1
-            progress("cwa", cwa_done, len(CWA_CODES), overall=10 * cwa_done / len(CWA_CODES))
+            progress("cwa", cwa_done, len(codes), overall=10 * cwa_done / len(codes))
             for name, hours in towns.items():
                 key = canonical.get((county, name.replace("臺", "台")))
                 if key:
@@ -940,7 +952,7 @@ def parse_cwa_weekly(d):
             if rows: out[name] = rows[:8]
     return out
 
-def fetch_cwa_weekly_all():
+def fetch_cwa_weekly_all(counties=None):
     """22 縣市 1 週預報（代碼=3天代碼+2），循序抓配合全域節流；沒 key 回 {}。"""
     key = os.environ.get("CWA_API_KEY", "").strip()
     if not key:
@@ -955,11 +967,12 @@ def fetch_cwa_weekly_all():
             log_error("cwa", e, label=county + " weekly")
             return county, {}
     canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
+    codes = {c: CWA_CODES[c] for c in counties} if counties else CWA_CODES
     out, done = {}, 0
     with ThreadPoolExecutor(max_workers=1) as ex:
-        for county, towns in ex.map(one, CWA_CODES.items()):
+        for county, towns in ex.map(one, codes.items()):
             done += 1
-            progress("cwa-weekly", done, len(CWA_CODES))
+            progress("cwa-weekly", done, len(codes))
             for name, rows in towns.items():
                 k = canonical.get((county, name.replace("臺", "台")))
                 if k: out[k] = rows
@@ -1073,6 +1086,101 @@ def load_old():
             print("old weather-data.json unreadable:", e)
     return old, None
 
+def _cached_or_none(source):
+    """快取新鮮就回資料（不發請求），否則 None。優先段用：有新鮮快取不重打。"""
+    data, age = cache_load(source)
+    if data is not None and age is not None and age < SOURCE_CACHE_TTL[source]:
+        print(f"{source} cache fresh ({age/60:.0f} min old), priority phase reuses it")
+        return _cache_decode(data)
+    return None
+
+def priority_main():
+    """第一段：只抓頭份（苗栗縣頭份市）先寫一版 weather-data.json 供先推上線。
+    其餘鄉鎮沿用上一版資料並對齊到新時間軸；完整段隨後重抓 368 鄉鎮覆蓋。
+    請求量：快取新鮮時 0 請求；過期時最多 OM 1＋MET 1＋CWA 苗栗 1＋週預報苗栗 1
+    ＋警特報 1，全部走全域節流＋429 長暫停，不因優先段多打爆 API。"""
+    global DEADLINE
+    acquire_lock()
+    t0 = time.time()
+    DEADLINE = t0 + 3 * 60
+    county, name = PRIORITY_TOWN
+    idx = next(i for i, t in enumerate(TOWNS) if (t[0], t[1]) == PRIORITY_TOWN)
+    _, _, lat, lon = TOWNS[idx]
+    base_hour = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
+    old_doc = {}
+    if os.path.exists("weather-data.json"):
+        try:
+            old_doc = json.load(open("weather-data.json", encoding="utf-8"))
+        except Exception as e:
+            print("old weather-data.json unreadable:", e)
+    old_towns = {(t.get("county"), t.get("name")): t for t in old_doc.get("towns", [])}
+    old_times = old_doc.get("times")
+    progress("priority", 0, 1, overall=5)
+    def safe(source, fn, empty):
+        try:
+            return fn()
+        except Exception as e:
+            log_error(source, e, label="priority phase, fallback")
+            return empty
+    has_key = bool(os.environ.get("CWA_API_KEY", "").strip())
+    # CWA/週預報/警特報：新鮮快取直接用；過期只抓苗栗一縣（警特報本來就 1 次）
+    cwa_all = _cached_or_none("cwa")
+    if cwa_all is None:
+        cwa_all = safe("cwa", lambda: fetch_cwa_all([county]) if has_key else {}, {})
+    # 沒 key（本機）或抓失敗時保留上一版警特報，不把 A53 推的真警特報洗掉
+    alerts = (safe("cwa-alerts", lambda: cached("cwa-alerts", fetch_cwa_alerts), old_doc.get("alerts") or [])
+              if has_key else (old_doc.get("alerts") or []))
+    weekly_all = _cached_or_none("cwa-weekly")
+    if weekly_all is None:
+        weekly_all = safe("cwa-weekly", lambda: fetch_cwa_weekly_all([county]) if has_key else {}, {})
+    om_cached = _cached_or_none("open-meteo")
+    if om_cached is not None and idx < len(om_cached) and om_cached[idx]:
+        om = om_cached[idx]
+    else:
+        om = safe("open-meteo", lambda: fetch_om_batch([TOWNS[idx]])[0], None)
+    met_cached = _cached_or_none("met")
+    if met_cached is not None and idx < len(met_cached) and met_cached[idx]:
+        met = met_cached[idx]
+    else:
+        met = fetch_met(lat, lon)  # 內部已分類錯誤、失敗回 {}
+    if om is None:
+        print("PRIORITY_FAILED town=" + county + name + " reason=open-meteo unavailable, keep old file, full phase will retry")
+        sys.exit(1)
+    times, town = build_town(county, name, lat, lon, om, met,
+                             (cwa_all or {}).get(PRIORITY_TOWN), base_hour=base_hour)
+    wk = (weekly_all or {}).get(PRIORITY_TOWN)
+    if wk:
+        town["weekly"] = wk
+    elif old_towns.get(PRIORITY_TOWN, {}).get("weekly"):
+        town["weekly"] = old_towns[PRIORITY_TOWN]["weekly"]
+    towns = []
+    for c, n, la, lo in TOWNS:
+        if (c, n) == PRIORITY_TOWN:
+            towns.append(town)
+            continue
+        old = old_towns.get((c, n))
+        if old is None:
+            continue  # 無舊資料就不假造，完整段補齊
+        aligned = align_hourly(old.get("hourly"), old_times, times)
+        towns.append(dict(old, hourly=aligned) if aligned is not None else old)
+    now_iso = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
+    out = dict(old_doc)
+    out.update({"updated_at": now_iso, "format": 2, "times": times, "towns": towns,
+                "alerts": alerts or [], "phase": "priority",
+                "priority_town": county + name, "priority_updated_at": now_iso})
+    out.pop("partial_failures", None); out.pop("fallback_towns", None)
+    tmp = "weather-data.json.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, "weather-data.json")
+    progress("priority-done", 1, 1, ok=1, overall=15)
+    cur = town["current"]
+    print(f"PRIORITY_DONE town={county}{name} temp={cur.get('temp')} sources={cur.get('n_sources')} "
+          f"updated_at={now_iso} towns={len(towns)}/{len(TOWNS)} elapsed={round(time.time()-t0,1)}s")
+    print("rate", LIMITER.summary())
+
+
 def main():
     global DEADLINE
     acquire_lock()
@@ -1089,7 +1197,13 @@ def main():
             return empty
     cwa_all = safe('cwa', lambda: cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all(), {})
     has_key = bool(os.environ.get('CWA_API_KEY','').strip())
-    alerts = safe('cwa-alerts', lambda: cached('cwa-alerts', fetch_cwa_alerts) if has_key else fetch_cwa_alerts(), [])
+    # 沒 key 或抓失敗保留上一版警特報；有 key 且抓成功回空陣列才是真的解除
+    _old_alerts = []
+    try:
+        _old_alerts = json.load(open("weather-data.json", encoding="utf-8")).get("alerts") or []
+    except Exception:
+        pass
+    alerts = safe('cwa-alerts', lambda: cached('cwa-alerts', fetch_cwa_alerts), _old_alerts) if has_key else _old_alerts
     weekly_all = safe('cwa-weekly', lambda: cached('cwa-weekly', fetch_cwa_weekly_all) if has_key else fetch_cwa_weekly_all(), {})
     om_all = safe('open-meteo', lambda: cached('open-meteo', fetch_om_all), [None] * len(TOWNS))
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
@@ -1165,6 +1279,8 @@ def main():
     for town in towns:  # 1週預報掛到鄉鎮（墊底鄉鎮也掛，key 用縣市+鄉鎮名）
         wk = weekly_all.get((town.get("county"), town.get("name")))
         if wk: town["weekly"] = wk
+        elif old_towns.get((town.get("county"), town.get("name")), {}).get("weekly"):
+            town["weekly"] = old_towns[(town.get("county"), town.get("name"))]["weekly"]  # 沒 key/抓失敗保留上一版週預報
     bad = len(failed) + len(fallback)
     if bad == len(TOWNS) or not towns:
         print("all towns failed, keep old weather-data.json untouched")
@@ -1179,7 +1295,8 @@ def main():
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
            "source": ("Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
                       if cwa_all else "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併"),
-           "format": 2, "times": times, "towns": towns, "alerts": alerts or []}
+           "format": 2, "times": times, "towns": towns, "alerts": alerts or [],
+           "phase": "full", "priority_town": PRIORITY_TOWN[0] + PRIORITY_TOWN[1]}
     if failed:
         out["partial_failures"] = failed
     if fallback:
@@ -1198,4 +1315,12 @@ def main():
     print("rate", LIMITER.summary())
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    _ap = argparse.ArgumentParser(description="全台天氣抓取：先頭份優先段，再完整段")
+    _ap.add_argument("--phase", choices=["priority", "full"], default="full",
+                     help="priority=只抓頭份先寫一版供先推；full=368 鄉鎮完整版（預設）")
+    _args = _ap.parse_args()
+    if _args.phase == "priority":
+        priority_main()
+    else:
+        main()
