@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>苗栗天氣</title>
-<meta name="description" content="苗栗縣 18 鄉鎮市 277 村里目前天氣與未來 48 小時預報，五來源比對合併，每 5 小時更新">
+<meta name="description" content="苗栗縣 18 鄉鎮市 277 村里目前天氣與未來 48 小時預報，五來源比對合併，每小時自動更新">
 <meta name="theme-color" content="#2d3748">
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="preconnect" href="https://api.met.no">
@@ -123,7 +123,7 @@ if(bg){document.body.classList.add(bg);var el=document.getElementById("bg-"+bg);
 <canvas id="fx"></canvas>
 <main>
 <div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 苗栗縣天氣</h1>
-<p class="sub" id="updated">載入中…</p></div>
+<p class="sub" id="updated">資料時間載入中… · 每小時自動更新</p></div>
 <button class="gear" id="gear" aria-label="子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span></button></div>
 <div class="menu" id="menu"><div class="panel">
   <div class="opt"><span><span data-icon="pin">📍</span> 定位到最近村里</span><button class="locbtn" id="locbtn">定位</button></div>
@@ -153,7 +153,7 @@ if(bg){document.body.classList.add(bg);var el=document.getElementById("bg-"+bg);
   <h2>全縣一覽（點選切換）</h2>
   <div class="overview" id="overview"></div>
 </section>
-<p class="foot" id="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每 5 小時自動更新 · <a href="index.html">回首頁</a></p>
+<p class="foot" id="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每小時自動更新 · <a href="index.html">回首頁</a></p>
 </main>
 <script>
 /* 圖示對照表：鍾的圖示放進同目錄 icons/、檔名照下表（PNG 透明底、方形 256×256 以上），
@@ -448,7 +448,16 @@ Promise.all([
   fetch("villages.json").then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([d,vill])=>{
   VILL=vill;
-  DATA=d;$("updated").textContent="資料更新："+d.updated_at.replace("T"," ").slice(0,16)+"（每 5 小時更新）";
+  DATA=d;
+  const pad=n=>String(n).padStart(2,"0");
+  const renderUpdated=()=>{
+    const t=new Date(d.updated_at),now=new Date();
+    const next=new Date(now);next.setMinutes(17,0,0);
+    if(next<=now)next.setHours(next.getHours()+1);
+    const mins=Math.max(1,Math.ceil((next-now)/6e4));
+    $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad(t.getHours())}:${pad(t.getMinutes())} · 每小時自動更新，下次約 ${pad(next.getHours())}:17（約 ${mins} 分鐘後）`;
+  };
+  renderUpdated();setInterval(renderUpdated,30000);
   const ageH=(Date.now()-new Date(d.updated_at))/36e5;
   if(ageH>6){const st=$("stale");st.style.display="block";st.textContent=`注意：資料已 ${ageH.toFixed(0)} 小時未更新，顯示的是上次資料`;}
   $("townSel").innerHTML=d.towns.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
