@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """苗栗縣 18 鄉鎮市天氣：多來源交叉比對合併，產生 weather-data.json（免金鑰）。
 
-來源：Open-Meteo 四個模型（best_match / ECMWF / GFS / JMA）＋ MET Norway。
+來源：Open-Meteo 四個模型（best_match / ECMWF / GFS / JMA）＋ MET Norway，
+有環境變數 CWA_API_KEY 時再加中央氣象署鄉鎮預報（F-D0047-013 苗栗縣未來 3 天）
+作第 6 來源（溫度/降雨機率參與中位數）；沒 key 自動跳過。key 只放
+GitHub Actions secret，絕不寫進 repo 或前端。
 合併：溫度取中位數並保留範圍（分歧大時前端標示），降雨機率取中位數，
 天氣代碼取多數決；相同/相近資訊合併成一筆呈現。
 """
@@ -66,6 +69,72 @@ def fetch_met(lat, lon):
         print("MET fail", lat, lon, e)
         return {}
 
+CWA_ELEMENTS = {  # 元素名（新舊版 schema 都認）-> 內部欄位
+    "溫度": "temp", "Temperature": "temp", "T": "temp",
+    "3小時降雨機率": "pop", "ProbabilityOfPrecipitation": "pop", "PoP3h": "pop",
+    "相對濕度": "humidity", "RelativeHumidity": "humidity", "RH": "humidity",
+    "體感溫度": "feels", "ApparentTemperature": "feels", "AT": "feels",
+}
+def _cwa_num(v):
+    try:
+        f = float(v)
+        return f if -50 < f < 60 or f >= 0 else None
+    except (TypeError, ValueError):
+        return None
+def parse_cwa(d):
+    """解析 F-D0047 回傳 -> {鄉鎮名: {YYYY-MM-DDTHH: {temp,pop,...}}}。
+    逐 3 小時時段展開到涵蓋的每個小時；schema 大小寫新舊版都處理。"""
+    out = {}
+    records = d.get("records") or {}
+    locs = records.get("Locations") or records.get("locations") or []
+    for group in locs:
+        for loc in group.get("Location") or group.get("location") or []:
+            name = loc.get("LocationName") or loc.get("locationName")
+            if not name:
+                continue
+            hours = out.setdefault(name, {})
+            for el in loc.get("WeatherElement") or loc.get("weatherElement") or []:
+                field = CWA_ELEMENTS.get(el.get("ElementName") or el.get("elementName") or "")
+                if not field:
+                    continue
+                for slot in el.get("Time") or el.get("time") or []:
+                    start = slot.get("StartTime") or slot.get("startTime") or slot.get("DataTime") or slot.get("dataTime") or ""
+                    end = slot.get("EndTime") or slot.get("endTime") or start
+                    vals = slot.get("ElementValue") or slot.get("elementValue") or []
+                    raw = None
+                    if vals:
+                        v0 = vals[0]
+                        raw = next((v0[k] for k in v0 if k.lower() not in ("measures",)), None) if isinstance(v0, dict) else v0
+                    num = _cwa_num(raw)
+                    if num is None or len(start) < 13:
+                        continue
+                    try:
+                        t0 = datetime.fromisoformat(start[:19]); t1 = datetime.fromisoformat(end[:19])
+                    except ValueError:
+                        continue
+                    t = t0.replace(minute=0, second=0)
+                    while t < t1 or t == t0.replace(minute=0, second=0):
+                        hours.setdefault(t.strftime("%Y-%m-%dT%H"), {})[field] = num
+                        t += timedelta(hours=1)
+                        if t > t0 + timedelta(hours=12):
+                            break
+    return out
+def fetch_cwa():
+    """中央氣象署苗栗鄉鎮預報；沒 CWA_API_KEY 或失敗回 {}（不影響其他來源）。"""
+    key = os.environ.get("CWA_API_KEY", "").strip()
+    if not key:
+        print("CWA skip: no CWA_API_KEY")
+        return {}
+    try:
+        q = urllib.parse.urlencode({"Authorization": key, "format": "JSON"})
+        d = get("https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-013?" + q)
+        parsed = parse_cwa(d)
+        print("CWA towns:", len(parsed))
+        return parsed
+    except Exception as e:
+        print("CWA fail:", type(e).__name__)  # 不印例外全文，避免 URL 含 key 外洩到 log
+        return {}
+
 def med(vals):
     vals = [v for v in vals if v is not None]
     return round(statistics.median(vals), 1) if vals else None
@@ -86,7 +155,7 @@ def first_not_none(*vals):
     """第一個非 None 值（中位數剛好 0 時不能被 or 換掉）。"""
     return next((v for v in vals if v is not None), None)
 
-def build_town(name, lat, lon):
+def build_town(name, lat, lon, cwa=None):
     d, met = fetch_om(lat, lon), fetch_met(lat, lon)
     cur, h = d["current"], d["hourly"]
     def hv(var, i):
@@ -101,6 +170,9 @@ def build_town(name, lat, lon):
         temps = hv("temperature_2m", i)
         if met.get(key, (None, None))[0] is not None:
             temps.append(met[key][0])
+        cwa_h = (cwa or {}).get(key, {})
+        if cwa_h.get("temp") is not None:
+            temps.append(cwa_h["temp"])
         if i == start:
             cur_temps = temps
         prec_h = hv("precipitation", i)
@@ -109,7 +181,7 @@ def build_town(name, lat, lon):
         is_day_h = h.get("is_day_best_match") or []
         hourly.append({
             "time": h["time"][i], "temp": med(temps), "temp_range": spread(temps),
-            "pop": med(hv("precipitation_probability", i)), "precip": med(prec_h),
+            "pop": med(hv("precipitation_probability", i) + ([cwa_h["pop"]] if cwa_h.get("pop") is not None else [])), "precip": med(prec_h),
             "code": majority(hv("weather_code", i)), "wind": med(hv("wind_speed_10m", i)),
             "is_day": is_day_h[i] if i < len(is_day_h) else cur.get("is_day"),
             "n": len([t for t in temps if t is not None]),
@@ -150,10 +222,11 @@ def main():
     # 18 鄉鎮並行抓（6 執行緒）：序列抓最壞耗時會超過每小時排程間隔，
     # 並行後最壞約 3 輪 × 單鄉鎮最壞（兩來源各 48 秒）≈ 5 分鐘內。
     # executor.map 保證結果順序與 TOWNS 一致。
+    cwa_all = fetch_cwa()
     def build_or_old(town):
         name, lat, lon = town
         try:
-            return build_town(name, lat, lon), None
+            return build_town(name, lat, lon, cwa_all.get(name)), None
         except Exception as e:
             print("TOWN FAIL", name, e)
             return old_towns.get(name), name  # 沿用舊資料，前端照常顯示 18 鄉鎮
@@ -167,7 +240,8 @@ def main():
         print("all towns failed, keep old weather-data.json untouched")
         sys.exit(1)
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
-           "source": "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併",
+           "source": ("Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
+                      if cwa_all else "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併"),
            "towns": towns}
     if failed:
         out["partial_failures"] = failed
