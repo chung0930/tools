@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全台天氣</title>
-<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每小時自動更新">
+<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 10 分鐘自動更新">
 <meta name="theme-color" content="#2d3748">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="weather-icon.svg" type="image/svg+xml">
@@ -139,6 +139,25 @@ tbody tr:hover{background:rgba(255,255,255,.08)}
 td .wicon{width:1.5em;height:1.5em}
 .periods td{white-space:normal;line-height:1.5}
 .periods{min-width:560px}
+/* 按下去不要瀏覽器預設藍塊：點擊高亮全透明，focus/active 改柔和暖黃 */
+*{-webkit-tap-highlight-color:transparent!important}
+button,a,select,input,summary,label{-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2px solid rgba(255,224,138,.85);outline-offset:2px}
+button:active,.ov:active,.chip:active,summary:active{filter:brightness(1.15)}
+.selrow select:focus,.selrow input:focus{border-color:#ffe08a;box-shadow:0 0 0 3px rgba(255,224,138,.35)}
+::selection{background:rgba(255,224,138,.45)}
+/* 設定按鈕：只轉齒輪圖示，不整顆連文字一起歪 */
+.gear:hover{transform:none}
+.gear .wicon{transition:transform .35s}
+.gear:hover .wicon{transform:rotate(40deg)}
+.gear:active{transform:scale(.97)}
+/* 設定選單對齊：左邊文字吃滿、右邊控制項固定不擠壓不換行 */
+.opt>span:first-child{flex:1 1 auto;min-width:0;line-height:1.45}
+.opt>.locbtn,.opt>.sw,.opt>.seg{flex:0 0 auto;align-self:center}
+.seg button{white-space:nowrap}
+.opt .od{line-height:1.4}
+@media(max-width:520px){.seg button{padding:7px 10px;font-size:.88rem}.opt{gap:10px}}
 @media(max-width:520px){.stat b{font-size:.98rem}.stat .wicon{width:1.15em;height:1.15em}table{font-size:.88rem}th,td{padding:8px}.periods td:first-child{white-space:nowrap;font-weight:700}}
 </style>
 </head>
@@ -155,7 +174,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 <canvas id="fx"></canvas>
 <main>
 <div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 全台天氣</h1>
-<p class="sub" id="updated">資料時間載入中… · 每小時自動更新</p></div>
+<p class="sub" id="updated">資料時間載入中… · 每 10 分鐘自動更新</p></div>
 <button class="gear" id="gear" aria-label="設定子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span>設定</button></div>
 <div class="menu" id="menu"><div class="panel">
   <div class="opt"><span><span data-icon="pin">📍</span> 定位到最近村里<span class="od">用目前位置找最近的村里，位置不會儲存</span></span><button class="locbtn" id="locbtn">定位</button></div>
@@ -188,7 +207,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <details class="fold" id="secOv"><summary id="ovTitle">本縣市一覽（目前溫度 · 降雨機率，點選切換）</summary>
     <div class="foldbody"><div class="overview" id="overview"></div></div></details>
 </section>
-<p class="foot" id="foot">鄉鎮資料：Open-Meteo 四模型＋MET Norway＋中央氣象署鄉鎮預報，六來源比對合併，每小時自動更新；村里資料：選村里時即時抓 Open-Meteo 四模型＋MET Norway 合併 · <a href="index.html">回首頁</a></p>
+<p class="foot" id="foot">鄉鎮資料：Open-Meteo 四模型＋MET Norway＋中央氣象署鄉鎮預報，六來源比對合併，每 10 分鐘自動更新；村里資料：選村里時即時抓 Open-Meteo 四模型＋MET Norway 合併 · <a href="index.html">回首頁</a></p>
 <p class="foot">免責聲明：本頁為多模型資料合併，僅供參考；實際天氣以中央氣象署官方預報為準，災害天氣請依官方警特報。</p>
 </main>
 <div id="toast" role="status"></div>
@@ -378,12 +397,39 @@ function render(i,preserve){
     [hTemps.length?fmtT(Math.max(...hTemps))+" / "+fmtT(Math.min(...hTemps)):"--","48 小時最高 / 最低","thermometer"],
     [t.hourly.reduce((a,h)=>a+(num(h.precip)||0),0).toFixed(1)+" mm","48 小時累積降雨","droplet"]];
   $("stats").innerHTML=stats.map((x,j)=>`<div class="stat"><b>${iconHTML(x[2])}${x[0]}</b><span>${x[1]}</span></div>`).join("");
-  const maxPop=Math.max(0,...t.hourly.map(h=>num(h.pop)??0));
-  const ease=t.hourly.findIndex(h=>(num(h.pop)??0)<50);
-  const warm=t.hourly.filter(h=>num(h.temp)!=null).reduce((a,h)=>!a||h.temp>a.temp?h:a,null)||t.hourly[0];
-  const rainAdvice=(curPop??0)>=70?"降雨機率很高，出門記得帶傘":(curPop??0)>=40?"有機會下雨，帶把傘比較保險":(curPop??0)>=20?"降雨機會不高":"降雨機會低";
-  const easeText=ease>0?`約 ${t.hourly[ease].time.slice(5,10).replace("-","/")} ${t.hourly[ease].time.slice(11,13)} 時起降雨機率降到 50% 以下`:ease===0?"目前降雨機率已低於 50%":"未來 48 小時降雨機率都在 50% 以上";
-  $("conclusion").textContent=`現在${desc}，${fmtT(c.temp)}（體感 ${fmtT(c.feels)}），${rainAdvice}；48 小時最高降雨機率 ${maxPop.toFixed(0)}%，${easeText}。最暖是 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${fmtT(warm.temp)}。`;
+  /* 結論講人話：先幫使用者算好、講好，不丟數字讓他自己統計 */
+  const pad=n=>String(n).padStart(2,"0");
+  const dateStr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  const dayLabel=ds=>{const now=new Date(),t0=dateStr(now),
+    t1=dateStr(new Date(now.getTime()+864e5)),t2=dateStr(new Date(now.getTime()+2*864e5)),
+    y1=dateStr(new Date(now.getTime()-864e5));
+    return ds===t0?"今天":ds===t1?"明天":ds===t2?"後天":ds===y1?"昨天":
+      (+ds.slice(5,7))+"月"+(+ds.slice(8,10))+"日"};
+  const periodWord=hh=>hh<5?"夜裡":hh<8?"清晨":hh<11?"早上":hh<14?"中午前後":hh<17?"下午":hh<19?"傍晚":hh<22?"晚上":"夜裡";
+  const whenLabel=h=>dayLabel(h.time.slice(0,10))+periodWord(+h.time.slice(11,13));
+  const approx=v=>num(v)==null?"--":"約 "+Math.round(cvT(v))+"°"+SET.unit;
+  const maxPopH=t.hourly.filter(h=>num(h.pop)!=null)
+    .reduce((a,h)=>!a||h.pop>a.pop?h:a,null);
+  const warm=t.hourly.filter(h=>num(h.temp)!=null)
+    .reduce((a,h)=>!a||h.temp>a.temp?h:a,null)||t.hourly[0];
+  const coldSoon=t.hourly.slice(0,12).filter(h=>num(h.temp)!=null)
+    .reduce((a,h)=>!a||h.temp<a.temp?h:a,null);
+  const feel=num(c.feels)??num(c.temp);
+  const cloth=feel==null?"":feel<=10?"外面很冷，厚外套穿好":feel<=16?"有點涼，記得加件外套":
+    feel<=22?"溫度還算舒服":feel<=28?"有點熱，穿涼快一點":"很熱，注意防曬多喝水";
+  const windNote=(num(c.wind)??0)>=35?"，風滿大的，騎車小心":(num(c.wind)??0)>=25?"，風有點大":"";
+  let rainSentence;
+  if(!maxPopH||maxPopH.pop<30)rainSentence="接下來兩天不太會下雨，不用特別帶傘";
+  else if(maxPopH.pop<50)rainSentence=`${whenLabel(maxPopH)}有機會下雨（機率約 ${Math.round(maxPopH.pop)}%），帶把傘比較保險`;
+  else rainSentence=`${whenLabel(maxPopH)}最容易下雨（機率約 ${Math.round(maxPopH.pop)}%），出門記得帶傘`;
+  const warmDiff=(num(warm?.temp)!=null&&num(c.temp)!=null)?warm.temp-c.temp:0;
+  const warmSentence=warm?`${whenLabel(warm)}最暖，${approx(warm.temp)}`+
+    (warmDiff>=3?`，比現在暖 ${Math.round(Math.abs(cvT(warm.temp)-cvT(c.temp)))} 度左右`:""):"";
+  const coldSentence=(coldSoon&&num(c.temp)!=null&&c.temp-coldSoon.temp>=3)?
+    `${whenLabel(coldSoon)}會降到${approx(coldSoon.temp)}，注意保暖`:"";
+  $("conclusion").textContent=
+    `現在外面${desc}，${approx(c.temp)}（體感${approx(c.feels)}），${cloth}${windNote}。`+
+    rainSentence+"。"+[warmSentence,coldSentence].filter(Boolean).join("；")+"。";
   /* 時段摘要：依時間順序取接下來的夜裡/早上/下午/晚上各一段 */
   const slotOf=h=>{const hh=+h.time.slice(11,13);return hh<6?["夜裡","00–06 時"]:hh<12?["早上","06–12 時"]:hh<18?["下午","12–18 時"]:["晚上","18–24 時"]};
   const groups=[];let gk=null;
@@ -397,7 +443,7 @@ function render(i,preserve){
     const pp=Math.max(0,...gr.hs.map(h=>num(h.pop)??0));
     const pr=gr.hs.reduce((a,h)=>a+(num(h.precip)||0),0);
     const pw=Math.max(0,...gr.hs.map(h=>num(h.wind)??0));
-    return `<tr><td>${gr.date} ${gr.nm}<br><span style="opacity:.8;font-size:.82rem">${gr.rg}</span></td><td>${iconHTML(pDay?pdI:pnI)} ${pd}</td><td>${ts.length?fmtT(Math.min(...ts))+" – "+fmtT(Math.max(...ts)):"--"}</td><td>最高 ${pp.toFixed(0)}%<br>累積 ${pr.toFixed(1)} mm</td><td>最高 ${pw.toFixed(0)} km/h</td></tr>`}).join("");
+    return `<tr><td>${dayLabel(gr.hs[0].time.slice(0,10))} ${gr.nm}<br><span style="opacity:.8;font-size:.82rem">${gr.date} · ${gr.rg}</span></td><td>${iconHTML(pDay?pdI:pnI)} ${pd}</td><td>${ts.length?fmtT(Math.min(...ts))+" – "+fmtT(Math.max(...ts)):"--"}</td><td>最高 ${pp.toFixed(0)}%<br>累積 ${pr.toFixed(1)} mm</td><td>最高 ${pw.toFixed(0)} km/h</td></tr>`}).join("");
   $("overview").innerHTML=DATA.towns.map((x,j)=>({x,j})).filter(({x})=>(x.county||"苗栗縣")===curCounty()).sort((a,b)=>(num(b.x.current.temp)??-999)-(num(a.x.current.temp)??-999))
     .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="selectTown(${j},null,false,true);scrollTop()"><span>${iconHTML(x.current.is_day?d:n)} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>${iconHTML("droplet","sm")}降雨機率 ${num(x.hourly[0]?.pop)??0}%</span></button>`}).join("");
   /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
@@ -406,7 +452,7 @@ function render(i,preserve){
   const H=t.hourly;
   $("hours").innerHTML=H.map((h,j)=>{const[hd,d,n]=info(h.code);
     const range=(num(h.temp_range?.[0])!=null&&num(h.temp_range?.[1])!=null)?cvT(h.temp_range[0]).toFixed(1)+"–"+cvT(h.temp_range[1]).toFixed(1)+"°"+SET.unit:"--";
-    return `<tr><td>${h.time.slice(5,10).replace("-","/")} ${h.time.slice(11,13)}:00${j===0?"（現在）":""}</td><td>${iconHTML(h.is_day?d:n)} ${hd}</td><td><b>${num(h.temp)==null?"--":cvT(h.temp).toFixed(1)+"°"+SET.unit}</b></td><td>${range}</td><td>${num(h.pop)==null?"--":Math.round(h.pop)+"%"}</td><td>${num(h.precip)==null?"--":h.precip+" mm"}</td><td>${num(h.wind)==null?"--":Math.round(h.wind)+" km/h"}</td></tr>`}).join("");
+    return `<tr><td>${dayLabel(h.time.slice(0,10))} ${h.time.slice(11,13)}:00${j===0?"（現在）":""}</td><td>${iconHTML(h.is_day?d:n)} ${hd}</td><td><b>${num(h.temp)==null?"--":cvT(h.temp).toFixed(1)+"°"+SET.unit}</b></td><td>${range}</td><td>${num(h.pop)==null?"--":Math.round(h.pop)+"%"}</td><td>${num(h.precip)==null?"--":h.precip+" mm"}</td><td>${num(h.wind)==null?"--":Math.round(h.wind)+" km/h"}</td></tr>`}).join("");
   renderUpdated();
 }
 addEventListener("keydown",e=>{if(!DATA||["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
@@ -645,22 +691,23 @@ $("locbtn").onclick=locate;
 
 /* 資料時間顯示＋到點自動抓新資料（不整頁重整） */
 const pad2=n=>String(n).padStart(2,"0");
-/* 排程是台北時間每小時 :17（UTC+8 無夏令時間）：先換算台北牆鐘找邊界，
-   再換回絕對時間，非整點時區（如 +5:30）顯示與檢查才正確（第二輪 11） */
+/* 排程每 10 分鐘一輪（cron 每 10 分鐘，整點後 0/10/20… 分；GitHub 排程常延遲，可能跳輪）：
+   先換算台北牆鐘找邊界，再換回絕對時間，非整點時區顯示與檢查才正確 */
 function taipeiBoundary(now){const tp=now.getTime()+8*36e5,d=new Date(tp);
-  d.setUTCMinutes(17,0,0);if(d.getTime()>tp)d.setUTCHours(d.getUTCHours()-1);
+  d.setUTCMinutes(Math.floor(d.getUTCMinutes()/10)*10,0,0);
   return new Date(d.getTime()-8*36e5)}
 function renderUpdated(){
   if(!DATA)return;
   const t=new Date(DATA.updated_at),now=new Date();
-  const next=new Date(taipeiBoundary(now).getTime()+36e5);
+  const next=new Date(taipeiBoundary(now).getTime()+6e5);
   const mins=Math.max(1,Math.ceil((next-now)/6e4));
   let villNote="";
   if(curVill&&VIEW&&VIEW.fetched_at){const vt=new Date(VIEW.fetched_at);
     villNote=` · 村里即時資料 ${pad2(vt.getHours())}:${pad2(vt.getMinutes())} 抓取`} /* 村里資料新舊看得到（9） */
-  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每小時自動更新，下次約 ${pad2(next.getHours())}:${pad2(next.getMinutes())}（約 ${mins} 分鐘後）`;
+  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每 10 分鐘自動更新，下次約 ${pad2(next.getHours())}:${pad2(next.getMinutes())}（約 ${mins} 分鐘後）`;
   const ageH=(now-t)/36e5,st=$("stale"),notes=[];
-  if(ageH>2)notes.push(`資料已約 ${Math.floor(ageH)} 小時未更新，顯示的是上次資料`);
+  if(ageH>1)notes.push(`資料已約 ${Math.floor(ageH)} 小時未更新，顯示的是上次資料`);
+  else if(ageH>0.85)notes.push(`資料已約 ${Math.round(ageH*60)} 分鐘未更新，顯示的是上次資料`);
   /* 部分鄉鎮本輪抓失敗沿用舊資料，要講明是哪幾個（第二輪 6） */
   if(Array.isArray(DATA.partial_failures)&&DATA.partial_failures.length)
     notes.push(`${DATA.partial_failures.join("、")} 本輪更新失敗，顯示的是上次資料`);
@@ -675,8 +722,8 @@ function toast(txt){
 let checkingUpdate=false;
 async function checkForUpdate(force){
   if(!DATA||checkingUpdate)return;
-  /* 到了每小時 17 分、且手上資料還是上一輪的，才需要檢查；
-     GitHub 排程可能延遲，所以新資料到之前每分鐘再查一次 */
+  /* 過了下一個 10 分鐘邊界、且手上資料還是上一輪的，才需要檢查；
+     GitHub 排程可能延遲甚至跳輪，所以新資料到之前每分鐘再查一次 */
   const boundary=taipeiBoundary(new Date());
   if(!force&&new Date(DATA.updated_at)>=boundary)return;
   checkingUpdate=true;
