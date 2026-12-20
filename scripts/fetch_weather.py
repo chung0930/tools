@@ -654,7 +654,11 @@ def fetch_om_all():
             return [None] * len(chunk)
         try:
             return fetch_om_batch(chunk)
+        except SourcePaused:
+            return [None] * len(chunk)  # 來源 429 長暫停：整批放棄墊舊資料，不拆批逐個試、不洗版
         except Exception as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+                return [None] * len(chunk)  # 429 已長暫停，拆批只會更兇
             log_error("open-meteo", e, label=f"batch {chunk[0][0]}{chunk[0][1]} size={len(chunk)}")
             if len(chunk) == 1:
                 return [None]
@@ -677,6 +681,9 @@ def fetch_om_all():
               "retrying singly:", "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
     for round_no, wait in enumerate((60,), 1):  # 只補抓一輪，寧可墊舊資料不硬打
         if not missing or past_deadline():
+            break
+        if LIMITER.paused_until.get("open-meteo", 0) - time.time() > 120:
+            print("OM paused long (429), skip retry round, fall back to previous data")
             break
         time.sleep(wait)
         still = []
