@@ -204,9 +204,13 @@ body.day .card{background:rgba(16,52,84,.38)}
 .hour .curve{height:38px;position:relative}
 .hour .dot{position:absolute;left:50%;width:7px;height:7px;border-radius:50%;background:#ffd93d;transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgba(255,217,61,.35)}
 .hour .t{font-weight:700;font-size:.98rem}
+.alerts{display:none;margin:10px 0}
+.alerts.on{display:block}
+.alert{background:rgba(180,60,40,.32);border:1px solid rgba(255,170,130,.55);border-radius:14px;padding:10px 14px;margin:6px 0;line-height:1.55}
+.alert b{color:#ffd9c4}
 .dayrow{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12)}
 .dayrow:last-of-type{border-bottom:none}
-.dayrow .dw{flex:0 0 60px;font-weight:600}
+.dayrow .dw{flex:0 0 70px;font-weight:600}
 .dayrow .dw small{display:block;font-weight:400;opacity:.75;font-size:.75rem}
 .dayrow .dp{flex:0 0 46px;white-space:nowrap;color:#a8d8ff;font-size:.85rem}
 .dayrow .di{flex:0 0 auto;display:flex;gap:2px}
@@ -279,6 +283,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <label>村里<select id="villSel" aria-label="選擇村里"></select></label>
   <label style="flex:1 1 120px">搜尋村里<input id="villSearch" type="search" placeholder="輸入村里名（本縣市）…" aria-label="搜尋村里"></label>
 </div>
+<div class="alerts" id="alerts" role="alert"></div>
 <section id="panel">
   <div class="hero">
     <div class="town" id="town">—</div>
@@ -523,11 +528,38 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
   if(feelPart)firstBits.push(feelPart);
   const tail=[warmSentence,coldSentence].filter(Boolean).join("；");
   $("conclusion").textContent=firstBits.join("，")+"。"+rainSentence+"。"+(tail?tail+"。":"");
-  /* 接下來幾天：只有 48 小時資料，顯示到後天為止，不假造更後面的天氣 */
+  /* 警特報橫幅：只顯示所選縣市相關，講人話（中央氣象署 W-C0033-001） */
+  const norm=s2=>String(s2||"").replace(/臺/g,"台");
+  const myAlerts=(Array.isArray(DATA.alerts)?DATA.alerts:[]).filter(a=>a&&norm(a.county)===norm(curCounty()));
+  const advice=ph=>/雨/.test(ph)?"出門帶傘，低窪地區注意積水":/低溫|寒/.test(ph)?"注意保暖，老人小孩多留意":
+    /高溫/.test(ph)?"注意防曬多喝水，避開中午大太陽":/強風|颱風/.test(ph)?"固定好戶外物品，騎車開車小心":
+    /濃霧/.test(ph)?"能見度差，開車放慢開霧燈":"留意最新天氣消息";
+  const whenTxt=iso=>{if(!iso||iso.length<13)return"";return dayLabel(iso.slice(0,10))+periodWord(+iso.slice(11,13))};
+  $("alerts").className="alerts"+(myAlerts.length?" on":"");
+  $("alerts").innerHTML=myAlerts.map(a=>
+    `<div class="alert"><b>⚠ ${esc(curCounty())}${esc(a.phenomena)}${esc(a.significance||"")}</b>`+
+    (a.end?`，到${whenTxt(a.end)}為止`:"")+`。${advice(a.phenomena)}。</div>`).join("");
+  /* 接下來幾天：有中央氣象署 1 週預報就顯示 7 天，沒有退回 48 小時，不假造 */
+  const week=["週日","週一","週二","週三","週四","週五","週六"];
+  const wk=Array.isArray(DATA.towns[i].weekly)?DATA.towns[i].weekly.filter(r=>Array.isArray(r)&&r.length>=6):[];
+  if(wk.length>=4){
+    const rows=wk.slice(0,7);
+    const los=rows.map(r=>num(r[1])).filter(v=>v!=null),his=rows.map(r=>num(r[2])).filter(v=>v!=null);
+    const allLo=Math.min(...los),allHi=Math.max(...his),span=Math.max(1,allHi-allLo);
+    $("days").innerHTML=rows.map(r=>{
+      const ds=r[0],lo=num(r[1]),hi=num(r[2]),pp=num(r[3]);
+      const wd=week[new Date(ds+"T12:00").getDay()];
+      const left=lo==null?0:((lo-allLo)/span*100),width=(lo==null||hi==null)?6:Math.max(6,(hi-lo)/span*100);
+      return `<div class="dayrow"><div class="dw">${dayLabel(ds)}<small>${wd} ${+ds.slice(5,7)}/${+ds.slice(8,10)}</small></div>`+
+        `<div class="dp">${iconHTML("droplet","sm")}${pp==null?"--":pp.toFixed(0)+"%"}</div>`+
+        `<div class="di">${iconHTML(info(r[4])[1])}${iconHTML(info(r[5])[2])}</div>`+
+        `<div class="dlo">${fmtT(lo,0)}</div><div class="bar"><i style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></i></div>`+
+        `<div class="dhi">${fmtT(hi,0)}</div></div>`}).join("");
+    $("daynote").textContent="接下來 7 天是中央氣象署鄉鎮 1 週預報，越後面越不準，出門前再看一次。";
+  }else{
   const byDay={};t.hourly.forEach(h=>{(byDay[h.time.slice(0,10)]=byDay[h.time.slice(0,10)]||[]).push(h)});
   const dayKeys=Object.keys(byDay).sort();
   const allLo=Math.min(...hTemps),allHi=Math.max(...hTemps),span=Math.max(1,allHi-allLo);
-  const week=["週日","週一","週二","週三","週四","週五","週六"];
   $("days").innerHTML=dayKeys.map(ds=>{
     const hs=byDay[ds],ts=hs.map(h=>num(h.temp)).filter(v=>v!=null);
     if(!ts.length)return"";
@@ -544,6 +576,7 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
       `<div class="dhi">${fmtT(hi,0)}</div></div>`}).join("");
   const lastDay=dayKeys[dayKeys.length-1],lastH=t.hourly[t.hourly.length-1];
   $("daynote").textContent=`資料到${dayLabel(lastDay)} ${+lastH.time.slice(11,13)} 時為止（共 48 小時），更後面的天氣還沒有資料，不亂猜。`;
+  }
   /* 逐時橫向捲動：未來 24 小時每小時一格，溫度點高低成曲線 */
   const h24=t.hourly.slice(0,24),t24=h24.map(h=>num(h.temp)).filter(v=>v!=null);
   const lo24=Math.min(...t24),hi24=Math.max(...t24),sp24=Math.max(1,hi24-lo24);

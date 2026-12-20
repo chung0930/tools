@@ -419,7 +419,9 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
 GLOBAL_MIN_INTERVAL = 0.6  # 秒；全域上限約 1.7 req/s
 SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.6, "cwa": 0.8}  # 秒/請求（同來源）
 # 秒；配合 20 分鐘節奏：CWA 快取 30 分鐘＝約每兩輪才真抓一次，省額度防封
-SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60}
+SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60,
+    "cwa-alerts": 15*60,  # 警特報每輪(20分)抓1次，快取15分防重複打
+    "cwa-weekly": 6*3600}  # 1週預報22縣市快取6小時，每天約88次，額度保守
 class RateLimiter:
     def __init__(self):
         self.lock = threading.Lock()
@@ -776,6 +778,137 @@ def fetch_cwa_all():
     print("CWA towns:", len(out), "unmatched:", "、".join(unmatched) if unmatched else "none")
     return out
 
+
+# --- CWA 警特報（W-C0033-001，每輪只抓 1 次）＋鄉鎮 1 週預報（F-D0047 單數+2）---
+# 額度：警特報 72 次/天、1週 22 縣市快取 6 小時約 88 次/天，
+# 加既有鄉鎮約 792 次/天，總計約 950 次/天，遠低於每日 2 萬次。
+def _first_val(vals):
+    if not vals: return None
+    v0 = vals[0]
+    if isinstance(v0, dict):
+        return next((v0[k] for k in v0 if k.lower() not in ("measures",)), None)
+    return v0
+
+def parse_cwa_alerts(d):
+    """W-C0033-001 -> [{county,phenomena,significance,start,end}]，欄位大小寫容錯。"""
+    out = []
+    if not isinstance(d, dict):
+        raise TypeError(f"CWA alerts payload type {type(d).__name__}")
+    records = d.get("records") or {}
+    locs = records.get("location") or records.get("Location") or []
+    for loc in locs:
+        if not isinstance(loc, dict): continue
+        county = loc.get("locationName") or loc.get("LocationName") or ""
+        hc = loc.get("hazardConditions") or loc.get("HazardConditions") or {}
+        for hz in hc.get("hazards") or hc.get("Hazards") or []:
+            info = hz.get("info") or hz.get("Info") or {}
+            vt = hz.get("validTime") or hz.get("ValidTime") or {}
+            phen = info.get("phenomena") or info.get("Phenomena") or ""
+            sig = info.get("significance") or info.get("Significance") or ""
+            if not phen: continue
+            out.append({"county": county, "phenomena": str(phen), "significance": str(sig),
+                        "start": str(vt.get("startTime") or vt.get("StartTime") or "")[:16],
+                        "end": str(vt.get("endTime") or vt.get("EndTime") or "")[:16]})
+    return out
+
+def fetch_cwa_alerts():
+    key = os.environ.get("CWA_API_KEY", "").strip()
+    if not key:
+        print("CWA alerts skip: no CWA_API_KEY"); return []
+    q = urllib.parse.urlencode({"Authorization": key, "format": "JSON"})
+    d = get("https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?" + q, timeout=30)
+    alerts = parse_cwa_alerts(d)
+    print("CWA alerts:", len(alerts))
+    progress("cwa-alerts", 1, 1)
+    return alerts
+
+CWA_WEEKLY_ELEMENTS = {
+    "天氣現象": "wx", "Weather": "wx",
+    "最高溫度": "hi", "MaxTemperature": "hi", "最高溫": "hi",
+    "最低溫度": "lo", "MinTemperature": "lo", "最低溫": "lo",
+    "12小時降雨機率": "pop", "ProbabilityOfPrecipitation": "pop", "PoP12h": "pop",
+    "天氣預報綜合描述": "desc", "WeatherDescription": "desc",
+}
+def wx_code(text):
+    """CWA 天氣現象文字 -> WMO weather_code（前端圖示對照用）。"""
+    t = str(text or "")
+    if "雷" in t: return 95
+    if "雪" in t: return 71
+    if "霧" in t: return 45
+    if "雨" in t: return 61
+    if t.startswith("晴") and "多雲" not in t: return 0
+    if "晴" in t: return 2
+    if "陰" in t: return 3
+    if "多雲" in t: return 2
+    return 3
+
+def parse_cwa_weekly(d):
+    """F-D0047 1週預報 -> {鄉鎮名: [[date,lo,hi,pop,dayCode,nightCode,desc],...]}（依日期聚合12小時時段）。"""
+    out = {}
+    if not isinstance(d, dict):
+        raise TypeError(f"CWA weekly payload type {type(d).__name__}")
+    records = d.get("records") or {}
+    locs = records.get("Locations") or records.get("locations") or []
+    for group in locs:
+        for loc in group.get("Location") or group.get("location") or []:
+            name = loc.get("LocationName") or loc.get("locationName")
+            if not name: continue
+            days = {}
+            for el in loc.get("WeatherElement") or loc.get("weatherElement") or []:
+                field = CWA_WEEKLY_ELEMENTS.get(el.get("ElementName") or el.get("elementName") or "")
+                if not field: continue
+                for slot in el.get("Time") or el.get("time") or []:
+                    start = slot.get("StartTime") or slot.get("startTime") or ""
+                    if len(start) < 13: continue
+                    date, hour = start[:10], int(start[11:13])
+                    raw = _first_val(slot.get("ElementValue") or slot.get("elementValue") or [])
+                    if raw is None: continue
+                    day = days.setdefault(date, {"lo": None, "hi": None, "pop": None,
+                                                  "day_wx": None, "night_wx": None, "desc": None})
+                    if field in ("lo", "hi"):
+                        num = _cwa_num(raw, "temp")
+                        if num is not None:
+                            day[field] = num if day[field] is None else (min(day[field], num) if field == "lo" else max(day[field], num))
+                    elif field == "pop":
+                        num = _cwa_num(raw, "pop")
+                        if num is not None:
+                            day["pop"] = num if day["pop"] is None else max(day["pop"], num)
+                    elif field == "wx":
+                        day["day_wx" if 6 <= hour < 18 else "night_wx"] = str(raw)
+                    elif field == "desc" and day["desc"] is None:
+                        day["desc"] = str(raw)[:60]
+            rows = [[date, v["lo"], v["hi"], v["pop"],
+                     wx_code(v["day_wx"] or v["night_wx"]), wx_code(v["night_wx"] or v["day_wx"]),
+                     v["desc"]] for date, v in sorted(days.items())]
+            if rows: out[name] = rows[:8]
+    return out
+
+def fetch_cwa_weekly_all():
+    """22 縣市 1 週預報（代碼=3天代碼+2），循序抓配合全域節流；沒 key 回 {}。"""
+    key = os.environ.get("CWA_API_KEY", "").strip()
+    if not key:
+        print("CWA weekly skip: no CWA_API_KEY"); return {}
+    def one(item):
+        county, code = item
+        try:
+            q = urllib.parse.urlencode({"Authorization": key, "format": "JSON"})
+            d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{int(code)+2:03d}?" + q, timeout=30)
+            return county, parse_cwa_weekly(d)
+        except Exception as e:
+            log_error("cwa", e, label=county + " weekly")
+            return county, {}
+    canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
+    out, done = {}, 0
+    with ThreadPoolExecutor(max_workers=1) as ex:
+        for county, towns in ex.map(one, CWA_CODES.items()):
+            done += 1
+            progress("cwa-weekly", done, len(CWA_CODES))
+            for name, rows in towns.items():
+                k = canonical.get((county, name.replace("臺", "台")))
+                if k: out[k] = rows
+    print("CWA weekly towns:", len(out))
+    return out
+
 def med(vals):
     vals = [v for v in vals if v is not None]
     return round(statistics.median(vals), 1) if vals else None
@@ -898,6 +1031,9 @@ def main():
             log_error(source, e, label="whole source failed, fallback to previous data")
             return empty
     cwa_all = safe('cwa', lambda: cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all(), {})
+    has_key = bool(os.environ.get('CWA_API_KEY','').strip())
+    alerts = safe('cwa-alerts', lambda: cached('cwa-alerts', fetch_cwa_alerts) if has_key else fetch_cwa_alerts(), [])
+    weekly_all = safe('cwa-weekly', lambda: cached('cwa-weekly', fetch_cwa_weekly_all) if has_key else fetch_cwa_weekly_all(), {})
     om_all = safe('open-meteo', lambda: cached('open-meteo', fetch_om_all), [None] * len(TOWNS))
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
     # MET 逐點 368 筆：2 並行＋全域間隔 0.6s（全域上限約 1.7 req/s）；快取 3 小時
@@ -963,6 +1099,9 @@ def main():
                 continue
         failed.append(county + name)
         print("MISSING (no previous data):", county + name)
+    for town in towns:  # 1週預報掛到鄉鎮（墊底鄉鎮也掛，key 用縣市+鄉鎮名）
+        wk = weekly_all.get((town.get("county"), town.get("name")))
+        if wk: town["weekly"] = wk
     bad = len(failed) + len(fallback)
     if bad == len(TOWNS) or not towns:
         print("all towns failed, keep old weather-data.json untouched")
@@ -977,7 +1116,7 @@ def main():
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
            "source": ("Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
                       if cwa_all else "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併"),
-           "format": 2, "times": times, "towns": towns}
+           "format": 2, "times": times, "towns": towns, "alerts": alerts or []}
     if failed:
         out["partial_failures"] = failed
     if fallback:
