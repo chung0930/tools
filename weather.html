@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全台天氣</title>
-<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 10 分鐘自動更新">
+<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 20 分鐘自動更新">
 <meta name="theme-color" content="#334155">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="weather-icon.svg" type="image/svg+xml">
@@ -262,7 +262,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 <svg id="scene" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true"><path class="hill h1" d="M0,190 C240,110 420,230 720,170 C1020,110 1200,210 1440,150 L1440,320 L0,320 Z"/><path class="hill h2" d="M0,250 C260,190 520,285 820,235 C1100,190 1280,265 1440,230 L1440,320 L0,320 Z"/></svg>
 <main>
 <div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 全台天氣</h1>
-<p class="sub" id="updated">資料時間載入中… · 每 10 分鐘自動更新</p></div>
+<p class="sub" id="updated">資料時間載入中… · 每 20 分鐘自動更新</p></div>
 <button class="gear" id="gear" aria-label="設定子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span>設定</button></div>
 <div class="menu" id="menu" inert><div class="panel">
   <div class="opt"><span><span data-icon="pin">📍</span> 定位到最近村里<span class="od">用目前位置找最近的村里，位置不會儲存</span></span><button class="locbtn" id="locbtn">定位</button></div>
@@ -291,7 +291,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <div class="card"><h2>接下來幾天</h2><div id="days"></div><p class="daynote" id="daynote"></p></div>
   <div class="stats" id="stats"></div>
 </section>
-<p class="foot" id="foot">多來源合併，每 10 分鐘更新 · 僅供參考，以中央氣象署官方為準</p>
+<p class="foot" id="foot">多來源合併，每 20 分鐘更新 · 僅供參考，以中央氣象署官方為準</p>
 </main>
 <div id="toast" role="status"></div>
 <script>
@@ -468,7 +468,7 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
   $("desc").textContent=(villLoading&&curVill)?"村里天氣載入中…":
     desc+(SET.src&&rng?` · ${c.n_sources??"多"} 個來源估 ${cvT(rng[0]).toFixed(0)}–${cvT(rng[1]).toFixed(0)}°${SET.unit}`+(spread>=3?"（來源分歧較大）":spread<1.5?"（來源一致）":""):"");
   $("unit").textContent="°"+SET.unit;$("foot").style.display=SET.src?"":"none";
-  $("foot").textContent=(DATA.source||"多來源合併")+"，每 10 分鐘更新 · 僅供參考，以中央氣象署官方為準"; /* 來源文案跟實際資料走（第三輪 5） */
+  $("foot").textContent=(DATA.source||"多來源合併")+"，每 20 分鐘更新 · 僅供參考，以中央氣象署官方為準"; /* 來源文案跟實際資料走（第三輪 5） */
   countUp($("temp"),c.temp,instantTemp);
   const hTemps=t.hourly.map(h=>num(h.temp)).filter(v=>v!=null);
   const curPop=num(t.hourly[0]?.pop);
@@ -826,10 +826,10 @@ $("locbtn").onclick=locate;
 
 /* 資料時間顯示＋到點自動抓新資料（不整頁重整） */
 const pad2=n=>String(n).padStart(2,"0");
-/* 排程每 10 分鐘一輪（cron 每 10 分鐘，整點後 0/10/20… 分；GitHub 排程常延遲，可能跳輪）：
+/* A53 每 20 分鐘一輪（整點後 0/20/40 分邊界檢查新資料）：
    先換算台北牆鐘找邊界，再換回絕對時間，非整點時區顯示與檢查才正確 */
 function taipeiBoundary(now){const tp=now.getTime()+8*36e5,d=new Date(tp);
-  d.setUTCMinutes(Math.floor(d.getUTCMinutes()/10)*10,0,0);
+  d.setUTCMinutes(Math.floor(d.getUTCMinutes()/20)*20,0,0);
   return new Date(d.getTime()-8*36e5)}
 function renderUpdated(){
   if(!DATA)return;
@@ -837,9 +837,9 @@ function renderUpdated(){
   let villNote="";
   if(curVill&&VIEW&&VIEW.fetched_at){const vt=new Date(VIEW.fetched_at);
     villNote=` · 村里即時資料 ${pad2(vt.getHours())}:${pad2(vt.getMinutes())} 抓取`} /* 村里資料新舊看得到（9） */
-  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每 10 分鐘自動更新`;
+  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每 20 分鐘自動更新`;
   const ageMin=(now-t)/6e4,st=$("stale"),notes=[];
-  if(ageMin>25)notes.push(`資料已約 ${ageMin>=90?Math.round(ageMin/6)/10+" 小時":Math.round(ageMin)+" 分鐘"}未更新，顯示的是上次資料`); /* 10 分鐘節奏，25 分鐘沒新資料就警告（第三輪 25） */
+  if(ageMin>45)notes.push(`資料已約 ${ageMin>=90?Math.round(ageMin/6)/10+" 小時":Math.round(ageMin)+" 分鐘"}未更新，顯示的是上次資料`); /* 20 分鐘節奏，45 分鐘沒新資料就警告（漏兩輪才警告） */
   /* 部分鄉鎮失敗：橫幅只講數量＋是否含目前鄉鎮，不念整牆名單（第三輪 33） */
   const curName=DATA.towns[cur]?(DATA.towns[cur].county||"苗栗縣")+DATA.towns[cur].name:"";
   /* 舊版抓取腳本把墊底鄉鎮也列在 partial_failures：依鄉鎮是否還在資料裡分辨，不講錯話 */

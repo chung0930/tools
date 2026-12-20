@@ -415,7 +415,8 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
 # 原則：寧可慢、寧可墊舊資料，不硬打。收到 429 長時間暫停該來源，
 # 其他來源繼續；暫停超過本輪剩餘時間就放棄該來源用快取/墊底。
 SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.25, "cwa": 0.5}  # 秒/請求，全域間隔
-SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60}  # 秒
+# 秒；配合 20 分鐘節奏：CWA 快取 30 分鐘＝約每兩輪才真抓一次，省額度防封
+SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60}
 class RateLimiter:
     def __init__(self):
         self.lock = threading.Lock()
