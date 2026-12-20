@@ -13,7 +13,7 @@
 苗栗 18 鄉鎮沿用原手選座標。
 免責：多模型合併僅供參考，實際天氣以中央氣象署官方預報為準。
 """
-import json, os, statistics, sys, time, urllib.request, urllib.parse
+import json, os, statistics, sys, time, urllib.request, urllib.parse, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
@@ -397,16 +397,27 @@ CWA_CODES = {"宜蘭縣":"001","桃園市":"005","新竹縣":"009","苗栗縣":"
     "臺北市":"061","高雄市":"065","新北市":"069","臺中市":"073","臺南市":"077",
     "連江縣":"081","金門縣":"085"}
 
-def get(url, timeout=20):
+def get(url, timeout=20, retries=3):
     last = None
-    for attempt in range(3):
+    for attempt in range(retries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
                 return json.load(r)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in (429, 500, 502, 503, 504) or attempt >= retries - 1:
+                raise
+            wait = min(30, 2 ** attempt * 2)
+            try:
+                wait = max(wait, min(60, float(e.headers.get("Retry-After", 0))))
+            except (TypeError, ValueError):
+                pass
+            print(f"HTTP {e.code}, retry in {wait:.0f}s")
+            time.sleep(wait)
         except Exception as e:
             last = e
-            if attempt < 2:
-                time.sleep(attempt + 1)
+            if attempt < retries - 1:
+                time.sleep(2 ** attempt)
     raise last
 
 def fetch_om_batch(chunk):
@@ -426,20 +437,47 @@ def fetch_om_batch(chunk):
     return d
 
 def fetch_om_all():
-    """368 鄉鎮分 8 批（每批 46）並行；單批失敗拆半重試，再失敗該批回 None（沿用舊資料）。"""
+    """368 鄉鎮分 8 批（每批 46）並行；批次失敗拆半，落單的鄉鎮再逐點
+    循序退避重試（避免並行拆批把 429 打得更兇），全失敗才回 None 墊舊資料。"""
     chunks = [TOWNS[i:i+46] for i in range(0, len(TOWNS), 46)]
     def one(chunk):
         try:
             return fetch_om_batch(chunk)
         except Exception as e:
-            print("OM batch fail", chunk[0][0], chunk[0][1], type(e).__name__)
+            code = getattr(e, "code", "")
+            print("OM batch fail (chunk from", chunk[0][0], chunk[0][1], "size", len(chunk),
+                  type(e).__name__, code)
             if len(chunk) == 1:
                 return [None]
             mid = len(chunk) // 2
             return one(chunk[:mid]) + one(chunk[mid:])
     with ThreadPoolExecutor(max_workers=8) as ex:
         parts = list(ex.map(one, chunks))
-    return [d for part in parts for d in part]
+    out = [d for part in parts for d in part]
+    missing = [i for i, d in enumerate(out) if d is None]
+    if missing:
+        print("OM first pass ok", len(out) - len(missing), "/", len(out),
+              "retrying singly:", "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
+    for round_no, wait in enumerate((5, 15, 30), 1):
+        if not missing:
+            break
+        time.sleep(wait)
+        still = []
+        for i in missing:
+            county, name = TOWNS[i][0], TOWNS[i][1]
+            try:
+                out[i] = fetch_om_batch([TOWNS[i]])[0]
+                print(f"OM retry ok round {round_no}: {county}{name}")
+            except Exception as e:
+                print(f"OM retry fail round {round_no}: {county}{name}",
+                      type(e).__name__, getattr(e, "code", ""))
+                still.append(i)
+            time.sleep(1)  # 逐點間隔，別再觸發限流
+        missing = still
+    if missing:
+        print("OM still failed after retries, will fall back to previous data:",
+              "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
+    return out
 
 def fetch_met(lat, lon):
     """MET Norway 逐時：回傳 {台北時間 YYYY-MM-DDTHH: [temp, precip_mm]}，失敗回 {}。
@@ -624,7 +662,7 @@ def main():
     with ThreadPoolExecutor(max_workers=16) as ex:
         met_all = list(ex.map(lambda t: fetch_met(t[2], t[3]), TOWNS))
     print("MET done", round(time.time() - t0, 1), "s, ok", sum(1 for m in met_all if m), "/", len(TOWNS))
-    towns, failed, times = [], [], None
+    towns, failed, fallback, times = [], [], [], None
     for (county, name, lat, lon), d, met in zip(TOWNS, om_all, met_all):
         town = None
         if d is not None:
@@ -635,13 +673,18 @@ def main():
             except Exception as e:
                 print("TOWN FAIL", county, name, type(e).__name__)
         if town is None:
-            failed.append(county + name)
             town = old_towns.get((county, name))
             if town is not None and town.get("hourly") and isinstance(town["hourly"][0], dict):
                 town = None  # 舊版物件格式與 format=2 不相容，不沿用（僅首次升級可能發生）
+            if town is not None:
+                fallback.append(county + name)
+                print("FALLBACK previous data:", county + name)
+            else:
+                failed.append(county + name)
+                print("MISSING (no previous data):", county + name)
         if town is not None:
             towns.append(town)
-    if len(failed) == len(TOWNS) or not towns:
+    if len(failed) + len(fallback) == len(TOWNS) or not towns:
         print("all towns failed, keep old weather-data.json untouched")
         sys.exit(1)
     if times is None:
@@ -652,10 +695,13 @@ def main():
            "format": 2, "times": times, "towns": towns}
     if failed:
         out["partial_failures"] = failed
+    if fallback:
+        out["fallback_towns"] = fallback
     with open("weather-data.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print("written weather-data.json", out["updated_at"], "towns", len(towns),
-          "failed:", len(failed), "elapsed", round(time.time() - t0, 1), "s")
+    print("written weather-data.json", out["updated_at"], "towns", len(towns), "/", len(TOWNS),
+          "fallback:", len(fallback), "missing:", len(failed),
+          "elapsed", round(time.time() - t0, 1), "s")
 
 if __name__ == "__main__":
     main()
