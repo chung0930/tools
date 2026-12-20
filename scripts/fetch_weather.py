@@ -5,8 +5,7 @@
 合併：溫度取中位數並保留範圍（分歧大時前端標示），降雨機率取中位數，
 天氣代碼取多數決；相同/相近資訊合併成一筆呈現。
 """
-import json, statistics, time, urllib.request, urllib.parse
-from collections import Counter
+import json, os, statistics, sys, time, urllib.request, urllib.parse
 from datetime import datetime, timezone, timedelta
 
 TOWNS = [
@@ -40,20 +39,27 @@ def fetch_om(lat, lon):
     return get("https://api.open-meteo.com/v1/forecast?" + q)
 
 def fetch_met(lat, lon):
-    """MET Norway 逐時：回傳 {台北時間 YYYY-MM-DDTHH: (temp, precip_mm)}，失敗回 {}。"""
+    """MET Norway 逐時：回傳 {台北時間 YYYY-MM-DDTHH: [temp, precip_mm]}，失敗回 {}。
+
+    MET next_1_hours 是「下一小時」降雨，Open-Meteo hourly 是「前一小時累積」，
+    所以 MET 降雨往後移一小時標籤，兩邊同一個小時桶才一起取中位數。
+    """
     try:
         d = get(f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}")
+        out = {}
+        taipei = timezone(timedelta(hours=8))
+        for ts in d["properties"]["timeseries"]:
+            base = datetime.fromisoformat(ts["time"].replace("Z", "+00:00")).astimezone(taipei)
+            t = base.strftime("%Y-%m-%dT%H")
+            t1 = (base + timedelta(hours=1)).strftime("%Y-%m-%dT%H")
+            det = ts["data"]["instant"]["details"]
+            nxt = ts["data"].get("next_1_hours", {}).get("details", {})
+            out.setdefault(t, [None, None])[0] = det.get("air_temperature")
+            out.setdefault(t1, [None, None])[1] = nxt.get("precipitation_amount")
+        return out
     except Exception as e:
         print("MET fail", lat, lon, e)
         return {}
-    out = {}
-    for ts in d["properties"]["timeseries"]:
-        t = datetime.fromisoformat(ts["time"].replace("Z", "+00:00")).astimezone(
-            timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
-        det = ts["data"]["instant"]["details"]
-        nxt = ts["data"].get("next_1_hours", {}).get("details", {})
-        out[t] = (det.get("air_temperature"), nxt.get("precipitation_amount"))
-    return out
 
 def med(vals):
     vals = [v for v in vals if v is not None]
@@ -64,62 +70,98 @@ def spread(vals):
     return [round(min(vals), 1), round(max(vals), 1)] if len(vals) > 1 else None
 
 def majority(vals):
+    """多數決；平票取先出現者（best_match 優先），與前端一致。無值回 None。"""
     vals = [v for v in vals if v is not None]
-    return Counter(vals).most_common(1)[0][0] if vals else 3
+    if not vals:
+        return None
+    counts = {v: vals.count(v) for v in set(vals)}
+    return next(v for v in vals if counts[v] == max(counts.values()))
+
+def first_not_none(*vals):
+    """第一個非 None 值（中位數剛好 0 時不能被 or 換掉）。"""
+    return next((v for v in vals if v is not None), None)
+
+def build_town(name, lat, lon):
+    d, met = fetch_om(lat, lon), fetch_met(lat, lon)
+    cur, h = d["current"], d["hourly"]
+    def hv(var, i):
+        """四模型欄位，缺欄位/缺值回 None 不丟例外。"""
+        return [h[f"{var}_{m}"][i] if f"{var}_{m}" in h and i < len(h[f"{var}_{m}"]) else None
+                for m in MODELS]
+    now = (cur.get("time") or h["time"][0])[:13]
+    start = next((i for i, t in enumerate(h["time"]) if t[:13] >= now), 0)
+    hourly, cur_temps = [], []
+    for i in range(start, min(start + 48, len(h["time"]))):
+        key = h["time"][i][:13]
+        temps = hv("temperature_2m", i)
+        if met.get(key, (None, None))[0] is not None:
+            temps.append(met[key][0])
+        if i == start:
+            cur_temps = temps
+        prec_h = hv("precipitation", i)
+        if met.get(key, (None, None))[1] is not None:
+            prec_h.append(met[key][1])
+        is_day_h = h.get("is_day_best_match") or []
+        hourly.append({
+            "time": h["time"][i], "temp": med(temps), "temp_range": spread(temps),
+            "pop": med(hv("precipitation_probability", i)), "precip": med(prec_h),
+            "code": majority(hv("weather_code", i)), "wind": med(hv("wind_speed_10m", i)),
+            "is_day": is_day_h[i] if i < len(is_day_h) else cur.get("is_day"),
+            "n": len([t for t in temps if t is not None]),
+        })
+    def hmed(var):
+        return med(hv(var, start))
+    precips = hv("precipitation", start)
+    if met.get(now, (None, None))[1] is not None:
+        precips.append(met[now][1])
+    town = {
+        "name": name, "lat": lat, "lon": lon,
+        "current": {"time": cur.get("time") or h["time"][start],
+                    "temp": first_not_none(med(cur_temps), cur.get("temperature_2m")),
+                    "temp_range": spread(cur_temps),
+                    "n_sources": len([t for t in cur_temps if t is not None]),
+                    "humidity": first_not_none(hmed("relative_humidity_2m"), cur.get("relative_humidity_2m")),
+                    "feels": first_not_none(hmed("apparent_temperature"), cur.get("apparent_temperature")),
+                    "precip": first_not_none(med(precips), cur.get("precipitation")),
+                    "code": first_not_none(majority(hv("weather_code", start)), cur.get("weather_code")),
+                    "wind": first_not_none(hmed("wind_speed_10m"), cur.get("wind_speed_10m")),
+                    "wind_dir": cur.get("wind_direction_10m"),
+                    "is_day": cur.get("is_day")},
+        "hourly": hourly,
+    }
+    print(name, town["current"]["temp"], town["current"]["temp_range"],
+          "sources", len(cur_temps), "hourly", len(hourly))
+    return town
 
 def main():
+    # 先讀舊資料：某鄉鎮這輪抓失敗就沿用它的舊資料，不讓整批 18 鄉鎮一起變舊
+    old_towns = {}
+    if os.path.exists("weather-data.json"):
+        try:
+            with open("weather-data.json", encoding="utf-8") as f:
+                old_towns = {t["name"]: t for t in json.load(f).get("towns", [])}
+        except Exception as e:
+            print("old weather-data.json unreadable:", e)
+    towns, failed = [], []
+    for name, lat, lon in TOWNS:
+        try:
+            towns.append(build_town(name, lat, lon))
+        except Exception as e:
+            print("TOWN FAIL", name, e)
+            failed.append(name)
+            if name in old_towns:
+                towns.append(old_towns[name])  # 沿用舊資料，前端照常顯示 18 鄉鎮
+    if not towns:
+        print("all towns failed, keep old weather-data.json")
+        sys.exit(1)
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
            "source": "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併",
-           "towns": []}
-    for name, lat, lon in TOWNS:
-        d, met = fetch_om(lat, lon), fetch_met(lat, lon)
-        cur, h = d["current"], d["hourly"]
-        now = cur["time"][:13]
-        start = next((i for i, t in enumerate(h["time"]) if t[:13] >= now), 0)
-        hourly, cur_temps = [], []
-        for i in range(start, min(start + 48, len(h["time"]))):
-            key = h["time"][i][:13]
-            temps = [h[f"temperature_2m_{m}"][i] for m in MODELS]
-            if key in met and met[key][0] is not None:
-                temps.append(met[key][0])
-            if i == start:
-                cur_temps = temps
-            pops = [h[f"precipitation_probability_{m}"][i] for m in MODELS
-                    if f"precipitation_probability_{m}" in h]
-            codes = [h[f"weather_code_{m}"][i] for m in MODELS if f"weather_code_{m}" in h]
-            prec_h = [h[f"precipitation_{m}"][i] for m in MODELS if f"precipitation_{m}" in h]
-            if met.get(key, (None, None))[1] is not None:
-                prec_h.append(met[key][1])
-            hourly.append({
-                "time": h["time"][i], "temp": med(temps), "temp_range": spread(temps),
-                "pop": med(pops), "precip": med(prec_h),
-                "code": majority(codes), "wind": med([h[f"wind_speed_10m_{m}"][i] for m in MODELS if f"wind_speed_10m_{m}" in h]),
-                "is_day": h[f"is_day_best_match"][i], "n": len([t for t in temps if t is not None]),
-            })
-        def hmed(var):
-            return med([h[f"{var}_{m}"][start] for m in MODELS if f"{var}_{m}" in h])
-        precips = [h[f"precipitation_{m}"][start] for m in MODELS if f"precipitation_{m}" in h]
-        if met.get(now, (None, None))[1] is not None:
-            precips.append(met[now][1])
-        codes_now = [h[f"weather_code_{m}"][start] for m in MODELS if f"weather_code_{m}" in h]
-        out["towns"].append({
-            "name": name, "lat": lat, "lon": lon,
-            "current": {"time": cur["time"], "temp": med(cur_temps) or cur["temperature_2m"],
-                        "temp_range": spread(cur_temps), "n_sources": len([t for t in cur_temps if t is not None]),
-                        "humidity": hmed("relative_humidity_2m") or cur["relative_humidity_2m"],
-                        "feels": hmed("apparent_temperature") or cur["apparent_temperature"],
-                        "precip": med(precips) if precips else cur["precipitation"],
-                        "code": majority(codes_now) if codes_now else cur["weather_code"],
-                        "wind": hmed("wind_speed_10m") or cur["wind_speed_10m"],
-                        "wind_dir": cur["wind_direction_10m"],
-                        "is_day": cur["is_day"]},
-            "hourly": hourly,
-        })
-        print(name, out["towns"][-1]["current"]["temp"], out["towns"][-1]["current"]["temp_range"],
-              "sources", len(cur_temps), "hourly", len(hourly))
+           "towns": towns}
+    if failed:
+        out["partial_failures"] = failed
     with open("weather-data.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print("written weather-data.json", out["updated_at"])
+    print("written weather-data.json", out["updated_at"], "failed:", failed or "none")
 
 if __name__ == "__main__":
     main()
