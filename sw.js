@@ -2,7 +2,7 @@
    作用域在站根目錄，所以只攔天氣頁相關路徑，其餘工具頁一律放行不攔、
    不寫快取，避免覆寫天氣頁離線殼或讓其他工具吃到舊快取（第三輪 1）。
    改版時把 VERSION +1，舊殼快取會在 activate 時清掉；資料快取獨立保留。 */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = "weather-shell-" + VERSION;
 const DATA_CACHE = "weather-data-v1";
 const SHELL = [
@@ -50,6 +50,17 @@ self.addEventListener("fetch", (e) => {
   const path = url.pathname;
 
   // 天氣資料：network-first，成功存一份快取墊底，離線/失敗退回上次資料（第三輪 2）
+  // 村里清單是靜態檔：cache-first 背景更新，不每次重抓
+  if (path.includes("/villages/") && path.endsWith(".json")) {
+    e.respondWith(caches.match(req, { cacheName: DATA_CACHE }).then((hit) => {
+      const net = fetch(req).then((res) => {
+        if (res.ok) { const c = res.clone(); caches.open(DATA_CACHE).then((ca) => ca.put(req, c)); }
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    }));
+    return;
+  }
   if (isWeatherData(path)) {
     e.respondWith(
       fetch(req)

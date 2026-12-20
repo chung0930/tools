@@ -577,9 +577,18 @@ def cache_save(source, data):
         os.replace(tmp, os.path.join(CACHE_DIR, source + ".json.gz"))
     except Exception as e:
         print("cache save fail", source, type(e).__name__)
+def _cache_encode(data):
+    # CWA/weekly 的 key 是 (縣市,鄉鎮) tuple，json 存不進去（舊版快取永遠存失敗、每輪重抓）
+    if isinstance(data, dict) and data and all(isinstance(k, tuple) for k in data):
+        return {"__tuple_keys__": [[list(k), v] for k, v in data.items()]}
+    return data
+def _cache_decode(data):
+    if isinstance(data, dict) and "__tuple_keys__" in data:
+        return {tuple(k): v for k, v in data["__tuple_keys__"]}
+    return data
 def cached(source, fetch_fn, progress_stage=None):
     """新鮮快取直接用；過期才抓；抓失敗/429 用舊快取墊底。"""
-    data, age = cache_load(source)
+    data, age = cache_load(source); data = _cache_decode(data) if data is not None else None
     ttl = SOURCE_CACHE_TTL[source]
     if data is not None and age is not None and age < ttl:
         print(f"{source} cache fresh ({age/60:.0f} min old, TTL {ttl//60} min), skip fetching")
@@ -595,7 +604,7 @@ def cached(source, fetch_fn, progress_stage=None):
         raise
     # 全失敗的結果不覆蓋舊快取
     if fresh:
-        cache_save(source, fresh)
+        cache_save(source, _cache_encode(fresh))
     elif data is not None:
         print(f"{source} fetch returned empty, using stale cache")
         return data
@@ -1038,14 +1047,20 @@ def main():
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
     # MET 逐點 368 筆：2 並行＋全域間隔 0.6s（全域上限約 1.7 req/s）；快取 3 小時
     def fetch_met_all():
+        # 鄰近鄉鎮座標四捨五入到 0.01 度（約1km）共用一次 MET 請求，去重省請求
+        groups = {}
+        for i, t in enumerate(TOWNS):
+            groups.setdefault((round(t[2], 2), round(t[3], 2)), []).append(i)
+        print(f"MET dedupe: {len(TOWNS)} towns -> {len(groups)} unique points")
         met_all = [None] * len(TOWNS); met_done = 0
         with ThreadPoolExecutor(max_workers=2) as ex:
-            futs = {ex.submit(fetch_met, t[2], t[3]): i for i, t in enumerate(TOWNS)}
+            futs = {ex.submit(fetch_met, lat, lon): idxs for (lat, lon), idxs in groups.items()}
             for fut in as_completed(futs):
-                met_all[futs[fut]] = fut.result(); met_done += 1
-                if met_done % 23 == 0 or met_done == len(TOWNS):
-                    progress("met", met_done, len(TOWNS),
-                             ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
+                res = fut.result()
+                for i in futs[fut]: met_all[i] = res
+                met_done += len(futs[fut])
+                progress("met", met_done, len(TOWNS),
+                         ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
         return met_all
     met_all = safe("met", lambda: cached("met", fetch_met_all), [{}] * len(TOWNS))
     print("MET done", round(time.time() - t0, 1), "s, ok", sum(1 for m in met_all if m), "/", len(TOWNS))

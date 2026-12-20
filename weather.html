@@ -13,8 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="全台天氣">
-<link rel="preconnect" href="https://api.open-meteo.com">
-<link rel="preconnect" href="https://api.met.no">
+<!-- 村里即時抓才連 Open-Meteo/MET，不預連浪費請求 -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--card:rgba(255,255,255,.14);--line:rgba(255,255,255,.25)}
@@ -349,13 +348,24 @@ const fmtT=(c,d=1)=>num(c)==null?"--":cvT(c).toFixed(d)+"°"+SET.unit;
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 /* fetch+讀 body 一起逾時＋外部取消合併，不用 AbortSignal.timeout（舊 Safari 沒有，22）；
    計時器到 r.json() 讀完才清，body 卡住也會被 abort，不會無限等（第二輪 5） */
+let dataETag=null,dataLastMod=null; /* HEAD 先問有沒有變，沒變不下載整份 675KB 資料 */
 async function fetchJsonTimeout(url,ms,outer,opts){const ctl=new AbortController();
   const timer=setTimeout(()=>{try{ctl.abort(new Error("timeout"))}catch(e){ctl.abort()}},ms);
   if(outer){if(outer.aborted)ctl.abort();else outer.addEventListener("abort",()=>ctl.abort(),{once:true})}
   try{const r=await fetch(url,Object.assign({},opts,{signal:ctl.signal}));
+    if(r.status===304)return null; /* 沒變：呼叫端退避，不當錯誤 */
     if(!r.ok)throw new Error(r.status);
+    if(url==="weather-data.json"){dataETag=r.headers.get("ETag")||dataETag;dataLastMod=r.headers.get("Last-Modified")||dataLastMod}
     return await r.json()}
   finally{clearTimeout(timer)}}
+async function dataChanged(){ /* HEAD 只回標頭幾百 bytes；失敗就當有變走原本 GET */
+  try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),8000);
+    const r=await fetch("weather-data.json",{method:"HEAD",cache:"no-cache",signal:ctl.signal});
+    clearTimeout(t);if(!r.ok)return true;
+    const et=r.headers.get("ETag"),lm=r.headers.get("Last-Modified");
+    if(et&&dataETag)return et!==dataETag;
+    if(lm&&dataLastMod)return lm!==dataLastMod;
+    return true}catch(e){return true}}
 /* 損壞 payload 防護（第二輪 4）：towns 結構驗證通過才准套用，壞資料不污染 DATA */
 function validData(d){ /* 補驗 format/times/hourly 結構與座標，壞資料不准進 DATA（第三輪 29） */
   if(!d||typeof d.updated_at!=="string"||isNaN(Date.parse(d.updated_at)))return false;
@@ -675,13 +685,20 @@ function syncSelects(){
   if([...$("villSel").options].some(o=>o.value===want))$("villSel").value=want;
   else if(wantTab&&[...$("villSel").options].some(o=>o.value===wantTab))$("villSel").value=wantTab;
 }
-async function fetchVillage(townName,v,signal){
+const villInflight=new Map();let villQueue=Promise.resolve();
+function fetchVillage(townName,v,signal){ /* 同村里去重＋全域排隊循序抓，不並行打 API */
   const key=curCounty()+"/"+townName+"/"+v[0];
+  if(villInflight.has(key))return villInflight.get(key);
+  const run=villQueue.then(()=>fetchVillageInner(townName,v,signal,key),
+                             ()=>fetchVillageInner(townName,v,signal,key));
+  villQueue=run.catch(()=>{});villInflight.set(key,run);
+  run.finally(()=>villInflight.delete(key));return run}
+async function fetchVillageInner(townName,v,signal,key){
   const memHit=villCacheGet(key);if(memHit)return memHit;
   try{const c=JSON.parse(localStorage.getItem("miaoli-villcache")||"{}");
     if(c[key]&&Date.now()-c[key].t<30*60e3){c[key].v.fetched_at=c[key].t;villCacheSet(key,c[key].v);return c[key].v}}catch(e){}
   const models=["best_match","ecmwf_ifs025","gfs_seamless","jma_seamless"];
-  const q=new URLSearchParams({latitude:v[1],longitude:v[2],timezone:"Asia/Taipei",forecast_days:4,
+  const q=new URLSearchParams({latitude:v[1],longitude:v[2],timezone:"Asia/Taipei",forecast_days:3,
     models:models.join(","),
     current:"temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
     hourly:"temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day"});
@@ -915,7 +932,9 @@ async function checkForUpdate(force){
   const myIntent=intentGen;
   try{
     /* no-cache 讓瀏覽器帶 ETag 重新驗證，沒變回 304，不加 ?t= 破壞快取（第三輪 23） */
+    if(!force&&!(await dataChanged())){scheduleUpdateBackoff();return} /* HEAD 沒變不下載整份 */
     const d=await fetchJsonTimeout("weather-data.json",10000,null,{cache:"no-cache"});
+    if(d===null){scheduleUpdateBackoff();return} /* 304 沒變 */
     if(!validData(d)){scheduleUpdateBackoff();return} /* 損壞 payload 不套用（第二輪 4） */
     if(new Date(d.updated_at)<=new Date(DATA.updated_at)){scheduleUpdateBackoff();return}
     updateBackoff=0;nextUpdateCheck=0;
@@ -951,16 +970,20 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 /* 村里清單分縣市按需載入（villages/<縣市代碼>.json），快取在記憶體 */
+const villListInflight=new Map();
 async function loadVillages(county){
   /* 只回傳結果、不寫全域 VILL：慢到的舊縣市清單不能蓋掉目前縣市（第三輪 16）。
      由呼叫端確認縣市仍相符後才賦值 VILL。 */
   if(villCountyCache.has(county))return villCountyCache.get(county);
+  if(villListInflight.has(county))return villListInflight.get(county); /* 進行中去重：初始化不再重複抓同一縣市 */
   const file=COUNTY_FILE[county];if(!file)return null;
   const load=()=>fetchJsonTimeout("villages/"+file+".json",8000)
     .then(v=>v&&v.towns?{county,towns:v.towns}:null).catch(()=>null);
-  const v=await load()||await load(); /* 失敗重試一次，每次 8 秒逾時 */
-  if(v)villCountyCache.set(county,v);
-  return v;
+  const run=(async()=>{let v=await load();
+    if(!v){await new Promise(r=>setTimeout(r,1500));v=await load()} /* 失敗等1.5秒才重試一次 */
+    if(v)villCountyCache.set(county,v);return v})();
+  villListInflight.set(county,run);run.finally(()=>villListInflight.delete(county));
+  return run;
 }
 fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
 .then(d=>{
