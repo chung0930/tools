@@ -419,7 +419,7 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
 GLOBAL_MIN_INTERVAL = 0.6  # 秒；全域上限約 1.7 req/s
 SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.6, "cwa": 0.8}  # 秒/請求（同來源）
 # 秒；配合 20 分鐘節奏：CWA 快取 30 分鐘＝約每兩輪才真抓一次，省額度防封
-SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60,
+SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 2*3600,  # 鄉鎮預報一天發布4次，快取2小時省額度
     "cwa-alerts": 15*60,  # 警特報每輪(20分)抓1次，快取15分防重複打
     "cwa-weekly": 6*3600}  # 1週預報22縣市快取6小時，每天約88次，額度保守
 class RateLimiter:
@@ -441,6 +441,8 @@ class RateLimiter:
                            self.next_ok.get(source, 0) - now,
                            self.global_next_ok - now, 0)
                 if wait <= 0:
+                    if DEADLINE is not None and now > DEADLINE:
+                        return False  # 已逾時不再發新請求，用已抓到的部分出檔
                     self.next_ok[source] = now + SOURCE_MIN_INTERVAL.get(source, GLOBAL_MIN_INTERVAL)
                     self.global_next_ok = now + GLOBAL_MIN_INTERVAL
                     self.request_count += 1
@@ -448,6 +450,8 @@ class RateLimiter:
                         self.first_request_at = now
                     self.last_request_at = now
                     return True
+                if self.paused_until.get(source, 0) - now > 30:
+                    return False  # 429/認證長暫停：本輪直接放棄該來源墊舊資料，不阻塞等待、不硬打
                 if DEADLINE is not None and now + wait > DEADLINE:
                     return False  # 暫停太久，本輪放棄該來源，不硬打
                 # 節流等待進度：同來源最多每 5 秒印一行，不洗版
@@ -473,6 +477,12 @@ class RateLimiter:
         print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), other sources continue")
         print(f"PROGRESS stage=paused-429 source={source} wait={pause:.0f}")
         return pause
+    def on_auth_error(self, source):
+        # 401/403 授權碼錯誤：長暫停 6 小時，避免 22 縣市逐個拿壞碼硬打被封
+        with self.lock:
+            self.paused_until[source] = time.time() + 6*3600
+        print(f"auth error from {source}: pausing this source 6h, check API key")
+        print(f"PROGRESS stage=paused-auth source={source} wait=21600")
     def on_success(self, source):
         with self.lock:
             self.strikes[source] = 0
@@ -517,7 +527,7 @@ def log_error(source, e, attempt=None, label=""):
     parts.append(f"reason={reason!r}")
     print(" ".join(parts))
     return kind, status
-def get(url, timeout=20, retries=2):
+def get(url, timeout=20, retries=2, headers=None):
     """嚴格重試上限：總共最多 2 次嘗試；429 先長暫停，暫停太久直接放棄。
     分類處理不崩：HTTP 4xx（非429）/TypeError/解析錯誤不重試（重試沒用）；
     5xx/網路/逾時退避後重試一次；所有錯誤都印狀態碼與原因。"""
@@ -526,7 +536,7 @@ def get(url, timeout=20, retries=2):
         if not LIMITER.acquire(source):
             raise SourcePaused(source)
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout) as r:
                 data = json.load(r)
             if not isinstance(data, (dict, list)):
                 raise TypeError(f"unexpected payload type {type(data).__name__}")
@@ -542,6 +552,8 @@ def get(url, timeout=20, retries=2):
                 if attempt >= retries or pause > 180:
                     raise  # 長暫停不重試本輪，墊舊資料保護帳號
                 continue
+            if e.code in (401, 403):
+                LIMITER.on_auth_error(source); raise  # 授權碼問題不重試、長暫停保護帳號
             if e.code not in (500, 502, 503, 504) or attempt >= retries:
                 raise
             time.sleep(5 + random.uniform(0, 3))
@@ -602,7 +614,14 @@ def cached(source, fetch_fn, progress_stage=None):
             print(f"{source} using stale cache ({age/3600:.1f} h old)")
             return data
         raise
-    # 全失敗的結果不覆蓋舊快取
+    # 全失敗/明顯不完整的結果不覆蓋舊快取（保護墊底資料）
+    if fresh and data is not None:
+        try:
+            if len(fresh) < len(data) * 0.5:
+                print(f"{source} fresh incomplete ({len(fresh)} vs cached {len(data)}), using stale cache")
+                return data
+        except TypeError:
+            pass
     if fresh:
         cache_save(source, _cache_encode(fresh))
     elif data is not None:
@@ -765,8 +784,8 @@ def fetch_cwa_all():
     def one(item):
         county, code = item
         try:
-            q = urllib.parse.urlencode({"Authorization": key, "format": "JSON"})
-            d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{code}?" + q, timeout=30)
+            hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
+            d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{code}?format=JSON", timeout=30, headers=hdr)
             return county, parse_cwa(d)
         except Exception as e:
             log_error("cwa", e, label=county)  # 只印分類/狀態碼，不印 URL，避免 key 外洩
@@ -824,8 +843,8 @@ def fetch_cwa_alerts():
     key = os.environ.get("CWA_API_KEY", "").strip()
     if not key:
         print("CWA alerts skip: no CWA_API_KEY"); return []
-    q = urllib.parse.urlencode({"Authorization": key, "format": "JSON"})
-    d = get("https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?" + q, timeout=30)
+    hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
+    d = get("https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?format=JSON", timeout=30, headers=hdr)
     alerts = parse_cwa_alerts(d)
     print("CWA alerts:", len(alerts))
     progress("cwa-alerts", 1, 1)
@@ -900,8 +919,8 @@ def fetch_cwa_weekly_all():
     def one(item):
         county, code = item
         try:
-            q = urllib.parse.urlencode({"Authorization": key, "format": "JSON"})
-            d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{int(code)+2:03d}?" + q, timeout=30)
+            hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
+            d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{int(code)+2:03d}?format=JSON", timeout=30, headers=hdr)
             return county, parse_cwa_weekly(d)
         except Exception as e:
             log_error("cwa", e, label=county + " weekly")
