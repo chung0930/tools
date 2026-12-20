@@ -11,8 +11,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--card:rgba(255,255,255,.14);--line:rgba(255,255,255,.25)}
-html{background:#334155}
-body{font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff;min-height:100vh;overflow-x:hidden;background:linear-gradient(160deg,#334155,#475569 55%,#64748b)}
+html{background:#64748b;overscroll-behavior-y:contain}
+body{font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff;min-height:100vh;min-height:100dvh;overflow-x:hidden;background:linear-gradient(160deg,#334155,#475569 55%,#64748b);overscroll-behavior-y:contain}
 .bglayer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1s ease}
 .bglayer.on{opacity:1}
 #bg-day{background:linear-gradient(160deg,#2b6cb0,#4299e1 45%,#90cdf4)}
@@ -120,7 +120,10 @@ body.noanim #fx,body.noanim .cloud,body.noanim .sun{display:none}
 <script>/* 首屏背景：先套上次天氣快取；無快取夜間用夜色、白天用中性漸層，避免先閃預設藍再跳 */
 (function(){var bg=null;try{bg=localStorage.getItem("miaoli-bg")}catch(e){}
 if(bg!=="day"&&bg!=="rain"&&bg!=="night"){var h=new Date().getHours();bg=(h<6||h>=18)?"night":null}
-if(bg){document.body.classList.add(bg);var el=document.getElementById("bg-"+bg);if(el)el.classList.add("on")}})();
+var G={day:"linear-gradient(160deg,#2b6cb0,#4299e1 45%,#90cdf4)",rain:"linear-gradient(160deg,#2d3748,#4a5568 55%,#718096)",night:"linear-gradient(160deg,#0b1026,#1a2340 55%,#2c3e63)"};
+if(bg){document.body.classList.add(bg);var el=document.getElementById("bg-"+bg);if(el)el.classList.add("on");
+/* html/body 底色同步天氣漸層：overscroll 露出的底不再是灰色一塊 */
+document.documentElement.style.background=G[bg];document.body.style.background=G[bg]}})();
 </script>
 <canvas id="fx"></canvas>
 <main>
@@ -300,6 +303,10 @@ function render(i,preserve){
   document.body.classList.remove("day","rain","night");
   document.body.classList.add(bgName);
   ["day","rain","night"].forEach(n=>$("bg-"+n).classList.toggle("on",n===bgName));
+  /* html/body 底色同步天氣漸層，捲到底 overscroll 不露灰底 */
+  const BG_G={day:"linear-gradient(160deg,#2b6cb0,#4299e1 45%,#90cdf4)",rain:"linear-gradient(160deg,#2d3748,#4a5568 55%,#718096)",night:"linear-gradient(160deg,#0b1026,#1a2340 55%,#2c3e63)"};
+  document.documentElement.style.background=BG_G[bgName];document.body.style.background=BG_G[bgName];
+  const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content={day:"#2b6cb0",rain:"#2d3748",night:"#0b1026"}[bgName];
   try{localStorage.setItem("miaoli-bg",bgName)}catch(e){}
   rainN=Math.round(70+Math.min(160,(num(t.hourly[0]?.pop)??50)*1.6));slant=Math.min(4,.6+(num(c.wind)??0)/14);
   const wantMode=rain?"rain":!isDay?"stars":"dots";
