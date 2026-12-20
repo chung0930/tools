@@ -831,8 +831,12 @@ function renderUpdated(){
   if(ageMin>25)notes.push(`資料已約 ${ageMin>=90?Math.round(ageMin/6)/10+" 小時":Math.round(ageMin)+" 分鐘"}未更新，顯示的是上次資料`); /* 10 分鐘節奏，25 分鐘沒新資料就警告（第三輪 25） */
   /* 部分鄉鎮失敗：橫幅只講數量＋是否含目前鄉鎮，不念整牆名單（第三輪 33） */
   const curName=DATA.towns[cur]?(DATA.towns[cur].county||"苗栗縣")+DATA.towns[cur].name:"";
-  const fall=Array.isArray(DATA.fallback_towns)?DATA.fallback_towns:[];
-  const miss=Array.isArray(DATA.partial_failures)?DATA.partial_failures:[];
+  /* 舊版抓取腳本把墊底鄉鎮也列在 partial_failures：依鄉鎮是否還在資料裡分辨，不講錯話 */
+  const townNames=new Set(DATA.towns.map(t=>(t.county||"苗栗縣")+t.name));
+  const partial=Array.isArray(DATA.partial_failures)?DATA.partial_failures:[];
+  const fall=[...new Set([...(Array.isArray(DATA.fallback_towns)?DATA.fallback_towns:[]),
+    ...partial.filter(n=>townNames.has(n))])];
+  const miss=partial.filter(n=>!townNames.has(n));
   if(fall.length)notes.push(`${fall.length} 個鄉鎮本輪更新失敗，顯示的是上次資料${fall.includes(curName)?"（含你目前看的鄉鎮）":""}`);
   if(miss.length)notes.push(`${miss.length} 個鄉鎮本輪沒有資料${miss.includes(curName)?"（含你目前看的鄉鎮）":""}`);
   if(notes.length){st.style.display="block";st.textContent="注意："+notes.join("；")}
