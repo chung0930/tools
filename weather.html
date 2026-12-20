@@ -468,7 +468,7 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
   $("desc").textContent=(villLoading&&curVill)?"村里天氣載入中…":
     desc+(SET.src&&rng?` · ${c.n_sources??"多"} 個來源估 ${cvT(rng[0]).toFixed(0)}–${cvT(rng[1]).toFixed(0)}°${SET.unit}`+(spread>=3?"（來源分歧較大）":spread<1.5?"（來源一致）":""):"");
   $("unit").textContent="°"+SET.unit;$("foot").style.display=SET.src?"":"none";
-  $("foot").textContent=(DATA.source||"多來源合併")+"，每 20 分鐘更新 · 僅供參考，以中央氣象署官方為準"; /* 來源文案跟實際資料走（第三輪 5） */
+  $("foot").textContent=(DATA.source||"多來源合併")+`，每 ${intervalMin()} 分鐘更新 · 僅供參考，以中央氣象署官方為準`; /* 來源文案跟實際資料走（第三輪 5） */
   countUp($("temp"),c.temp,instantTemp);
   const hTemps=t.hourly.map(h=>num(h.temp)).filter(v=>v!=null);
   const curPop=num(t.hourly[0]?.pop);
@@ -826,20 +826,22 @@ $("locbtn").onclick=locate;
 
 /* 資料時間顯示＋到點自動抓新資料（不整頁重整） */
 const pad2=n=>String(n).padStart(2,"0");
-/* A53 每 20 分鐘一輪（整點後 0/20/40 分邊界檢查新資料）：
-   先換算台北牆鐘找邊界，再換回絕對時間，非整點時區顯示與檢查才正確 */
-function taipeiBoundary(now){const tp=now.getTime()+8*36e5,d=new Date(tp);
-  d.setUTCMinutes(Math.floor(d.getUTCMinutes()/20)*20,0,0);
-  return new Date(d.getTime()-8*36e5)}
+/* 間隔由 A53 寫進資料檔（update_interval_min/next_update_at），前端跟著變 */
+function intervalMin(){const v=Number(DATA&&DATA.update_interval_min);
+  return v>=5&&v<=120?v:20} /* 舊資料沒欄位退回 20 分鐘 */
+function nextUpdateAt(){const n=DATA&&DATA.next_update_at?new Date(DATA.next_update_at):null;
+  if(n&&!isNaN(n))return n;
+  return DATA?new Date(new Date(DATA.updated_at).getTime()+intervalMin()*6e4):null}
 function renderUpdated(){
   if(!DATA)return;
   const t=new Date(DATA.updated_at),now=new Date();
   let villNote="";
   if(curVill&&VIEW&&VIEW.fetched_at){const vt=new Date(VIEW.fetched_at);
     villNote=` · 村里即時資料 ${pad2(vt.getHours())}:${pad2(vt.getMinutes())} 抓取`} /* 村里資料新舊看得到（9） */
-  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每 20 分鐘自動更新`;
+  const iv=intervalMin(),nx=nextUpdateAt();
+  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每 ${iv} 分鐘自動更新${nx?`，下次約 ${pad2(nx.getHours())}:${pad2(nx.getMinutes())}`:""}`;
   const ageMin=(now-t)/6e4,st=$("stale"),notes=[];
-  if(ageMin>45)notes.push(`資料已約 ${ageMin>=90?Math.round(ageMin/6)/10+" 小時":Math.round(ageMin)+" 分鐘"}未更新，顯示的是上次資料`); /* 20 分鐘節奏，45 分鐘沒新資料就警告（漏兩輪才警告） */
+  if(ageMin>Math.max(45,iv*2+5))notes.push(`資料已約 ${ageMin>=90?Math.round(ageMin/6)/10+" 小時":Math.round(ageMin)+" 分鐘"}未更新，顯示的是上次資料`); /* 漏兩輪才警告，門檻跟間隔走 */
   /* 部分鄉鎮失敗：橫幅只講數量＋是否含目前鄉鎮，不念整牆名單（第三輪 33） */
   const curName=DATA.towns[cur]?(DATA.towns[cur].county||"苗栗縣")+DATA.towns[cur].name:"";
   /* 舊版抓取腳本把墊底鄉鎮也列在 partial_failures：依鄉鎮是否還在資料裡分辨，不講錯話 */
@@ -864,8 +866,8 @@ function scheduleUpdateBackoff(){ /* 沒新資料/失敗就退避 1→2→4→5 
   nextUpdateCheck=Date.now()+updateBackoff}
 async function checkForUpdate(force){
   if(!DATA||checkingUpdate)return;
-  const boundary=taipeiBoundary(new Date());
-  if(!force&&new Date(DATA.updated_at)>=boundary)return;
+  const due=nextUpdateAt();
+  if(!force&&due&&Date.now()<due.getTime())return; /* 還沒到下次更新時間，不查 */
   if(!force&&Date.now()<nextUpdateCheck)return;
   checkingUpdate=true;
   const myIntent=intentGen;
