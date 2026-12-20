@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
       - name: Fetch weather
         env:
-          CWA_API_KEY: ${{ secrets.CWA-BC9A4A4C-A052-4B7F-9BD4-80E2CDBFA992 }}
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
         run: python3 scripts/fetch_weather.py
       - name: Commit if changed
         run: |
