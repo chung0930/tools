@@ -373,6 +373,17 @@ function decodeData(d){
   return d}
 const COUNTIES=["基隆市","臺北市","新北市","桃園市","新竹市","新竹縣","苗栗縣","臺中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","臺南市","高雄市","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣"];
 const COUNTY_FILE={"基隆市":"10017","臺北市":"63000","新北市":"65000","桃園市":"68000","新竹市":"10018","新竹縣":"10004","苗栗縣":"10005","臺中市":"66000","彰化縣":"10007","南投縣":"10008","雲林縣":"10009","嘉義市":"10020","嘉義縣":"10010","臺南市":"67000","高雄市":"64000","屏東縣":"10013","宜蘭縣":"10002","花蓮縣":"10015","臺東縣":"10014","澎湖縣":"10016","金門縣":"09020","連江縣":"09007"};
+/* 行政層級類型：省/直轄市/省轄市/縣、鄉/鎮/縣轄市/區/山地原住民區、村/里 */
+const DIRECT_CITIES=new Set(["臺北市","新北市","桃園市","臺中市","臺南市","高雄市"]);
+const PROV_CITIES=new Set(["基隆市","新竹市","嘉義市"]);
+const FUJIAN=new Set(["金門縣","連江縣"]);
+const MOUNTAIN_INDIGENOUS=new Set(["新北市/烏來區","桃園市/復興區","臺中市/和平區","高雄市/那瑪夏區","高雄市/桃源區","高雄市/茂林區"]);
+const countyType=c=>DIRECT_CITIES.has(c)?"直轄市":PROV_CITIES.has(c)?"省轄市":"縣";
+const provinceOf=c=>DIRECT_CITIES.has(c)?"直轄市（不屬省）":FUJIAN.has(c)?"福建省":"臺灣省";
+const townType=(county,name)=>MOUNTAIN_INDIGENOUS.has(county+"/"+name)?"直轄市山地原住民區":
+  name.endsWith("鄉")?"鄉":name.endsWith("鎮")?"鎮":
+  name.endsWith("市")?"縣轄市":name.endsWith("區")?"區":"";
+const villType=name=>name.endsWith("村")?"村":name.endsWith("里")?"里":"";
 const curCounty=()=>DATA.towns[cur].county||"苗栗縣";
 const townIdx=(county,name)=>DATA.towns.findIndex(t=>(t.county||"苗栗縣")===county&&t.name===name);
 
@@ -451,7 +462,7 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
   if(wantSun&&!sunEl){const s=document.createElement("div");s.className="sun";document.body.appendChild(s)}
   else if(!wantSun&&sunEl)sunEl.remove();
   if(!preserve){const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap")} /* 安靜 render 不整塊淡入（第三輪 24） */
-  $("town").textContent=curCounty()+" "+DATA.towns[i].name+(curVill?" "+curVill:"");
+  $("town").textContent=(DIRECT_CITIES.has(curCounty())?"":provinceOf(curCounty())+" ")+curCounty()+"（"+countyType(curCounty())+"） "+DATA.towns[i].name+"（"+townType(curCounty(),DATA.towns[i].name)+"）"+(curVill?" "+curVill+"（"+villType(curVill)+"）":"");
   $("icon").innerHTML=iconHTML(isDay?icD:icN);
   const rng=(num(c.temp_range?.[0])!=null&&num(c.temp_range?.[1])!=null)?c.temp_range:null,spread=rng?rng[1]-rng[0]:0;
   $("desc").textContent=(villLoading&&curVill)?"村里天氣載入中…":
@@ -595,7 +606,7 @@ function fillVillages(filter=""){
   if(!filter){
     const list=(VILL&&VILL.towns[curTown])||[];
     curListed=list.some(v=>v[0]===curVill);
-    html+=list.map(v=>`<option value="${esc(v[0])}"${v[0]===curVill?" selected":""}>${esc(v[0])}</option>`).join("");
+    html+=list.map(v=>`<option value="${esc(v[0])}"${v[0]===curVill?" selected":""}>${esc(v[0])}（${villType(v[0])}）</option>`).join("");
   }else if(VILL){
     /* 跨鄉鎮搜尋：本縣市村里一起找，選了自動切到該鄉鎮 */
     let found=0,shown=0;const CAP=50; /* 搜尋結果上限 50 筆，不一次建上千 option（第三輪 21） */
@@ -606,7 +617,7 @@ function fillVillages(filter=""){
       if(t.name===curTown&&hits.some(v=>v[0]===curVill))curListed=true;
       const room=CAP-shown;if(room<=0)continue;
       const take=hits.slice(0,room);shown+=take.length;
-      html+=`<optgroup label="${esc(t.name)}">`+take.map(v=>
+      html+=`<optgroup label="${esc(t.name)}（${townType(curCounty(),t.name)}）">`+take.map(v=>
         `<option value="${esc(t.name)}\t${esc(v[0])}"${t.name===curTown&&v[0]===curVill?" selected":""}>${esc(v[0])}（${esc(t.name)}）</option>`).join("")+"</optgroup>";
     }
     if(!found)html+=`<option value="" disabled>找不到「${esc(filter)}」的村里</option>`;
@@ -623,7 +634,7 @@ function syncSelects(){
   const county=curCounty();
   if($("countySel").dataset.county!==county){$("countySel").dataset.county=county;$("countySel").value=county;
     $("townSel").innerHTML=DATA.towns.filter(t=>(t.county||"苗栗縣")===county)
-      .map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("")}
+      .map(t=>`<option value="${esc(t.name)}">${esc(t.name)}（${townType(county,t.name)}）</option>`).join("")}
   $("townSel").value=DATA.towns[cur].name;
   const vkey=county+"/"+DATA.towns[cur].name;
   if($("villSel").dataset.town!==vkey){$("villSel").dataset.town=vkey;fillVillages($("villSearch").value.trim())}
@@ -911,8 +922,10 @@ fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
 .then(d=>{
   if(!validData(d))throw new Error("bad payload");
   DATA=decodeData(d);renderUpdated();
-  $("countySel").innerHTML=COUNTIES.filter(c=>DATA.towns.some(t=>(t.county||"苗栗縣")===c))
-    .map(c=>`<option value="${c}">${c}</option>`).join("");
+  const avail=COUNTIES.filter(c=>DATA.towns.some(t=>(t.county||"苗栗縣")===c));
+  $("countySel").innerHTML=["直轄市（不屬省）","臺灣省","福建省"].map(g=>{
+    const cs=avail.filter(c=>provinceOf(c)===g);if(!cs.length)return"";
+    return `<optgroup label="${g}">`+cs.map(c=>`<option value="${c}">${c}（${countyType(c)}）</option>`).join("")+"</optgroup>"}).join("");
   const params=new URLSearchParams(location.search);
   const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
   const wantCounty=params.get("county")||ls("tw-county")||"苗栗縣";

@@ -13,7 +13,7 @@
 苗栗 18 鄉鎮沿用原手選座標。
 免責：多模型合併僅供參考，實際天氣以中央氣象署官方預報為準。
 """
-import builtins, functools, json, os, statistics, sys, time, urllib.request, urllib.parse, urllib.error
+import builtins, functools, gzip, hashlib, json, os, random, statistics, sys, threading, time, urllib.request, urllib.parse, urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 print = functools.partial(builtins.print, flush=True)  # 進度即時輸出，不被緩衝
 from datetime import datetime, timezone, timedelta
@@ -411,28 +411,122 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
     if overall is not None: parts.append(f"overall={round(overall)}")
     print(" ".join(parts))
 
-def get(url, timeout=20, retries=3):
-    last = None
+# --- 429 保護帳號優先：保守節流器（每來源獨立）---
+# 原則：寧可慢、寧可墊舊資料，不硬打。收到 429 長時間暫停該來源，
+# 其他來源繼續；暫停超過本輪剩餘時間就放棄該來源用快取/墊底。
+SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.25, "cwa": 0.5}  # 秒/請求，全域間隔
+SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60}  # 秒
+class RateLimiter:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.paused_until = {}
+        self.strikes = {}
+        self.next_ok = {}
+    def acquire(self, source):
+        while True:
+            with self.lock:
+                now = time.time()
+                wait = max(self.paused_until.get(source, 0) - now,
+                           self.next_ok.get(source, 0) - now, 0)
+                if wait <= 0:
+                    self.next_ok[source] = now + SOURCE_MIN_INTERVAL.get(source, 0.5)
+                    return True
+                if DEADLINE is not None and now + wait > DEADLINE:
+                    return False  # 暫停太久，本輪放棄該來源，不硬打
+            print(f"PROGRESS stage=paused-429 source={source} wait={wait:.0f}")
+            time.sleep(min(wait, 5))
+    def on_429(self, source, retry_after=0):
+        with self.lock:
+            n = self.strikes.get(source, 0) + 1
+            self.strikes[source] = n
+            pause = max(retry_after, min(1800, 120 * (2 ** (n - 1)))) + random.uniform(0, 10)
+            self.paused_until[source] = time.time() + pause
+        print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), other sources continue")
+        print(f"PROGRESS stage=paused-429 source={source} wait={pause:.0f}")
+        return pause
+    def on_success(self, source):
+        with self.lock:
+            self.strikes[source] = 0
+LIMITER = RateLimiter()
+def source_of(url):
+    if "open-meteo" in url: return "open-meteo"
+    if "api.met.no" in url: return "met"
+    if "cwa.gov.tw" in url: return "cwa"
+    return "other"
+class SourcePaused(Exception):
+    pass
+def get(url, timeout=20, retries=2):
+    """嚴格重試上限：總共最多 2 次嘗試；429 先長暫停，暫停太久直接放棄。"""
+    source = source_of(url); last = None
     for attempt in range(retries):
+        if not LIMITER.acquire(source):
+            raise SourcePaused(source)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-                return json.load(r)
+                data = json.load(r)
+            LIMITER.on_success(source)
+            return data
         except urllib.error.HTTPError as e:
             last = e
-            if e.code not in (429, 500, 502, 503, 504) or attempt >= retries - 1:
+            if e.code == 429:
+                try: ra = float(e.headers.get("Retry-After", 0) or 0)
+                except (TypeError, ValueError): ra = 0
+                pause = LIMITER.on_429(source, ra)
+                if attempt >= retries - 1 or pause > 180:
+                    raise  # 長暫停不重試本輪，墊舊資料保護帳號
+                continue
+            if e.code not in (500, 502, 503, 504) or attempt >= retries - 1:
                 raise
-            wait = min(30, 2 ** attempt * 2)
-            try:
-                wait = max(wait, min(60, float(e.headers.get("Retry-After", 0))))
-            except (TypeError, ValueError):
-                pass
-            print(f"HTTP {e.code}, retry in {wait:.0f}s")
-            time.sleep(wait)
+            time.sleep(5 + random.uniform(0, 3))
+        except SourcePaused:
+            raise
         except Exception as e:
             last = e
             if attempt < retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(5 + random.uniform(0, 3))
     raise last
+
+# --- 磁碟快取：避免重複抓（A53 本機 .fetch-cache/，不進 repo）---
+CACHE_DIR = ".fetch-cache"
+def cache_load(source):
+    try:
+        with gzip.open(os.path.join(CACHE_DIR, source + ".json.gz"), "rt", encoding="utf-8") as f:
+            d = json.load(f)
+        age = time.time() - d["fetched_at"]
+        return d["data"], age
+    except Exception:
+        return None, None
+def cache_save(source, data):
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        tmp = os.path.join(CACHE_DIR, source + ".tmp.gz")
+        with gzip.open(tmp, "wt", encoding="utf-8") as f:
+            json.dump({"fetched_at": time.time(), "data": data}, f, ensure_ascii=False)
+        os.replace(tmp, os.path.join(CACHE_DIR, source + ".json.gz"))
+    except Exception as e:
+        print("cache save fail", source, type(e).__name__)
+def cached(source, fetch_fn, progress_stage=None):
+    """新鮮快取直接用；過期才抓；抓失敗/429 用舊快取墊底。"""
+    data, age = cache_load(source)
+    ttl = SOURCE_CACHE_TTL[source]
+    if data is not None and age is not None and age < ttl:
+        print(f"{source} cache fresh ({age/60:.0f} min old, TTL {ttl//60} min), skip fetching")
+        if progress_stage: progress(progress_stage, 1, 1, overall=None)
+        return data
+    try:
+        fresh = fetch_fn()
+    except Exception as e:
+        if data is not None:
+            print(f"{source} fetch failed ({type(e).__name__}), using stale cache ({age/3600:.1f} h old)")
+            return data
+        raise
+    # 全失敗的結果不覆蓋舊快取
+    if fresh:
+        cache_save(source, fresh)
+    elif data is not None:
+        print(f"{source} fetch returned empty, using stale cache")
+        return data
+    return fresh
 
 def fetch_om_batch(chunk):
     """Open-Meteo 批次座標：一次請求多個地點，回傳與 chunk 等長的 list。"""
@@ -440,8 +534,8 @@ def fetch_om_batch(chunk):
         "latitude": ",".join(str(t[2]) for t in chunk),
         "longitude": ",".join(str(t[3]) for t in chunk),
         "timezone": "Asia/Taipei", "forecast_days": 3, "models": ",".join(MODELS),
-        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
-        "hourly": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day",
+        # 只抓 hourly 不抓 current：變數減半，Open-Meteo 加權額度減半（保護免費額度）
+        "hourly": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
     })
     d = get("https://api.open-meteo.com/v1/forecast?" + q, timeout=60)
     if isinstance(d, dict):
@@ -469,9 +563,9 @@ def fetch_om_all():
             return one(chunk[:mid]) + one(chunk[mid:])
     parts = [None] * len(chunks); done_towns = 0
     def staggered(idx_chunk):
-        idx, chunk = idx_chunk; time.sleep(idx * 0.4)  # 錯開啟動，別同時打爆限流
+        idx, chunk = idx_chunk; time.sleep(idx * 1.0)  # 錯開啟動，別同時打爆限流
         return idx, one(chunk)
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         for fut in as_completed([ex.submit(staggered, ic) for ic in enumerate(chunks)]):
             idx, part = fut.result(); parts[idx] = part; done_towns += len(part)
             ok_so_far = sum(1 for x in part if x)
@@ -482,7 +576,7 @@ def fetch_om_all():
     if missing:
         print("OM first pass ok", len(out) - len(missing), "/", len(out),
               "retrying singly:", "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
-    for round_no, wait in enumerate((5, 15, 30), 1):
+    for round_no, wait in enumerate((60,), 1):  # 只補抓一輪，寧可墊舊資料不硬打
         if not missing or past_deadline():
             break
         time.sleep(wait)
@@ -496,7 +590,7 @@ def fetch_om_all():
                 print(f"OM retry fail round {round_no}: {county}{name}",
                       type(e).__name__, getattr(e, "code", ""))
                 still.append(i)
-            time.sleep(1)  # 逐點間隔，別再觸發限流
+            time.sleep(2)  # 逐點間隔，別再觸發限流
         missing = still
         progress("open-meteo-retry", len(out)-len(missing), len(out),
                  ok=len(out)-len(missing), fail=len(missing), overall=55)
@@ -598,7 +692,7 @@ def fetch_cwa_all():
     # 鄉鎮名以臺/台正規化後對上 TOWNS 的正式名，未對上的印出來不靜默丟掉（第三輪 34）
     canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
     out, unmatched = {}, []; cwa_done = 0
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         for county, towns in ex.map(one, CWA_CODES.items()):
             cwa_done += 1
             progress("cwa", cwa_done, len(CWA_CODES), overall=10 * cwa_done / len(CWA_CODES))
@@ -627,7 +721,7 @@ def first_not_none(*vals):
     return next((v for v in vals if v is not None), None)
 
 def build_town(county, name, lat, lon, d, met, cwa=None, base_hour=None):
-    cur, h = d["current"], d["hourly"]
+    cur, h = d.get("current") or {}, d["hourly"]
     def hv(var, i):
         return [h[f"{var}_{m}"][i] if f"{var}_{m}" in h and i < len(h[f"{var}_{m}"]) else None
                 for m in MODELS]
@@ -672,7 +766,7 @@ def build_town(county, name, lat, lon, d, met, cwa=None, base_hour=None):
                     "precip": first_not_none(med(precips), cur.get("precipitation")),
                     "code": first_not_none(majority(hv("weather_code", start)), cur.get("weather_code")),
                     "wind": first_not_none(hmed("wind_speed_10m"), cur.get("wind_speed_10m")),
-                    "wind_dir": cur.get("wind_direction_10m"),
+                    "wind_dir": first_not_none(hmed("wind_direction_10m"), cur.get("wind_direction_10m")),
                     "is_day": cur.get("is_day")},
         "hourly": hourly,
     }
@@ -725,18 +819,21 @@ def main():
     DEADLINE = t0 + 8 * 60  # 整輪上限 8 分鐘，排程 10 分鐘一輪不重疊（第三輪 35）
     base_hour = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
     old_towns, old_times = load_old()
-    cwa_all = fetch_cwa_all()
-    om_all = fetch_om_all()
+    cwa_all = cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all()
+    om_all = cached('open-meteo', fetch_om_all)
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
-    # MET 逐點 368 筆：8 並行節流（降併發減少失敗；MET 條款上限 20 req/s）
-    met_all = [None] * len(TOWNS); met_done = 0
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        futs = {ex.submit(fetch_met, t[2], t[3]): i for i, t in enumerate(TOWNS)}
-        for fut in as_completed(futs):
-            met_all[futs[fut]] = fut.result(); met_done += 1
-            if met_done % 23 == 0 or met_done == len(TOWNS):
-                progress("met", met_done, len(TOWNS),
-                         ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
+    # MET 逐點 368 筆：4 並行＋全域間隔 0.25s（約 4 req/s，遠低於條款 20/s）；快取 3 小時
+    def fetch_met_all():
+        met_all = [None] * len(TOWNS); met_done = 0
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            futs = {ex.submit(fetch_met, t[2], t[3]): i for i, t in enumerate(TOWNS)}
+            for fut in as_completed(futs):
+                met_all[futs[fut]] = fut.result(); met_done += 1
+                if met_done % 23 == 0 or met_done == len(TOWNS):
+                    progress("met", met_done, len(TOWNS),
+                             ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
+        return met_all
+    met_all = cached("met", fetch_met_all)
     print("MET done", round(time.time() - t0, 1), "s, ok", sum(1 for m in met_all if m), "/", len(TOWNS))
     results = [None] * len(TOWNS)      # 每鄉鎮最終 town（成功或墊底）
     result_times = [None] * len(TOWNS) # 成功鄉鎮自己的時間軸，之後統一對齊
