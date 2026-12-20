@@ -411,10 +411,13 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
     if overall is not None: parts.append(f"overall={round(overall)}")
     print(" ".join(parts))
 
-# --- 429 保護帳號優先：保守節流器（每來源獨立）---
-# 原則：寧可慢、寧可墊舊資料，不硬打。收到 429 長時間暫停該來源，
-# 其他來源繼續；暫停超過本輪剩餘時間就放棄該來源用快取/墊底。
-SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.25, "cwa": 0.5}  # 秒/請求，全域間隔
+# --- 全域節流＋429 保護帳號優先 ---
+# 原則：不要一次瘋狂請求。所有來源共用一個全域最小間隔（任何兩個請求
+# 至少隔 GLOBAL_MIN_INTERVAL 秒），來源自己的間隔再取較大者；寧可慢、
+# 寧可墊舊資料，不硬打。收到 429 長時間暫停該來源，其他來源繼續；
+# 暫停超過本輪剩餘時間就放棄該來源用快取/墊底。
+GLOBAL_MIN_INTERVAL = 0.6  # 秒；全域上限約 1.7 req/s
+SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.6, "cwa": 0.8}  # 秒/請求（同來源）
 # 秒；配合 20 分鐘節奏：CWA 快取 30 分鐘＝約每兩輪才真抓一次，省額度防封
 SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 30*60}
 class RateLimiter:
@@ -423,19 +426,42 @@ class RateLimiter:
         self.paused_until = {}
         self.strikes = {}
         self.next_ok = {}
+        self.global_next_ok = 0.0
+        self.request_count = 0
+        self.first_request_at = None
+        self.last_request_at = None
+        self._wait_logged_at = {}
     def acquire(self, source):
         while True:
             with self.lock:
                 now = time.time()
                 wait = max(self.paused_until.get(source, 0) - now,
-                           self.next_ok.get(source, 0) - now, 0)
+                           self.next_ok.get(source, 0) - now,
+                           self.global_next_ok - now, 0)
                 if wait <= 0:
-                    self.next_ok[source] = now + SOURCE_MIN_INTERVAL.get(source, 0.5)
+                    self.next_ok[source] = now + SOURCE_MIN_INTERVAL.get(source, GLOBAL_MIN_INTERVAL)
+                    self.global_next_ok = now + GLOBAL_MIN_INTERVAL
+                    self.request_count += 1
+                    if self.first_request_at is None:
+                        self.first_request_at = now
+                    self.last_request_at = now
                     return True
                 if DEADLINE is not None and now + wait > DEADLINE:
                     return False  # 暫停太久，本輪放棄該來源，不硬打
-            print(f"PROGRESS stage=paused-429 source={source} wait={wait:.0f}")
+                # 節流等待進度：同來源最多每 5 秒印一行，不洗版
+                log_wait = wait >= 0.3 and now - self._wait_logged_at.get(source, 0) >= 5
+                if log_wait:
+                    self._wait_logged_at[source] = now
+            if log_wait:
+                stage = "paused-429" if self.paused_until.get(source, 0) > time.time() else "throttle-wait"
+                print(f"PROGRESS stage={stage} source={source} wait={wait:.1f}")
             time.sleep(min(wait, 5))
+    def summary(self):
+        with self.lock:
+            n = self.request_count
+            span = (self.last_request_at - self.first_request_at) if n > 1 else 0
+        avg = span / (n - 1) if n > 1 else 0
+        return f"requests={n} global_min_interval={GLOBAL_MIN_INTERVAL}s avg_interval={avg:.2f}s max_rate={1/GLOBAL_MIN_INTERVAL:.2f}req/s"
     def on_429(self, source, retry_after=0):
         with self.lock:
             n = self.strikes.get(source, 0) + 1
@@ -456,34 +482,77 @@ def source_of(url):
     return "other"
 class SourcePaused(Exception):
     pass
+def describe_error(e):
+    """錯誤分類：回傳 (kind, status, reason)，reason 已截斷且不含 URL/key。
+    kind: http / network / timeout / type / parse / paused / other。"""
+    if isinstance(e, urllib.error.HTTPError):
+        return "http", e.code, str(getattr(e, "reason", "") or e.msg or "")[:80]
+    if isinstance(e, SourcePaused):
+        return "paused", "", "source paused (429 backoff)"
+    if isinstance(e, (TimeoutError,)):
+        return "timeout", "", str(e)[:80] or "timed out"
+    if isinstance(e, urllib.error.URLError):
+        reason = getattr(e, "reason", e)
+        if isinstance(reason, (TimeoutError,)):
+            return "timeout", "", str(reason)[:80]
+        return "network", "", f"{type(reason).__name__}: {reason}"[:80]
+    if isinstance(e, TypeError):
+        return "type", "", str(e)[:120]
+    if isinstance(e, (ValueError, KeyError, AttributeError, IndexError)):
+        return "parse", "", f"{type(e).__name__}: {e}"[:120]
+    if isinstance(e, OSError):
+        return "network", "", f"{type(e).__name__}: {e}"[:80]
+    return "other", "", f"{type(e).__name__}: {e}"[:120]
+def log_error(source, e, attempt=None, label=""):
+    kind, status, reason = describe_error(e)
+    parts = [f"ERROR source={source} kind={kind}"]
+    if status != "":
+        parts.append(f"status={status}")
+    if attempt is not None:
+        parts.append(f"attempt={attempt}")
+    if label:
+        parts.append(f"label={label}")
+    parts.append(f"reason={reason!r}")
+    print(" ".join(parts))
+    return kind, status
 def get(url, timeout=20, retries=2):
-    """嚴格重試上限：總共最多 2 次嘗試；429 先長暫停，暫停太久直接放棄。"""
+    """嚴格重試上限：總共最多 2 次嘗試；429 先長暫停，暫停太久直接放棄。
+    分類處理不崩：HTTP 4xx（非429）/TypeError/解析錯誤不重試（重試沒用）；
+    5xx/網路/逾時退避後重試一次；所有錯誤都印狀態碼與原因。"""
     source = source_of(url); last = None
-    for attempt in range(retries):
+    for attempt in range(1, retries + 1):
         if not LIMITER.acquire(source):
             raise SourcePaused(source)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
                 data = json.load(r)
+            if not isinstance(data, (dict, list)):
+                raise TypeError(f"unexpected payload type {type(data).__name__}")
             LIMITER.on_success(source)
             return data
         except urllib.error.HTTPError as e:
             last = e
+            log_error(source, e, attempt)
             if e.code == 429:
                 try: ra = float(e.headers.get("Retry-After", 0) or 0)
-                except (TypeError, ValueError): ra = 0
+                except (TypeError, ValueError, AttributeError): ra = 0
                 pause = LIMITER.on_429(source, ra)
-                if attempt >= retries - 1 or pause > 180:
+                if attempt >= retries or pause > 180:
                     raise  # 長暫停不重試本輪，墊舊資料保護帳號
                 continue
-            if e.code not in (500, 502, 503, 504) or attempt >= retries - 1:
+            if e.code not in (500, 502, 503, 504) or attempt >= retries:
                 raise
             time.sleep(5 + random.uniform(0, 3))
         except SourcePaused:
             raise
-        except Exception as e:
+        except (TypeError, ValueError, KeyError, AttributeError, IndexError) as e:
+            # 資料型別/格式問題：重打同一個請求不會變好，不重試、不崩，交給上層墊底
+            log_error(source, e, attempt)
+            raise
+        except Exception as e:  # URLError / TimeoutError / OSError 等暫時性網路問題
             last = e
-            if attempt < retries - 1:
+            log_error(source, e, attempt)
+            if attempt < retries:
                 time.sleep(5 + random.uniform(0, 3))
     raise last
 
@@ -518,7 +587,8 @@ def cached(source, fetch_fn, progress_stage=None):
         fresh = fetch_fn()
     except Exception as e:
         if data is not None:
-            print(f"{source} fetch failed ({type(e).__name__}), using stale cache ({age/3600:.1f} h old)")
+            log_error(source, e, label="using stale cache")
+            print(f"{source} using stale cache ({age/3600:.1f} h old)")
             return data
         raise
     # 全失敗的結果不覆蓋舊快取
@@ -555,18 +625,16 @@ def fetch_om_all():
         try:
             return fetch_om_batch(chunk)
         except Exception as e:
-            code = getattr(e, "code", "")
-            print("OM batch fail (chunk from", chunk[0][0], chunk[0][1], "size", len(chunk),
-                  type(e).__name__, code)
+            log_error("open-meteo", e, label=f"batch {chunk[0][0]}{chunk[0][1]} size={len(chunk)}")
             if len(chunk) == 1:
                 return [None]
             mid = len(chunk) // 2
             return one(chunk[:mid]) + one(chunk[mid:])
     parts = [None] * len(chunks); done_towns = 0
     def staggered(idx_chunk):
-        idx, chunk = idx_chunk; time.sleep(idx * 1.0)  # 錯開啟動，別同時打爆限流
+        idx, chunk = idx_chunk; time.sleep(idx * 0.2)  # 錯開啟動（全域節流已保證間隔）
         return idx, one(chunk)
-    with ThreadPoolExecutor(max_workers=2) as ex:
+    with ThreadPoolExecutor(max_workers=1) as ex:  # 並行降到 1，配合全域節流不瘋狂請求
         for fut in as_completed([ex.submit(staggered, ic) for ic in enumerate(chunks)]):
             idx, part = fut.result(); parts[idx] = part; done_towns += len(part)
             ok_so_far = sum(1 for x in part if x)
@@ -588,10 +656,9 @@ def fetch_om_all():
                 out[i] = fetch_om_batch([TOWNS[i]])[0]
                 print(f"OM retry ok round {round_no}: {county}{name}")
             except Exception as e:
-                print(f"OM retry fail round {round_no}: {county}{name}",
-                      type(e).__name__, getattr(e, "code", ""))
+                log_error("open-meteo", e, label=f"retry{round_no} {county}{name}")
                 still.append(i)
-            time.sleep(2)  # 逐點間隔，別再觸發限流
+            time.sleep(1)  # 逐點間隔（全域節流之外再多等）
         missing = still
         progress("open-meteo-retry", len(out)-len(missing), len(out),
                  ok=len(out)-len(missing), fail=len(missing), overall=55)
@@ -619,7 +686,8 @@ def fetch_met(lat, lon):
             out.setdefault(t, [None, None])[0] = det.get("air_temperature")
             out.setdefault(t1, [None, None])[1] = nxt.get("precipitation_amount")
         return out
-    except Exception:
+    except Exception as e:
+        log_error("met", e, label=f"{lat},{lon}")
         return {}
 
 CWA_ELEMENTS = {
@@ -640,6 +708,8 @@ def _cwa_num(v, field=None):
 def parse_cwa(d):
     """解析 F-D0047 回傳 -> {鄉鎮名: {YYYY-MM-DDTHH: {temp,pop,...}}}。"""
     out = {}
+    if not isinstance(d, dict):
+        raise TypeError(f"CWA payload type {type(d).__name__}")
     records = d.get("records") or {}
     locs = records.get("Locations") or records.get("locations") or []
     for group in locs:
@@ -688,12 +758,12 @@ def fetch_cwa_all():
             d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{code}?" + q, timeout=30)
             return county, parse_cwa(d)
         except Exception as e:
-            print("CWA fail", county, type(e).__name__)  # 不印例外全文，避免 URL 含 key 外洩
+            log_error("cwa", e, label=county)  # 只印分類/狀態碼，不印 URL，避免 key 外洩
             return county, {}
     # 鄉鎮名以臺/台正規化後對上 TOWNS 的正式名，未對上的印出來不靜默丟掉（第三輪 34）
     canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
     out, unmatched = {}, []; cwa_done = 0
-    with ThreadPoolExecutor(max_workers=2) as ex:
+    with ThreadPoolExecutor(max_workers=1) as ex:  # 循序抓，配合全域節流保護授權碼
         for county, towns in ex.map(one, CWA_CODES.items()):
             cwa_done += 1
             progress("cwa", cwa_done, len(CWA_CODES), overall=10 * cwa_done / len(CWA_CODES))
@@ -820,13 +890,20 @@ def main():
     DEADLINE = t0 + 8 * 60  # 整輪上限 8 分鐘，排程 10 分鐘一輪不重疊（第三輪 35）
     base_hour = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
     old_towns, old_times = load_old()
-    cwa_all = cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all()
-    om_all = cached('open-meteo', fetch_om_all)
+    # 任一來源整批失敗不崩：分類印出後用空結果，鄉鎮走舊資料墊底
+    def safe(source, fn, empty):
+        try:
+            return fn()
+        except Exception as e:
+            log_error(source, e, label="whole source failed, fallback to previous data")
+            return empty
+    cwa_all = safe('cwa', lambda: cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all(), {})
+    om_all = safe('open-meteo', lambda: cached('open-meteo', fetch_om_all), [None] * len(TOWNS))
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
-    # MET 逐點 368 筆：4 並行＋全域間隔 0.25s（約 4 req/s，遠低於條款 20/s）；快取 3 小時
+    # MET 逐點 368 筆：2 並行＋全域間隔 0.6s（全域上限約 1.7 req/s）；快取 3 小時
     def fetch_met_all():
         met_all = [None] * len(TOWNS); met_done = 0
-        with ThreadPoolExecutor(max_workers=4) as ex:
+        with ThreadPoolExecutor(max_workers=2) as ex:
             futs = {ex.submit(fetch_met, t[2], t[3]): i for i, t in enumerate(TOWNS)}
             for fut in as_completed(futs):
                 met_all[futs[fut]] = fut.result(); met_done += 1
@@ -834,7 +911,7 @@ def main():
                     progress("met", met_done, len(TOWNS),
                              ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
         return met_all
-    met_all = cached("met", fetch_met_all)
+    met_all = safe("met", lambda: cached("met", fetch_met_all), [{}] * len(TOWNS))
     print("MET done", round(time.time() - t0, 1), "s, ok", sum(1 for m in met_all if m), "/", len(TOWNS))
     results = [None] * len(TOWNS)      # 每鄉鎮最終 town（成功或墊底）
     result_times = [None] * len(TOWNS) # 成功鄉鎮自己的時間軸，之後統一對齊
@@ -847,7 +924,7 @@ def main():
             results[idx] = town
             result_times[idx] = tt
         except Exception as e:
-            print("TOWN FAIL", county, name, type(e).__name__)
+            log_error("merge", e, label=county + name)
     # 共用時間軸：取第一個「起點=基準時刻且滿 48 小時」的成功鄉鎮，否則取最長的
     times = None
     for tt in result_times:
@@ -916,6 +993,7 @@ def main():
     print("written weather-data.json", out["updated_at"], "towns", len(towns), "/", len(TOWNS),
           "fallback:", len(fallback), "missing:", len(failed),
           "elapsed", round(time.time() - t0, 1), "s")
+    print("rate", LIMITER.summary())
 
 if __name__ == "__main__":
     main()

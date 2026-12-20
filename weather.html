@@ -656,11 +656,20 @@ async function fetchVillage(townName,v,signal){
      切換選擇時 signal 取消整組請求（6），被取消不重試 */
   const fetchT=url=>fetchJsonTimeout(url,8000,signal);
   const om=()=>fetchT("https://api.open-meteo.com/v1/forecast?"+q);
-  const [d,met]=await
-Promise.all([
-    om().catch(e=>{if(signal&&signal.aborted)throw e;return om()}),
-    fetchT(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${v[1]}&lon=${v[2]}`)
-      .catch(()=>null)]);
+  /* 不要一次瘋狂請求：村里即時抓循序進行、每個請求至少間隔 700ms，
+     全域共用上次請求時間（快速切村里也排隊間隔）；429 不重試保護額度，
+     其他失敗等 1.5 秒才重試一次 */
+  const waitGap=async()=>{const gap=700-(Date.now()-(window.__villLastFetch||0));
+    if(gap>0)await new Promise(r=>setTimeout(r,gap));window.__villLastFetch=Date.now()};
+  await waitGap();
+  let d;
+  try{d=await om()}catch(e){
+    if(signal&&signal.aborted)throw e;
+    if(String(e&&e.message)==="429")throw e; /* 被限流就退回鄉鎮資料，不硬打 */
+    await new Promise(r=>setTimeout(r,1500));await waitGap();d=await om()}
+  await waitGap();
+  const met=await fetchT(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${v[1]}&lon=${v[2]}`)
+    .catch(()=>null);
   const metMap={};
   /* MET next_1_hours 是「下一小時」降雨，Open-Meteo hourly 是「前一小時累積」：
      MET 降雨往後移一小時標籤，兩邊同一個小時桶才一起取中位數（13） */
