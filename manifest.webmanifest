@@ -1,14 +1,14 @@
 {
   "name": "全台天氣",
   "short_name": "全台天氣",
-  "description": "全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每小時自動更新",
+  "description": "全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 10 分鐘自動更新",
   "lang": "zh-Hant",
   "id": "weather.html",
   "start_url": "weather.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#2b6cb0",
+  "theme_color": "#334155",
   "background_color": "#334155",
   "icons": [
     {

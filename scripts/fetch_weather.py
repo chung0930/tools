@@ -13,8 +13,9 @@
 苗栗 18 鄉鎮沿用原手選座標。
 免責：多模型合併僅供參考，實際天氣以中央氣象署官方預報為準。
 """
-import json, os, statistics, sys, time, urllib.request, urllib.parse, urllib.error
-from concurrent.futures import ThreadPoolExecutor
+import builtins, functools, json, os, statistics, sys, time, urllib.request, urllib.parse, urllib.error
+from concurrent.futures import ThreadPoolExecutor, as_completed
+print = functools.partial(builtins.print, flush=True)  # 進度即時輸出，不被緩衝
 from datetime import datetime, timezone, timedelta
 
 # (縣市, 鄉鎮市區, 緯度, 經度) 共 368 筆，依縣市北到南
@@ -397,6 +398,19 @@ CWA_CODES = {"宜蘭縣":"001","桃園市":"005","新竹縣":"009","苗栗縣":"
     "臺北市":"061","高雄市":"065","新北市":"069","臺中市":"073","臺南市":"077",
     "連江縣":"081","金門縣":"085"}
 
+DEADLINE = None  # main 設定：整輪上限 8 分鐘，超過就用已抓到的部分出檔（第三輪 35）
+def past_deadline():
+    return DEADLINE is not None and time.time() > DEADLINE
+
+def progress(stage, done, total, ok=None, fail=None, overall=None):
+    """機器可讀進度行，A53 網頁解析顯示進度條；同時人看得懂。"""
+    pct = round(done * 100 / total) if total else 100
+    parts = [f"PROGRESS stage={stage} done={done} total={total} percent={pct}"]
+    if ok is not None: parts.append(f"ok={ok}")
+    if fail is not None: parts.append(f"fail={fail}")
+    if overall is not None: parts.append(f"overall={round(overall)}")
+    print(" ".join(parts))
+
 def get(url, timeout=20, retries=3):
     last = None
     for attempt in range(retries):
@@ -439,8 +453,10 @@ def fetch_om_batch(chunk):
 def fetch_om_all():
     """368 鄉鎮分 8 批（每批 46）並行；批次失敗拆半，落單的鄉鎮再逐點
     循序退避重試（避免並行拆批把 429 打得更兇），全失敗才回 None 墊舊資料。"""
-    chunks = [TOWNS[i:i+46] for i in range(0, len(TOWNS), 46)]
+    chunks = [TOWNS[i:i+23] for i in range(0, len(TOWNS), 23)]  # 批次調小減少 HTTPError
     def one(chunk):
+        if past_deadline():
+            return [None] * len(chunk)
         try:
             return fetch_om_batch(chunk)
         except Exception as e:
@@ -451,15 +467,23 @@ def fetch_om_all():
                 return [None]
             mid = len(chunk) // 2
             return one(chunk[:mid]) + one(chunk[mid:])
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        parts = list(ex.map(one, chunks))
+    parts = [None] * len(chunks); done_towns = 0
+    def staggered(idx_chunk):
+        idx, chunk = idx_chunk; time.sleep(idx * 0.4)  # 錯開啟動，別同時打爆限流
+        return idx, one(chunk)
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for fut in as_completed([ex.submit(staggered, ic) for ic in enumerate(chunks)]):
+            idx, part = fut.result(); parts[idx] = part; done_towns += len(part)
+            ok_so_far = sum(1 for x in part if x)
+            progress("open-meteo", done_towns, len(TOWNS), fail=len(part)-ok_so_far,
+                     overall=10 + 45 * done_towns / len(TOWNS))
     out = [d for part in parts for d in part]
     missing = [i for i, d in enumerate(out) if d is None]
     if missing:
         print("OM first pass ok", len(out) - len(missing), "/", len(out),
               "retrying singly:", "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
     for round_no, wait in enumerate((5, 15, 30), 1):
-        if not missing:
+        if not missing or past_deadline():
             break
         time.sleep(wait)
         still = []
@@ -474,6 +498,8 @@ def fetch_om_all():
                 still.append(i)
             time.sleep(1)  # 逐點間隔，別再觸發限流
         missing = still
+        progress("open-meteo-retry", len(out)-len(missing), len(out),
+                 ok=len(out)-len(missing), fail=len(missing), overall=55)
     if missing:
         print("OM still failed after retries, will fall back to previous data:",
               "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
@@ -483,6 +509,8 @@ def fetch_met(lat, lon):
     """MET Norway 逐時：回傳 {台北時間 YYYY-MM-DDTHH: [temp, precip_mm]}，失敗回 {}。
     MET next_1_hours 是「下一小時」降雨，Open-Meteo hourly 是「前一小時累積」，
     所以 MET 降雨往後移一小時標籤，兩邊同一個小時桶才一起取中位數。"""
+    if past_deadline():
+        return {}
     try:
         d = get(f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}", timeout=15)
         out = {}
@@ -505,12 +533,15 @@ CWA_ELEMENTS = {
     "相對濕度": "humidity", "RelativeHumidity": "humidity", "RH": "humidity",
     "體感溫度": "feels", "ApparentTemperature": "feels", "AT": "feels",
 }
-def _cwa_num(v):
+CWA_RANGES = {"temp": (-20, 45), "feels": (-20, 50), "pop": (0, 100), "humidity": (0, 100)}
+def _cwa_num(v, field=None):
+    """依欄位給合理範圍，999 這類異常值不進中位數（第三輪 34）。"""
     try:
         f = float(v)
-        return f if -50 < f < 60 or f >= 0 else None
     except (TypeError, ValueError):
         return None
+    lo, hi = CWA_RANGES.get(field, (-50, 60))
+    return f if lo <= f <= hi else None
 def parse_cwa(d):
     """解析 F-D0047 回傳 -> {鄉鎮名: {YYYY-MM-DDTHH: {temp,pop,...}}}。"""
     out = {}
@@ -534,7 +565,7 @@ def parse_cwa(d):
                     if vals:
                         v0 = vals[0]
                         raw = next((v0[k] for k in v0 if k.lower() not in ("measures",)), None) if isinstance(v0, dict) else v0
-                    num = _cwa_num(raw)
+                    num = _cwa_num(raw, field)
                     if num is None or len(start) < 13:
                         continue
                     try:
@@ -553,7 +584,7 @@ def fetch_cwa_all():
     回傳 {(縣市,鄉鎮): {hour: {temp,pop}}}，單縣市失敗跳過該縣市。"""
     key = os.environ.get("CWA_API_KEY", "").strip()
     if not key:
-        print("CWA skip: no CWA_API_KEY")
+        print("CWA skip: no CWA_API_KEY"); progress("cwa", 0, 0, overall=10)
         return {}
     def one(item):
         county, code = item
@@ -564,12 +595,20 @@ def fetch_cwa_all():
         except Exception as e:
             print("CWA fail", county, type(e).__name__)  # 不印例外全文，避免 URL 含 key 外洩
             return county, {}
-    out = {}
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    # 鄉鎮名以臺/台正規化後對上 TOWNS 的正式名，未對上的印出來不靜默丟掉（第三輪 34）
+    canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
+    out, unmatched = {}, []; cwa_done = 0
+    with ThreadPoolExecutor(max_workers=4) as ex:
         for county, towns in ex.map(one, CWA_CODES.items()):
+            cwa_done += 1
+            progress("cwa", cwa_done, len(CWA_CODES), overall=10 * cwa_done / len(CWA_CODES))
             for name, hours in towns.items():
-                out[(county, name)] = hours
-    print("CWA towns:", len(out))
+                key = canonical.get((county, name.replace("臺", "台")))
+                if key:
+                    out[key] = hours
+                else:
+                    unmatched.append(county + name)
+    print("CWA towns:", len(out), "unmatched:", "、".join(unmatched) if unmatched else "none")
     return out
 
 def med(vals):
@@ -587,12 +626,13 @@ def majority(vals):
 def first_not_none(*vals):
     return next((v for v in vals if v is not None), None)
 
-def build_town(county, name, lat, lon, d, met, cwa=None):
+def build_town(county, name, lat, lon, d, met, cwa=None, base_hour=None):
     cur, h = d["current"], d["hourly"]
     def hv(var, i):
         return [h[f"{var}_{m}"][i] if f"{var}_{m}" in h and i < len(h[f"{var}_{m}"]) else None
                 for m in MODELS]
-    now = (cur.get("time") or h["time"][0])[:13]
+    # 全鄉鎮統一基準時刻決定 hourly 起點，抓取跨整點也不會各鄉鎮錯位一小時（第三輪 28）
+    now = base_hour or (cur.get("time") or h["time"][0])[:13]
     start = next((i for i, t in enumerate(h["time"]) if t[:13] >= now), 0)
     times, hourly, cur_temps = [], [], []
     for i in range(start, min(start + 48, len(h["time"]))):
@@ -638,6 +678,32 @@ def build_town(county, name, lat, lon, d, met, cwa=None):
     }
     return times, town
 
+NULL_ROW = [None] * 9
+def align_hourly(rows, from_times, to_times):
+    """把 hourly 依時間字串對齊到目標時間軸，缺的補 null 列（第三輪 27/28）。
+    舊資料墊底或個別鄉鎮時間軸不同時都走這裡，逐時標籤不錯位。"""
+    if not from_times or not to_times:
+        return None
+    by_time = {}
+    for t, row in zip(from_times, rows or []):
+        if isinstance(row, list):
+            by_time[t] = row
+    return [list(by_time[t]) if t in by_time else list(NULL_ROW) for t in to_times]
+
+_LOCK_FD = None
+def acquire_lock():
+    """檔案鎖：上一輪還在跑就跳過本輪，不兩輪同時寫同一個檔（第三輪 35）。"""
+    global _LOCK_FD
+    try:
+        import fcntl
+        _LOCK_FD = os.open(".fetch_weather.lock", os.O_CREAT | os.O_RDWR)
+        fcntl.flock(_LOCK_FD, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another fetch_weather run is in progress, skipping this round")
+        sys.exit(0)
+    except Exception:
+        pass  # 非 Unix 環境沒有 fcntl 就不鎖，靠原子寫檔保底
+
 def load_old():
     """讀舊資料（format=2 或舊版苗栗格式）-> {(縣市,鄉鎮): town}，失敗沿用。"""
     old = {}
@@ -653,42 +719,86 @@ def load_old():
     return old, None
 
 def main():
+    global DEADLINE
+    acquire_lock()
     t0 = time.time()
+    DEADLINE = t0 + 8 * 60  # 整輪上限 8 分鐘，排程 10 分鐘一輪不重疊（第三輪 35）
+    base_hour = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
     old_towns, old_times = load_old()
     cwa_all = fetch_cwa_all()
     om_all = fetch_om_all()
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
-    # MET 逐點 368 筆：16 並行節流（MET 條款上限 20 req/s），實測約 40-60 秒
-    with ThreadPoolExecutor(max_workers=16) as ex:
-        met_all = list(ex.map(lambda t: fetch_met(t[2], t[3]), TOWNS))
+    # MET 逐點 368 筆：8 並行節流（降併發減少失敗；MET 條款上限 20 req/s）
+    met_all = [None] * len(TOWNS); met_done = 0
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = {ex.submit(fetch_met, t[2], t[3]): i for i, t in enumerate(TOWNS)}
+        for fut in as_completed(futs):
+            met_all[futs[fut]] = fut.result(); met_done += 1
+            if met_done % 23 == 0 or met_done == len(TOWNS):
+                progress("met", met_done, len(TOWNS),
+                         ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
     print("MET done", round(time.time() - t0, 1), "s, ok", sum(1 for m in met_all if m), "/", len(TOWNS))
-    towns, failed, fallback, times = [], [], [], None
-    for (county, name, lat, lon), d, met in zip(TOWNS, om_all, met_all):
-        town = None
-        if d is not None:
-            try:
-                tt, town = build_town(county, name, lat, lon, d, met, cwa_all.get((county, name)))
-                if times is None:
-                    times = tt
-            except Exception as e:
-                print("TOWN FAIL", county, name, type(e).__name__)
-        if town is None:
-            town = old_towns.get((county, name))
-            if town is not None and town.get("hourly") and isinstance(town["hourly"][0], dict):
-                town = None  # 舊版物件格式與 format=2 不相容，不沿用（僅首次升級可能發生）
-            if town is not None:
-                fallback.append(county + name)
-                print("FALLBACK previous data:", county + name)
-            else:
-                failed.append(county + name)
-                print("MISSING (no previous data):", county + name)
+    results = [None] * len(TOWNS)      # 每鄉鎮最終 town（成功或墊底）
+    result_times = [None] * len(TOWNS) # 成功鄉鎮自己的時間軸，之後統一對齊
+    for idx, ((county, name, lat, lon), d, met) in enumerate(zip(TOWNS, om_all, met_all)):
+        if d is None:
+            continue
+        try:
+            tt, town = build_town(county, name, lat, lon, d, met,
+                                  cwa_all.get((county, name)), base_hour=base_hour)
+            results[idx] = town
+            result_times[idx] = tt
+        except Exception as e:
+            print("TOWN FAIL", county, name, type(e).__name__)
+    # 共用時間軸：取第一個「起點=基準時刻且滿 48 小時」的成功鄉鎮，否則取最長的
+    times = None
+    for tt in result_times:
+        if tt and len(tt) >= 48 and tt[0][:13] == base_hour:
+            times = tt
+            break
+    if times is None:
+        cand = [tt for tt in result_times if tt]
+        times = max(cand, key=len) if cand else old_times
+    progress("merge", len(TOWNS), len(TOWNS), overall=92)
+    failed, fallback = [], []
+    towns = []
+    for idx, (county, name, lat, lon) in enumerate(TOWNS):
+        town = results[idx]
         if town is not None:
+            if result_times[idx] != times:
+                # 時間軸跟共用軸不同就依時間對齊，不直接配標籤（第三輪 28）
+                aligned = align_hourly(town["hourly"], result_times[idx], times)
+                if aligned is not None:
+                    print("ALIGN hourly to shared times:", county + name)
+                    town = dict(town, hourly=aligned)
             towns.append(town)
-    if len(failed) + len(fallback) == len(TOWNS) or not towns:
+            continue
+        old = old_towns.get((county, name))
+        if old is not None and old.get("hourly") and isinstance(old["hourly"][0], dict):
+            old = None  # 舊版物件格式與 format=2 不相容，不沿用（僅首次升級可能發生）
+        if old is not None:
+            # 墊底舊資料依舊 times 對齊到新時間軸，缺的時段補 null，標籤不錯位（第三輪 27）
+            aligned = align_hourly(old.get("hourly"), old_times, times)
+            if aligned is None:
+                old = None
+            else:
+                towns.append(dict(old, hourly=aligned))
+                fallback.append(county + name)
+                print("FALLBACK previous data (aligned):", county + name)
+                continue
+        failed.append(county + name)
+        print("MISSING (no previous data):", county + name)
+    bad = len(failed) + len(fallback)
+    if bad == len(TOWNS) or not towns:
         print("all towns failed, keep old weather-data.json untouched")
         sys.exit(1)
-    if times is None:
-        times = old_times
+    if bad > len(TOWNS) * 0.2 and old_towns:
+        # 失敗超過 20% 整批不寫、保留舊檔，不用新時間戳假裝剛更新（第三輪 33）
+        print(f"too many failures ({bad}/{len(TOWNS)} > 20%), keep old weather-data.json untouched")
+        sys.exit(1)
+    # 寫出前 assert：每鄉鎮 hourly 長度與共用 times 一致（第三輪 28）
+    for town in towns:
+        assert len(town["hourly"]) == len(times), (town.get("county"), town.get("name"))
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
            "source": ("Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
                       if cwa_all else "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併"),
@@ -697,8 +807,14 @@ def main():
         out["partial_failures"] = failed
     if fallback:
         out["fallback_towns"] = fallback
-    with open("weather-data.json", "w", encoding="utf-8") as f:
+    # 原子寫檔：寫暫存檔再 os.replace，前端不會讀到半截 JSON（第三輪 35）
+    tmp = "weather-data.json.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, "weather-data.json")
+    progress("done", len(towns), len(TOWNS), ok=len(towns)-len(fallback), fail=len(failed)+len(fallback), overall=100)
     print("written weather-data.json", out["updated_at"], "towns", len(towns), "/", len(TOWNS),
           "fallback:", len(fallback), "missing:", len(failed),
           "elapsed", round(time.time() - t0, 1), "s")

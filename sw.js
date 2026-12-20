@@ -1,7 +1,10 @@
 /* 全台天氣 PWA service worker
-   改版時把 VERSION +1，舊快取會在 activate 時清掉。 */
-const VERSION = "v1";
-const CACHE = "weather-shell-" + VERSION;
+   作用域在站根目錄，所以只攔天氣頁相關路徑，其餘工具頁一律放行不攔、
+   不寫快取，避免覆寫天氣頁離線殼或讓其他工具吃到舊快取（第三輪 1）。
+   改版時把 VERSION +1，舊殼快取會在 activate 時清掉；資料快取獨立保留。 */
+const VERSION = "v2";
+const SHELL_CACHE = "weather-shell-" + VERSION;
+const DATA_CACHE = "weather-data-v1";
 const SHELL = [
   "weather.html",
   "manifest.webmanifest",
@@ -9,9 +12,20 @@ const SHELL = [
   "weather-icon-maskable.svg"
 ];
 
+function isWeatherShell(path) {
+  return path.endsWith("/weather.html")
+    || path.endsWith("/manifest.webmanifest")
+    || path.endsWith("/weather-icon.svg")
+    || path.endsWith("/weather-icon-maskable.svg");
+}
+function isWeatherData(path) {
+  return path.endsWith("/weather-data.json")
+    || (path.includes("/villages/") && path.endsWith(".json"));
+}
+
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE)
+    caches.open(SHELL_CACHE)
       .then((c) => c.addAll(SHELL))
       .then(() => self.skipWaiting())
   );
@@ -21,7 +35,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith("weather-shell-") && k !== CACHE)
+        keys.filter((k) => k.startsWith("weather-shell-") && k !== SHELL_CACHE)
             .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -33,37 +47,59 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Open-Meteo / MET Norway 直連，不攔
-
   const path = url.pathname;
-  // 天氣資料：永遠抓網路，不快取，避免顯示舊資料
-  if (path.endsWith("/weather-data.json") || path.includes("/villages/")) {
-    e.respondWith(fetch(req));
-    return;
-  }
-  // 頁面殼：network-first，離線或失敗時退回快取版
-  if (req.mode === "navigate" || path.endsWith("/weather.html")) {
+
+  // 天氣資料：network-first，成功存一份快取墊底，離線/失敗退回上次資料（第三輪 2）
+  if (isWeatherData(path)) {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("weather.html", copy));
-          return res;
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(DATA_CACHE).then((c) => c.put(req, copy));
+            return res;
+          }
+          // 304/錯誤狀態：有快取就用快取，沒有才把原回應交回去
+          return caches.match(req, { cacheName: DATA_CACHE }).then((hit) => hit || res);
         })
-        .catch(() => caches.match("weather.html"))
+        .catch(() => caches.match(req, { cacheName: DATA_CACHE })
+          .then((hit) => hit || Response.error()))
     );
     return;
   }
-  // 其餘同源靜態檔（manifest、圖示）：cache-first，背景更新
-  e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
-  );
+
+  // 天氣頁殼：network-first（no-cache 重新驗證，不吃舊 HTML），離線退回快取版
+  if (path.endsWith("/weather.html")) {
+    e.respondWith(
+      fetch(req, { cache: "no-cache" })
+        .then((res) => {
+          if (res.ok) { // 404/500 錯誤頁不准蓋掉好的離線殼（第三輪 1）
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put("weather.html", copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match("weather.html", { cacheName: SHELL_CACHE }))
+    );
+    return;
+  }
+
+  // 其餘天氣靜態檔（manifest、圖示）：cache-first，背景更新
+  if (isWeatherShell(path)) {
+    e.respondWith(
+      caches.match(req, { cacheName: SHELL_CACHE }).then((hit) => {
+        const net = fetch(req).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        }).catch(() => hit);
+        return hit || net;
+      })
+    );
+    return;
+  }
+
+  // 其他所有路徑（站上其他工具頁與檔案）：完全放行，不攔不快取
 });
