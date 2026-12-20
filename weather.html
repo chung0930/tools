@@ -62,7 +62,7 @@ h1 .wicon{width:1.45em;height:1.45em}
 .temp{font-size:4rem;font-weight:800;line-height:1}
 .town{font-size:1.35rem;font-weight:700}
 .desc{opacity:.92}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin-top:18px}
 .stat{background:rgba(0,0,0,.14);border-radius:14px;padding:10px 12px;animation:rise .6s both}
 .stat b{display:block;font-size:1.12rem;white-space:nowrap}
 .stat span{font-size:.78rem;opacity:.85}
@@ -84,8 +84,6 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 .hour .p{font-size:.74rem;color:#bfe3ff;white-space:nowrap}
 .ov .wicon.sm{width:1.15em;height:1.15em;vertical-align:-.2em}
 .hour .hh{font-size:.8rem;opacity:.9}
-.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:7px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#63b3ed,#2b6cb0);border-radius:3px;transition:width 1s ease}
 .insight{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .insight span{background:rgba(255,224,138,.18);border:1px solid rgba(255,224,138,.4);border-radius:999px;padding:6px 12px;font-size:.85rem;animation:rise .6s both}
 .overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}
@@ -130,6 +128,18 @@ a{color:#ffe08a}
 body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important;transition:none!important}
 body.noanim #fx,body.noanim .cloud,body.noanim .sun{display:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}#fx,.cloud,.sun{display:none}}
+.conclusion{font-size:1.02rem;line-height:1.65;background:rgba(255,224,138,.16);border:1px solid rgba(255,224,138,.4);border-radius:14px;padding:12px 14px;margin-top:14px}
+.stat b{white-space:nowrap}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.14)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.92rem}
+th,td{padding:9px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.13)}
+th{background:rgba(0,0,0,.25);font-size:.82rem;letter-spacing:.05em}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,.08)}
+td .wicon{width:1.5em;height:1.5em}
+.periods td{white-space:normal;line-height:1.5}
+.periods{min-width:560px}
+@media(max-width:520px){.stat b{font-size:.98rem}.stat .wicon{width:1.15em;height:1.15em}table{font-size:.88rem}th,td{padding:8px}.periods td:first-child{white-space:nowrap;font-weight:700}}
 </style>
 </head>
 <body>
@@ -167,16 +177,14 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
     <div class="bigicon" id="icon">⛅</div>
     <div><div class="town" id="town">—</div><div class="nowlabel">目前溫度</div><div class="temp"><span id="temp">--</span><span id="unit">°C</span></div><div class="desc" id="desc">—</div></div>
   </div>
-  <div class="insight" id="insight"></div>
-  <details class="fold" id="secStats"><summary>詳細數據（體感、濕度、風速、降雨量）</summary>
-    <div class="foldbody"><div class="stats" id="stats"></div></div></details>
-  <details class="fold" id="secHours"><summary>未來 48 小時（溫度曲線＋逐時預報）</summary>
-    <div class="foldbody">
-    <h2>溫度曲線（黃線＝合併溫度，淺色帶＝各來源範圍，藍柱＝降雨機率）</h2>
-    <svg id="curve" aria-label="溫度曲線"></svg>
-    <h2>逐時預報（可左右滑；每小時溫度、降雨機率、風速）</h2>
-    <div class="hours" id="hours"></div>
-    </div></details>
+  <p class="conclusion" id="conclusion"></p>
+  <div class="stats" id="stats"></div>
+  <h2>接下來各時段重點</h2><p class="desc">手機上表格可左右滑，看完整欄位。</p>
+  <div class="tablewrap"><table class="periods"><thead><tr><th>時段</th><th>天氣</th><th>溫度</th><th>降雨</th><th>風速</th></tr></thead><tbody id="periods"></tbody></table></div>
+  <h2>未來 48 小時逐時預報</h2>
+  <p class="desc">黃線＝多來源合併溫度，淺色帶＝各來源估計範圍；下方表格是每一小時的完整數字。</p>
+  <svg id="curve" aria-label="溫度曲線"></svg>
+  <div class="tablewrap"><table><thead><tr><th>日期時間</th><th>天氣</th><th>溫度</th><th>來源範圍</th><th>降雨機率</th><th>降雨量</th><th>風速</th></tr></thead><tbody id="hours"></tbody></table></div>
   <details class="fold" id="secOv"><summary id="ovTitle">本縣市一覽（目前溫度 · 降雨機率，點選切換）</summary>
     <div class="foldbody"><div class="overview" id="overview"></div></div></details>
 </section>
@@ -315,16 +323,14 @@ function drawCurve(t){
   const band=H.map((h,j)=>(j?"L":"M")+X(j).toFixed(1)+" "+Y(his[j]).toFixed(1)).join(" ")+
     H.map((h,j)=>"L"+X(H.length-1-j).toFixed(1)+" "+Y(los[H.length-1-j]).toFixed(1)).join(" ")+" Z";
   const step=W<520?8:6;
-  const bars=H.map((h,j)=>`<rect class="pop" x="${(X(j)-3).toFixed(1)}" y="${(Hh-26-(h.pop??0)/100*26).toFixed(1)}" width="6" height="${((h.pop??0)/100*26).toFixed(1)}" rx="2"><title>${h.time.slice(5,16)} 降雨機率 ${h.pop??0}%</title></rect>`).join("");
   const days=H.map((h,j)=>h.time.slice(11,13)==="00"&&j>0?`<line class="day" x1="${X(j)}" y1="8" x2="${X(j)}" y2="${Hh-26}"/><text class="dim" x="${X(j)+16}" y="16">${h.time.slice(5,10).replace("-","/")}</text>`:"").join("");
-  svg.innerHTML=`<path class="band" d="${band}"/><path class="area" d="${line} L${W-24} ${Hh-26} L24 ${Hh-26} Z"/>${bars}${days}<path class="line" d="${line}"/>`+
+  svg.innerHTML=`<path class="band" d="${band}"/><path class="area" d="${line} L${W-24} ${Hh-26} L24 ${Hh-26} Z"/>${days}<path class="line" d="${line}"/>`+
     pts.filter((_,j)=>j%step===0).map((p,k)=>{const j=k*step;const pulse=(SET.anim&&!reduced)?`<animate attributeName="r" values="3;5.5;3" dur="2s" begin="${k*.25}s" repeatCount="indefinite"/>`:""; /* SMIL 不受 CSS 控制，關動畫就不輸出（11） */
       return `<circle cx="${p[0]}" cy="${p[1]}" r="4">${pulse}</circle><text x="${p[0]}" y="${p[1]-11}">${num(H[j].temp)==null?"--":cvT(H[j].temp).toFixed(0)+"°"}</text><text class="dim" x="${p[0]}" y="${Hh-8}">${H[j].time.slice(11,13)}時</text>`}).join("");
   if(SET.anim&&!reduced){const path=svg.querySelector(".line"),len=path.getTotalLength();
   path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
   path.getBoundingClientRect();path.style.transition="stroke-dashoffset 1.4s ease";path.style.strokeDashoffset=0}
 }
-$("secHours").addEventListener("toggle",e=>{if(e.target.open&&DATA)drawCurve(VIEW||DATA.towns[cur])});
 let rsz;addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(DATA)drawCurve(VIEW||DATA.towns[cur])},200)});
 
 function render(i,preserve){
@@ -361,33 +367,46 @@ function render(i,preserve){
   $("unit").textContent="°"+SET.unit;$("foot").style.display=SET.src?"":"none";
   countUp($("temp"),c.temp);
   const hTemps=t.hourly.map(h=>num(h.temp)).filter(v=>v!=null);
-  const stats=[[fmtT(c.feels),"體感溫度","feels"],[num(c.humidity)==null?"--":Math.round(c.humidity)+"%","相對濕度","droplet"],
+  const curPop=num(t.hourly[0]?.pop);
+  const stats=[[fmtT(c.temp),"目前溫度","thermometer"],[fmtT(c.feels),"體感溫度","feels"],
+    [desc,"目前天氣",isDay?icD:icN],
+    [num(c.humidity)==null?"--":Math.round(c.humidity)+"%","相對濕度","droplet"],
     [num(c.wind)==null?"--":c.wind.toFixed(0)+" km/h","風速"+(num(c.wind_dir)==null?"":"（"+dirs[((Math.round(c.wind_dir/45)%8)+8)%8]+"風）"),"wind"],
-    [num(c.precip)==null?"--":c.precip+" mm","目前降雨量","umbrella"],
-    [hTemps.length?fmtT(Math.max(...hTemps)):"--","48 小時最高","thermometer"],
-    [hTemps.length?fmtT(Math.min(...hTemps)):"--","48 小時最低","thermometer"],[t.hourly.reduce((a,h)=>a+(num(h.precip)||0),0).toFixed(1)+" mm","48 小時累積降雨","droplet"]];
-  $("stats").innerHTML=stats.map((s,j)=>`<div class="stat" style="animation-delay:${j*70}ms"><b>${iconHTML(s[2])}${s[0]}</b><span>${s[1]}</span></div>`).join("");
+    [curPop==null?"--":Math.round(curPop)+"%","這一小時降雨機率","umbrella"],
+    [num(c.precip)==null?"--":c.precip+" mm","目前降雨量","droplet"],
+    [rng?cvT(rng[0]).toFixed(1)+"–"+cvT(rng[1]).toFixed(1)+"°"+SET.unit:"--",(c.n_sources||5)+" 個來源溫度範圍","thermometer"],
+    [hTemps.length?fmtT(Math.max(...hTemps))+" / "+fmtT(Math.min(...hTemps)):"--","48 小時最高 / 最低","thermometer"],
+    [t.hourly.reduce((a,h)=>a+(num(h.precip)||0),0).toFixed(1)+" mm","48 小時累積降雨","droplet"]];
+  $("stats").innerHTML=stats.map((x,j)=>`<div class="stat"><b>${iconHTML(x[2])}${x[0]}</b><span>${x[1]}</span></div>`).join("");
   const maxPop=Math.max(0,...t.hourly.map(h=>num(h.pop)??0));
   const ease=t.hourly.findIndex(h=>(num(h.pop)??0)<50);
   const warm=t.hourly.filter(h=>num(h.temp)!=null).reduce((a,h)=>!a||h.temp>a.temp?h:a,null)||t.hourly[0];
-  $("insight").innerHTML=[
-    `${iconHTML("droplet")}48 小時最高降雨機率 ${maxPop.toFixed(0)}%`,
-    ease>0?`${iconHTML("umbrella")}約 ${t.hourly[ease].time.slice(5,10).replace("-","/")} ${t.hourly[ease].time.slice(11,13)} 時降雨機率降到 50% 以下`:ease===0?`${iconHTML("umbrella")}目前降雨機率已低於 50%`:`${iconHTML("umbrella")}未來 48 小時降雨機率都在 50% 以上`,
-    `${iconHTML("thermometer")}最暖 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${fmtT(warm.temp)}`
-  ].map((x,j)=>`<span style="animation-delay:${j*90}ms">${x}</span>`).join("");
+  const rainAdvice=(curPop??0)>=70?"降雨機率很高，出門記得帶傘":(curPop??0)>=40?"有機會下雨，帶把傘比較保險":(curPop??0)>=20?"降雨機會不高":"降雨機會低";
+  const easeText=ease>0?`約 ${t.hourly[ease].time.slice(5,10).replace("-","/")} ${t.hourly[ease].time.slice(11,13)} 時起降雨機率降到 50% 以下`:ease===0?"目前降雨機率已低於 50%":"未來 48 小時降雨機率都在 50% 以上";
+  $("conclusion").textContent=`現在${desc}，${fmtT(c.temp)}（體感 ${fmtT(c.feels)}），${rainAdvice}；48 小時最高降雨機率 ${maxPop.toFixed(0)}%，${easeText}。最暖是 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${fmtT(warm.temp)}。`;
+  /* 時段摘要：依時間順序取接下來的夜裡/早上/下午/晚上各一段 */
+  const slotOf=h=>{const hh=+h.time.slice(11,13);return hh<6?["夜裡","00–06 時"]:hh<12?["早上","06–12 時"]:hh<18?["下午","12–18 時"]:["晚上","18–24 時"]};
+  const groups=[];let gk=null;
+  for(const h of t.hourly.slice(0,30)){const [nm,rg]=slotOf(h),k=h.time.slice(0,10)+nm;
+    if(k!==gk){groups.push({date:h.time.slice(5,10).replace("-","/"),nm,rg,hs:[]});gk=k}
+    groups[groups.length-1].hs.push(h)}
+  $("periods").innerHTML=groups.slice(0,4).map(gr=>{
+    const ts=gr.hs.map(h=>num(h.temp)).filter(v=>v!=null);
+    const codes=gr.hs.map(h=>h.code);const mode=codes.sort((x,y)=>codes.filter(v=>v===y).length-codes.filter(v=>v===x).length)[0];
+    const [pd,pdI,pnI]=info(mode);const pDay=gr.hs.some(h=>h.is_day);
+    const pp=Math.max(0,...gr.hs.map(h=>num(h.pop)??0));
+    const pr=gr.hs.reduce((a,h)=>a+(num(h.precip)||0),0);
+    const pw=Math.max(0,...gr.hs.map(h=>num(h.wind)??0));
+    return `<tr><td>${gr.date} ${gr.nm}<br><span style="opacity:.8;font-size:.82rem">${gr.rg}</span></td><td>${iconHTML(pDay?pdI:pnI)} ${pd}</td><td>${ts.length?fmtT(Math.min(...ts))+" – "+fmtT(Math.max(...ts)):"--"}</td><td>最高 ${pp.toFixed(0)}%<br>累積 ${pr.toFixed(1)} mm</td><td>最高 ${pw.toFixed(0)} km/h</td></tr>`}).join("");
   $("overview").innerHTML=DATA.towns.map((x,j)=>({x,j})).filter(({x})=>(x.county||"苗栗縣")===curCounty()).sort((a,b)=>(num(b.x.current.temp)??-999)-(num(a.x.current.temp)??-999))
     .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="selectTown(${j},null,false,true);scrollTop()"><span>${iconHTML(x.current.is_day?d:n)} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>${iconHTML("droplet","sm")}降雨機率 ${num(x.hourly[0]?.pop)??0}%</span></button>`}).join("");
   /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
   drawCurve(t);$("curve").setAttribute("aria-label",`${DATA.towns[i].name}${curVill?" "+curVill:""}未來48小時溫度，最高${hTemps.length?fmtT(Math.max(...hTemps)):"--"}，最低${hTemps.length?fmtT(Math.min(...hTemps)):"--"}`);
-  /* 逐時卡片 */
+  /* 逐時完整表格 */
   const H=t.hourly;
-  $("hours").innerHTML=H.map((h,j)=>{const[,d,n]=info(h.code);const day=h.time.slice(5,10).replace("-","/");
-    return `<div class="hour" style="animation-delay:${Math.min(j,20)*45}ms"><div class="hh">${j===0?"現在":h.time.slice(11,13)+"時"}</div>
-    <span class="ic" style="animation-delay:${j*.18}s">${iconHTML(h.is_day?d:n)}</span><div class="t">${num(h.temp)==null?"--":cvT(h.temp).toFixed(0)+"°"}</div>${num(h.temp_range?.[0])!=null&&num(h.temp_range?.[1])!=null&&h.temp_range[1]-h.temp_range[0]>=3?`<div class="p" style="color:#ffd9a0">來源 ${cvT(h.temp_range[0]).toFixed(0)}–${cvT(h.temp_range[1]).toFixed(0)}°</div>`:""}
-    <div class="p">${iconHTML("droplet")}降雨 ${num(h.pop)??0}%</div><div class="p" style="color:#d6f5d6">${iconHTML("wind")}風速 ${num(h.wind)==null?"--":Math.round(h.wind)+" km/h"}</div><div class="bar"><i style="width:0" data-w="${num(h.pop)??0}"></i></div>
-    <div class="hh">${h.time.slice(11,13)==="00"?day:"&nbsp;"}</div></div>`}).join("");
-  requestAnimationFrame(()=>document.querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w+"%"));
-  if(!preserve)$("hours").scrollLeft=0; /* 切開關/自動更新保留逐時捲動位置（12、17） */
+  $("hours").innerHTML=H.map((h,j)=>{const[hd,d,n]=info(h.code);
+    const range=(num(h.temp_range?.[0])!=null&&num(h.temp_range?.[1])!=null)?cvT(h.temp_range[0]).toFixed(1)+"–"+cvT(h.temp_range[1]).toFixed(1)+"°"+SET.unit:"--";
+    return `<tr><td>${h.time.slice(5,10).replace("-","/")} ${h.time.slice(11,13)}:00${j===0?"（現在）":""}</td><td>${iconHTML(h.is_day?d:n)} ${hd}</td><td><b>${num(h.temp)==null?"--":cvT(h.temp).toFixed(1)+"°"+SET.unit}</b></td><td>${range}</td><td>${num(h.pop)==null?"--":Math.round(h.pop)+"%"}</td><td>${num(h.precip)==null?"--":h.precip+" mm"}</td><td>${num(h.wind)==null?"--":Math.round(h.wind)+" km/h"}</td></tr>`}).join("");
   renderUpdated();
 }
 addEventListener("keydown",e=>{if(!DATA||["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
