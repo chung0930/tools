@@ -108,6 +108,8 @@ a{color:#ffe08a}
 .seg button.on{background:#fff;color:#2b6cb0;font-weight:700}
 #locmsg{display:none;background:rgba(56,161,105,.28);border:1px solid rgba(154,230,180,.6);border-radius:12px;padding:9px 12px;margin:-6px 0 14px;font-size:.9rem;animation:rise .45s both}
 #locmsg.err{background:rgba(229,62,62,.28);border-color:rgba(254,178,178,.65)}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:5;background:rgba(26,54,93,.92);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:10px 18px;font-size:.9rem;box-shadow:0 10px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important;transition:none!important}
 body.noanim #fx,body.noanim .cloud,body.noanim .sun{display:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
@@ -155,6 +157,7 @@ if(bg){document.body.classList.add(bg);var el=document.getElementById("bg-"+bg);
 </section>
 <p class="foot" id="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每小時自動更新 · <a href="index.html">回首頁</a></p>
 </main>
+<div id="toast" role="status"></div>
 <script>
 /* 圖示對照表：鍾的圖示放進同目錄 icons/、檔名照下表（PNG 透明底、方形 256×256 以上），
    全站自動換圖，不用改程式。圖檔還沒放／載入失敗時自動退回 emoji 佔位，不會破圖。
@@ -348,7 +351,8 @@ async function fetchVillage(townName,v){
   const fetchT=(url,ms=8000)=>fetch(url,{signal:AbortSignal.timeout(ms)});
   const om=()=>fetchT("https://api.open-meteo.com/v1/forecast?"+q)
     .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-  const [d,met]=await Promise.all([
+  const [d,met]=await 
+Promise.all([
     om().catch(()=>om()),
     fetchT(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${v[1]}&lon=${v[2]}`)
       .then(r=>r.ok?r.json():null).catch(()=>null)]);
@@ -443,23 +447,65 @@ function locate(){
 }
 $("locbtn").onclick=locate;
 
+/* 資料時間顯示＋到點自動抓新資料（不整頁重整） */
+const pad2=n=>String(n).padStart(2,"0");
+function renderUpdated(){
+  if(!DATA)return;
+  const t=new Date(DATA.updated_at),now=new Date();
+  const next=new Date(now);next.setMinutes(17,0,0);
+  if(next<=now)next.setHours(next.getHours()+1);
+  const mins=Math.max(1,Math.ceil((next-now)/6e4));
+  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())} · 每小時自動更新，下次約 ${pad2(next.getHours())}:17（約 ${mins} 分鐘後）`;
+  const ageH=(now-t)/36e5,st=$("stale");
+  if(ageH>6){st.style.display="block";st.textContent=`注意：資料已 ${ageH.toFixed(0)} 小時未更新，顯示的是上次資料`}
+  else st.style.display="none";
+}
+let toastTimer=null;
+function toast(txt){
+  const el=$("toast");el.textContent=txt;el.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),4000);
+}
+let checkingUpdate=false;
+async function checkForUpdate(force){
+  if(!DATA||checkingUpdate)return;
+  /* 到了每小時 17 分、且手上資料還是上一輪的，才需要檢查；
+     GitHub 排程可能延遲，所以新資料到之前每分鐘再查一次 */
+  const now=new Date(),boundary=new Date(now);boundary.setMinutes(17,0,0);
+  if(boundary>now)boundary.setHours(boundary.getHours()-1);
+  if(!force&&new Date(DATA.updated_at)>=boundary)return;
+  checkingUpdate=true;
+  try{
+    const r=await fetch("weather-data.json?t="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+    if(!r.ok)return;
+    const d=await r.json();
+    if(!d.updated_at||new Date(d.updated_at)<=new Date(DATA.updated_at))return;
+    const townName=DATA.towns[cur].name,vill=curVill;
+    const scrollY=scrollY0(),hoursLeft=$("hours").scrollLeft;
+    DATA=d;
+    Object.keys(villCache).forEach(k=>delete villCache[k]);
+    try{localStorage.removeItem("miaoli-villcache")}catch(e){}
+    renderUpdated();
+    const idx=d.towns.findIndex(t=>t.name===townName);
+    await selectTown(idx>=0?idx:cur,vill);
+    $("hours").scrollLeft=hoursLeft;scrollTo(0,scrollY);
+    const t=new Date(d.updated_at);
+    toast(`資料已更新 · 資料時間 ${pad2(t.getHours())}:${pad2(t.getMinutes())}`);
+  }catch(e){/* 檢查失敗就等下一分鐘再查，不打擾使用者 */}
+  finally{checkingUpdate=false}
+}
+const scrollY0=()=>window.scrollY||document.documentElement.scrollTop||0;
+window.__checkWeatherUpdate=()=>checkForUpdate(true);
+setInterval(()=>{renderUpdated();checkForUpdate(false)},60000);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){renderUpdated();checkForUpdate(true)}
+});
+
 Promise.all([
   fetch("weather-data.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),
   fetch("villages.json").then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([d,vill])=>{
   VILL=vill;
-  DATA=d;
-  const pad=n=>String(n).padStart(2,"0");
-  const renderUpdated=()=>{
-    const t=new Date(d.updated_at),now=new Date();
-    const next=new Date(now);next.setMinutes(17,0,0);
-    if(next<=now)next.setHours(next.getHours()+1);
-    const mins=Math.max(1,Math.ceil((next-now)/6e4));
-    $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad(t.getHours())}:${pad(t.getMinutes())} · 每小時自動更新，下次約 ${pad(next.getHours())}:17（約 ${mins} 分鐘後）`;
-  };
-  renderUpdated();setInterval(renderUpdated,30000);
-  const ageH=(Date.now()-new Date(d.updated_at))/36e5;
-  if(ageH>6){const st=$("stale");st.style.display="block";st.textContent=`注意：資料已 ${ageH.toFixed(0)} 小時未更新，顯示的是上次資料`;}
+  DATA=d;renderUpdated();
   $("townSel").innerHTML=d.towns.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
   const params=new URLSearchParams(location.search);
   const want=params.get("town")||(()=>{try{return localStorage.getItem("miaoli-town")}catch(e){return null}})();
