@@ -6,6 +6,12 @@
 <title>全台天氣</title>
 <meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每小時自動更新">
 <meta name="theme-color" content="#2d3748">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="weather-icon.svg" type="image/svg+xml">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="全台天氣">
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="preconnect" href="https://api.met.no">
 <style>
@@ -75,7 +81,8 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 .hour:hover{transform:translateY(-5px)}
 .hour .ic{font-size:2.15rem;line-height:1.15;display:block;margin:4px 0;animation:bob 3.4s ease-in-out infinite}
 .hour .t{font-weight:800;font-size:1.05rem}
-.hour .p{font-size:.78rem;color:#bfe3ff}
+.hour .p{font-size:.74rem;color:#bfe3ff;white-space:nowrap}
+.ov .wicon.sm{width:1.15em;height:1.15em;vertical-align:-.2em}
 .hour .hh{font-size:.8rem;opacity:.9}
 .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:7px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#63b3ed,#2b6cb0);border-radius:3px;transition:width 1s ease}
@@ -97,6 +104,16 @@ a{color:#ffe08a}
 .menu .panel{padding:16px 18px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:.95rem}
 .opt:last-child{border-bottom:none}
+.fold{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.12);overflow:hidden}
+.fold>summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"展開 ▾";font-size:.8rem;font-weight:400;opacity:.8;flex:0 0 auto}
+.fold[open]>summary::after{content:"收合 ▴"}
+.fold .foldbody{padding:0 16px 16px}
+.fold h2{margin-top:14px}
+.opt .od{display:block;font-size:.78rem;opacity:.75;margin-top:2px}
+.nowlabel{font-size:.8rem;opacity:.8;letter-spacing:.15em}
+.gear{width:auto!important;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:.92rem;color:#fff;font:inherit;cursor:pointer}
 .locbtn{border:none;background:#fff;color:#2b6cb0;font-weight:700;border-radius:999px;padding:9px 16px;cursor:pointer;font:inherit;transition:transform .2s}
 .locbtn:hover{transform:translateY(-2px)}
 .locbtn:disabled{opacity:.6;cursor:wait}
@@ -129,13 +146,13 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 <main>
 <div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 全台天氣</h1>
 <p class="sub" id="updated">資料時間載入中… · 每小時自動更新</p></div>
-<button class="gear" id="gear" aria-label="子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span></button></div>
+<button class="gear" id="gear" aria-label="設定子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span>設定</button></div>
 <div class="menu" id="menu"><div class="panel">
-  <div class="opt"><span><span data-icon="pin">📍</span> 定位到最近村里</span><button class="locbtn" id="locbtn">定位</button></div>
-  <div class="opt"><span>開啟時自動定位</span><button class="sw" id="opt-auto" role="switch" aria-checked="false" aria-label="開啟時自動定位"></button></div>
-  <div class="opt"><span>溫度單位</span><div class="seg" id="opt-unit" role="group" aria-label="溫度單位"><button data-u="C">°C</button><button data-u="F">°F</button></div></div>
-  <div class="opt"><span>動畫效果</span><button class="sw" id="opt-anim" role="switch" aria-checked="true" aria-label="動畫效果"></button></div>
-  <div class="opt"><span>顯示資料來源比對</span><button class="sw" id="opt-src" role="switch" aria-checked="true" aria-label="顯示資料來源比對"></button></div>
+  <div class="opt"><span><span data-icon="pin">📍</span> 定位到最近村里<span class="od">用目前位置找最近的村里，位置不會儲存</span></span><button class="locbtn" id="locbtn">定位</button></div>
+  <div class="opt"><span>開啟時自動定位<span class="od">每次打開頁面，自動切到你附近的村里</span></span><button class="sw" id="opt-auto" role="switch" aria-checked="false" aria-label="開啟時自動定位"></button></div>
+  <div class="opt"><span>溫度單位<span class="od">°C 攝氏／°F 華氏</span></span><div class="seg" id="opt-unit" role="group" aria-label="溫度單位"><button data-u="C">°C 攝氏</button><button data-u="F">°F 華氏</button></div></div>
+  <div class="opt"><span>動畫效果<span class="od">背景雨／星星與畫面轉場，關閉較省電</span></span><button class="sw" id="opt-anim" role="switch" aria-checked="true" aria-label="動畫效果"></button></div>
+  <div class="opt"><span>顯示資料來源比對<span class="od">在天氣說明旁顯示各來源估的溫度範圍</span></span><button class="sw" id="opt-src" role="switch" aria-checked="true" aria-label="顯示資料來源比對"></button></div>
 </div></div>
 <p id="locmsg" role="status"></p>
 <p class="stale" id="stale" role="status"></p>
@@ -148,18 +165,22 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 <section class="panel" id="panel">
   <div class="now">
     <div class="bigicon" id="icon">⛅</div>
-    <div><div class="town" id="town">—</div><div class="temp"><span id="temp">--</span><span id="unit">°C</span></div><div class="desc" id="desc">—</div></div>
+    <div><div class="town" id="town">—</div><div class="nowlabel">目前溫度</div><div class="temp"><span id="temp">--</span><span id="unit">°C</span></div><div class="desc" id="desc">—</div></div>
   </div>
   <div class="insight" id="insight"></div>
-  <div class="stats" id="stats"></div>
-  <h2>未來 48 小時溫度（藍柱＝降雨機率）</h2>
-  <svg id="curve" aria-label="溫度曲線"></svg>
-  <h2>逐時預報（可左右滑）</h2>
-  <div class="hours" id="hours"></div>
-  <h2 id="ovTitle">本縣市一覽（點選切換）</h2>
-  <div class="overview" id="overview"></div>
+  <details class="fold" id="secStats"><summary>詳細數據（體感、濕度、風速、降雨量）</summary>
+    <div class="foldbody"><div class="stats" id="stats"></div></div></details>
+  <details class="fold" id="secHours"><summary>未來 48 小時（溫度曲線＋逐時預報）</summary>
+    <div class="foldbody">
+    <h2>溫度曲線（黃線＝合併溫度，淺色帶＝各來源範圍，藍柱＝降雨機率）</h2>
+    <svg id="curve" aria-label="溫度曲線"></svg>
+    <h2>逐時預報（可左右滑；每小時溫度、降雨機率、風速）</h2>
+    <div class="hours" id="hours"></div>
+    </div></details>
+  <details class="fold" id="secOv"><summary id="ovTitle">本縣市一覽（目前溫度 · 降雨機率，點選切換）</summary>
+    <div class="foldbody"><div class="overview" id="overview"></div></div></details>
 </section>
-<p class="foot" id="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每小時自動更新 · <a href="index.html">回首頁</a></p>
+<p class="foot" id="foot">鄉鎮資料：Open-Meteo 四模型＋MET Norway＋中央氣象署鄉鎮預報，六來源比對合併，每小時自動更新；村里資料：選村里時即時抓 Open-Meteo 四模型＋MET Norway 合併 · <a href="index.html">回首頁</a></p>
 <p class="foot">免責聲明：本頁為多模型資料合併，僅供參考；實際天氣以中央氣象署官方預報為準，災害天氣請依官方警特報。</p>
 </main>
 <div id="toast" role="status"></div>
@@ -303,6 +324,7 @@ function drawCurve(t){
   path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
   path.getBoundingClientRect();path.style.transition="stroke-dashoffset 1.4s ease";path.style.strokeDashoffset=0}
 }
+$("secHours").addEventListener("toggle",e=>{if(e.target.open&&DATA)drawCurve(VIEW||DATA.towns[cur])});
 let rsz;addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(DATA)drawCurve(VIEW||DATA.towns[cur])},200)});
 
 function render(i,preserve){
@@ -332,16 +354,16 @@ function render(i,preserve){
   else if(!wantSun&&sunEl)sunEl.remove();
   const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap");
   $("town").textContent=curCounty()+" "+DATA.towns[i].name+(curVill?" "+curVill:"");
-  $("ovTitle").textContent=curCounty()+"一覽（點選切換）";$("icon").innerHTML=iconHTML(isDay?icD:icN);
+  $("ovTitle").textContent=curCounty()+"一覽（目前溫度 · 降雨機率，點選切換）";$("icon").innerHTML=iconHTML(isDay?icD:icN);
   const rng=(num(c.temp_range?.[0])!=null&&num(c.temp_range?.[1])!=null)?c.temp_range:null,spread=rng?rng[1]-rng[0]:0;
   $("desc").textContent=(villLoading&&curVill)?"村里天氣載入中…":
-    desc+(SET.src&&rng?` · ${c.n_sources||5} 來源比對 ${cvT(rng[0]).toFixed(0)}–${cvT(rng[1]).toFixed(0)}°${SET.unit}`+(spread>=3?"（分歧較大）":spread<1.5?"（一致）":""):"");
+    desc+(SET.src&&rng?` · ${c.n_sources||5} 個來源估 ${cvT(rng[0]).toFixed(0)}–${cvT(rng[1]).toFixed(0)}°${SET.unit}`+(spread>=3?"（來源分歧較大）":spread<1.5?"（來源一致）":""):"");
   $("unit").textContent="°"+SET.unit;$("foot").style.display=SET.src?"":"none";
   countUp($("temp"),c.temp);
   const hTemps=t.hourly.map(h=>num(h.temp)).filter(v=>v!=null);
   const stats=[[fmtT(c.feels),"體感溫度","feels"],[num(c.humidity)==null?"--":Math.round(c.humidity)+"%","相對濕度","droplet"],
     [num(c.wind)==null?"--":c.wind.toFixed(0)+" km/h","風速"+(num(c.wind_dir)==null?"":"（"+dirs[((Math.round(c.wind_dir/45)%8)+8)%8]+"風）"),"wind"],
-    [num(c.precip)==null?"--":c.precip+" mm","目前降雨","umbrella"],
+    [num(c.precip)==null?"--":c.precip+" mm","目前降雨量","umbrella"],
     [hTemps.length?fmtT(Math.max(...hTemps)):"--","48 小時最高","thermometer"],
     [hTemps.length?fmtT(Math.min(...hTemps)):"--","48 小時最低","thermometer"],[t.hourly.reduce((a,h)=>a+(num(h.precip)||0),0).toFixed(1)+" mm","48 小時累積降雨","droplet"]];
   $("stats").innerHTML=stats.map((s,j)=>`<div class="stat" style="animation-delay:${j*70}ms"><b>${iconHTML(s[2])}${s[0]}</b><span>${s[1]}</span></div>`).join("");
@@ -354,15 +376,15 @@ function render(i,preserve){
     `${iconHTML("thermometer")}最暖 ${warm.time.slice(5,10).replace("-","/")} ${warm.time.slice(11,13)} 時 ${fmtT(warm.temp)}`
   ].map((x,j)=>`<span style="animation-delay:${j*90}ms">${x}</span>`).join("");
   $("overview").innerHTML=DATA.towns.map((x,j)=>({x,j})).filter(({x})=>(x.county||"苗栗縣")===curCounty()).sort((a,b)=>(num(b.x.current.temp)??-999)-(num(a.x.current.temp)??-999))
-    .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="selectTown(${j},null,false,true);scrollTop()"><span>${iconHTML(x.current.is_day?d:n)} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>${iconHTML("droplet")}${num(x.hourly[0]?.pop)??0}%</span></button>`}).join("");
+    .map(({x,j},k)=>{const[,d,n]=info(x.current.code);return `<button class="ov${j===i?" on":""}" style="animation-delay:${k*35}ms" onclick="selectTown(${j},null,false,true);scrollTop()"><span>${iconHTML(x.current.is_day?d:n)} ${x.name}</span><b>${fmtT(x.current.temp)}</b><span>${iconHTML("droplet","sm")}降雨機率 ${num(x.hourly[0]?.pop)??0}%</span></button>`}).join("");
   /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
   drawCurve(t);$("curve").setAttribute("aria-label",`${DATA.towns[i].name}${curVill?" "+curVill:""}未來48小時溫度，最高${hTemps.length?fmtT(Math.max(...hTemps)):"--"}，最低${hTemps.length?fmtT(Math.min(...hTemps)):"--"}`);
   /* 逐時卡片 */
   const H=t.hourly;
   $("hours").innerHTML=H.map((h,j)=>{const[,d,n]=info(h.code);const day=h.time.slice(5,10).replace("-","/");
     return `<div class="hour" style="animation-delay:${Math.min(j,20)*45}ms"><div class="hh">${j===0?"現在":h.time.slice(11,13)+"時"}</div>
-    <span class="ic" style="animation-delay:${j*.18}s">${iconHTML(h.is_day?d:n)}</span><div class="t">${num(h.temp)==null?"--":cvT(h.temp).toFixed(0)+"°"}</div>${num(h.temp_range?.[0])!=null&&num(h.temp_range?.[1])!=null&&h.temp_range[1]-h.temp_range[0]>=3?`<div class="p" style="color:#ffd9a0">${cvT(h.temp_range[0]).toFixed(0)}–${cvT(h.temp_range[1]).toFixed(0)}°</div>`:""}
-    <div class="p">${iconHTML("droplet")}${num(h.pop)??0}%</div><div class="p" style="color:#d6f5d6">${iconHTML("wind")}${num(h.wind)==null?"--":Math.round(h.wind)}</div><div class="bar"><i style="width:0" data-w="${num(h.pop)??0}"></i></div>
+    <span class="ic" style="animation-delay:${j*.18}s">${iconHTML(h.is_day?d:n)}</span><div class="t">${num(h.temp)==null?"--":cvT(h.temp).toFixed(0)+"°"}</div>${num(h.temp_range?.[0])!=null&&num(h.temp_range?.[1])!=null&&h.temp_range[1]-h.temp_range[0]>=3?`<div class="p" style="color:#ffd9a0">來源 ${cvT(h.temp_range[0]).toFixed(0)}–${cvT(h.temp_range[1]).toFixed(0)}°</div>`:""}
+    <div class="p">${iconHTML("droplet")}降雨 ${num(h.pop)??0}%</div><div class="p" style="color:#d6f5d6">${iconHTML("wind")}風速 ${num(h.wind)==null?"--":Math.round(h.wind)+" km/h"}</div><div class="bar"><i style="width:0" data-w="${num(h.pop)??0}"></i></div>
     <div class="hh">${h.time.slice(11,13)==="00"?day:"&nbsp;"}</div></div>`}).join("");
   requestAnimationFrame(()=>document.querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w+"%"));
   if(!preserve)$("hours").scrollLeft=0; /* 切開關/自動更新保留逐時捲動位置（12、17） */
@@ -616,7 +638,7 @@ function renderUpdated(){
   const mins=Math.max(1,Math.ceil((next-now)/6e4));
   let villNote="";
   if(curVill&&VIEW&&VIEW.fetched_at){const vt=new Date(VIEW.fetched_at);
-    villNote=` · 村里資料 ${pad2(vt.getHours())}:${pad2(vt.getMinutes())}`} /* 村里資料新舊看得到（9） */
+    villNote=` · 村里即時資料 ${pad2(vt.getHours())}:${pad2(vt.getMinutes())} 抓取`} /* 村里資料新舊看得到（9） */
   $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每小時自動更新，下次約 ${pad2(next.getHours())}:${pad2(next.getMinutes())}（約 ${mins} 分鐘後）`;
   const ageH=(now-t)/36e5,st=$("stale"),notes=[];
   if(ageH>2)notes.push(`資料已約 ${Math.floor(ageH)} 小時未更新，顯示的是上次資料`);
@@ -697,6 +719,13 @@ fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
     if(SET.auto&&!params.get("town")&&intentGen===initIntent)locate();
   });
 }).catch(()=>{$("updated").innerHTML='資料載入失敗 <button class="chip" onclick="location.reload()">重新載入</button>'});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
