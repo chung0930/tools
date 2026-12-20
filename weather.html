@@ -12,7 +12,7 @@ body.day{background:linear-gradient(160deg,#2b6cb0,#4299e1 45%,#90cdf4)}
 body.rain{background:linear-gradient(160deg,#2d3748,#4a5568 55%,#718096)}
 body.night{background:linear-gradient(160deg,#0b1026,#1a2340 55%,#2c3e63)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:0}
-.cloud{position:fixed;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.35),transparent 70%);pointer-events:none;z-index:0;animation:drift linear infinite}
+.cloud{position:fixed;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.13),transparent 70%);pointer-events:none;z-index:0;animation:drift linear infinite}
 @keyframes drift{from{transform:translateX(-40vw)}to{transform:translateX(120vw)}}
 .sun{position:fixed;top:6vh;right:8vw;width:110px;height:110px;border-radius:50%;z-index:0;pointer-events:none;
  background:radial-gradient(circle,#fff7ae,#ffd93d 60%,rgba(255,217,61,0) 72%);animation:sunpulse 4s ease-in-out infinite}
@@ -37,16 +37,18 @@ h1{font-size:1.5rem;letter-spacing:.1em;animation:fadeDown .7s both}
 .desc{opacity:.92}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin-top:18px}
 .stat{background:rgba(0,0,0,.14);border-radius:14px;padding:10px 12px;animation:rise .6s both}
-.stat b{display:block;font-size:1.12rem}
+.stat b{display:block;font-size:1.12rem;white-space:nowrap}
 .stat span{font-size:.78rem;opacity:.85}
 h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
-#curve{width:100%;height:150px;display:block}
+#curve{width:100%;height:160px;display:block}
 #curve path.line{fill:none;stroke:#ffe08a;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
-#curve path.area{fill:rgba(255,224,138,.18);stroke:none}
+#curve path.area{fill:rgba(255,224,138,.14);stroke:none}
+#curve path.band{fill:rgba(255,255,255,.16);stroke:none}
+#curve text.dim{opacity:.75}
 #curve circle{fill:#fff;stroke:#f6ad2d;stroke-width:2}
 #curve text{fill:#fff;font-size:11px;text-anchor:middle}
 .hours{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.hour{flex:0 0 76px;scroll-snap-align:start;background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;animation:rise .55s both;transition:transform .25s}
+.hour{flex:0 0 76px;min-height:138px;scroll-snap-align:start;background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;animation:rise .55s both;transition:transform .25s}
 .hour:hover{transform:translateY(-5px)}
 .hour .ic{font-size:1.55rem;display:block;margin:4px 0;animation:bob 3.4s ease-in-out infinite}
 .hour .t{font-weight:800;font-size:1.05rem}
@@ -56,7 +58,7 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:.06em}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#63b3ed,#2b6cb0);border-radius:3px;transition:width 1s ease}
 .foot{opacity:.8;font-size:.8rem;margin-top:18px;text-align:center}
 a{color:#ffe08a}
-@media(max-width:520px){.temp{font-size:3.1rem}.bigicon{font-size:3.2rem}.panel{padding:16px}}
+@media(max-width:520px){.temp{font-size:3.1rem}.bigicon{font-size:3.2rem}.panel{padding:16px}.chip{padding:6px 11px;font-size:.88rem}.chips{gap:6px}.stats{grid-template-columns:repeat(2,1fr)}.hour{flex-basis:70px}h1{font-size:1.3rem}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -73,11 +75,11 @@ a{color:#ffe08a}
   </div>
   <div class="stats" id="stats"></div>
   <h2>未來 48 小時溫度</h2>
-  <svg id="curve" viewBox="0 0 840 150" preserveAspectRatio="none" aria-label="溫度曲線"></svg>
+  <svg id="curve" aria-label="溫度曲線"></svg>
   <h2>逐時預報（可左右滑）</h2>
   <div class="hours" id="hours"></div>
 </section>
-<p class="foot">資料來源 Open-Meteo · 每 5 小時自動更新 · <a href="index.html">回首頁</a></p>
+<p class="foot">Open-Meteo 四模型＋MET Norway 比對合併 · 每 5 小時自動更新 · <a href="index.html">回首頁</a></p>
 </main>
 <script>
 const CODES={0:["晴","☀️","🌙"],1:["大致晴朗","🌤️","🌙"],2:["多雲","⛅","☁️"],3:["陰天","☁️","☁️"],
@@ -114,12 +116,33 @@ setMode("dots");tick();
 
 function clouds(){document.querySelectorAll(".cloud,.sun").forEach(e=>e.remove());
   for(let i=0;i<5;i++){const c=document.createElement("div");c.className="cloud";
-    const w=260+Math.random()*320;c.style.cssText=`width:${w}px;height:${w*.36}px;top:${2+Math.random()*26}vh;left:0;animation-duration:${55+Math.random()*60}s;animation-delay:-${Math.random()*70}s`;
+    const w=170+Math.random()*200;c.style.cssText=`width:${w}px;height:${w*.36}px;top:${1+Math.random()*16}vh;left:0;animation-duration:${55+Math.random()*60}s;animation-delay:-${Math.random()*70}s`;
     document.body.appendChild(c)}}
 function countUp(el,to){const from=parseFloat(el.textContent)||0,t0=performance.now();
   (function f(t){const k=Math.min(1,(t-t0)/750),e=1-Math.pow(1-k,3);
     el.textContent=(from+(to-from)*e).toFixed(1);if(k<1)requestAnimationFrame(f)})(t0)}
 const dirs=["北","東北","東","東南","南","西南","西","西北"];
+
+
+function drawCurve(t){
+  const svg=$("curve"),W=svg.clientWidth||840,Hh=160,H=t.hourly;
+  svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);
+  const temps=H.map(h=>h.temp),los=H.map(h=>h.temp_range?h.temp_range[0]:h.temp),
+        his=H.map(h=>h.temp_range?h.temp_range[1]:h.temp);
+  const mn=Math.min(...los)-1,mx=Math.max(...his)+1;
+  const X=j=>24+j*((W-48)/(H.length-1)),Y=v=>Hh-34-(v-mn)/(mx-mn)*(Hh-62);
+  const pts=H.map((h,j)=>[X(j),Y(h.temp)]);
+  const line=pts.map((p,j)=>(j?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const band=H.map((h,j)=>(j?"L":"M")+X(j).toFixed(1)+" "+Y(his[j]).toFixed(1)).join(" ")+
+    H.map((h,j)=>"L"+X(H.length-1-j).toFixed(1)+" "+Y(los[H.length-1-j]).toFixed(1)).join(" ")+" Z";
+  const step=W<520?8:6;
+  svg.innerHTML=`<path class="band" d="${band}"/><path class="area" d="${line} L${W-24} ${Hh-26} L24 ${Hh-26} Z"/><path class="line" d="${line}"/>`+
+    pts.filter((_,j)=>j%step===0).map((p,k)=>{const j=k*step;return `<circle cx="${p[0]}" cy="${p[1]}" r="4"><animate attributeName="r" values="3;5.5;3" dur="2s" begin="${k*.25}s" repeatCount="indefinite"/></circle><text x="${p[0]}" y="${p[1]-11}">${H[j].temp.toFixed(0)}°</text><text class="dim" x="${p[0]}" y="${Hh-8}">${H[j].time.slice(11,13)}時</text>`}).join("");
+  const path=svg.querySelector(".line"),len=path.getTotalLength();
+  path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
+  path.getBoundingClientRect();path.style.transition="stroke-dashoffset 1.4s ease";path.style.strokeDashoffset=0;
+}
+let rsz;addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(DATA)drawCurve(DATA.towns[cur])},200)});
 
 function render(i){
   cur=i;const t=DATA.towns[i],c=t.current,[desc,icD,icN]=info(c.code);
@@ -129,30 +152,25 @@ function render(i){
   setMode(rain?"rain":!c.is_day?"stars":"dots");clouds();
   if(c.is_day&&!rain&&c.code<=2){const s=document.createElement("div");s.className="sun";document.body.appendChild(s)}
   const panel=$("panel");panel.classList.remove("swap");void panel.offsetWidth;panel.classList.add("swap");
-  $("town").textContent="苗栗縣 "+t.name;$("icon").textContent=c.is_day?icD:icN;$("desc").textContent=desc;
+  $("town").textContent="苗栗縣 "+t.name;$("icon").textContent=c.is_day?icD:icN;
+  const rng=c.temp_range,spread=rng?rng[1]-rng[0]:0;
+  $("desc").textContent=desc+(rng?` · ${c.n_sources||5} 來源比對 ${rng[0].toFixed(0)}–${rng[1].toFixed(0)}°C`+(spread>=3?"（分歧較大）":spread<1.5?"（一致）":""):"");
   countUp($("temp"),c.temp);
   const stats=[[c.feels.toFixed(1)+"°C","體感溫度"],[c.humidity+"%","相對濕度"],
     [c.wind.toFixed(0)+" km/h","風速（"+dirs[Math.round(c.wind_dir/45)%8]+"風）"],
     [c.precip+" mm","目前降雨"],
     [Math.max(...t.hourly.map(h=>h.temp)).toFixed(1)+"°C","48 小時最高"],
-    [Math.min(...t.hourly.map(h=>h.temp)).toFixed(1)+"°C","48 小時最低"]];
+    [Math.min(...t.hourly.map(h=>h.temp)).toFixed(1)+"°C","48 小時最低"],[rng?rng[0].toFixed(1)+"–"+rng[1].toFixed(1)+"°C":"—","來源溫度範圍"]];
   $("stats").innerHTML=stats.map((s,j)=>`<div class="stat" style="animation-delay:${j*70}ms"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
-  /* 溫度曲線 */
-  const H=t.hourly,temps=H.map(h=>h.temp),mn=Math.min(...temps)-1,mx=Math.max(...temps)+1;
-  const X=j=>20+j*(800/(H.length-1)),Y=v=>128-(v-mn)/(mx-mn)*104;
-  const pts=H.map((h,j)=>[X(j),Y(h.temp)]);
-  const line=pts.map((p,j)=>(j?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
-  $("curve").innerHTML=`<path class="area" d="${line} L820 140 L20 140 Z"/><path class="line" d="${line}"/>`+
-    pts.filter((_,j)=>j%6===0).map((p,j)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4"><animate attributeName="r" values="3;5.5;3" dur="2s" begin="${j*.25}s" repeatCount="indefinite"/></circle><text x="${p[0]}" y="${p[1]-11}">${H[j*6].temp.toFixed(0)}°</text><text x="${p[0]}" y="147">${H[j*6].time.slice(11,13)}時</text>`).join("");
-  const path=$("curve").querySelector(".line"),len=path.getTotalLength();
-  path.style.strokeDasharray=len;path.style.strokeDashoffset=len;
-  path.getBoundingClientRect();path.style.transition="stroke-dashoffset 1.4s ease";path.style.strokeDashoffset=0;
+  /* 溫度曲線（依實際寬度繪製，文字不變形）＋多來源範圍帶 */
+  drawCurve(t);
   /* 逐時卡片 */
+  const H=t.hourly;
   $("hours").innerHTML=H.map((h,j)=>{const[,d,n]=info(h.code);const day=h.time.slice(5,10).replace("-","/");
     return `<div class="hour" style="animation-delay:${Math.min(j,20)*45}ms"><div class="hh">${j===0?"現在":h.time.slice(11,13)+"時"}</div>
-    <span class="ic" style="animation-delay:${j*.18}s">${h.is_day?d:n}</span><div class="t">${h.temp.toFixed(0)}°</div>
+    <span class="ic" style="animation-delay:${j*.18}s">${h.is_day?d:n}</span><div class="t">${h.temp.toFixed(0)}°</div>${h.temp_range&&h.temp_range[1]-h.temp_range[0]>=3?`<div class="p" style="color:#ffd9a0">${h.temp_range[0].toFixed(0)}–${h.temp_range[1].toFixed(0)}°</div>`:""}
     <div class="p">💧${h.pop??0}%</div><div class="bar"><i style="width:0" data-w="${h.pop??0}"></i></div>
-    <div class="hh">${h.time.slice(11,13)==="00"?day:""}</div></div>`}).join("");
+    <div class="hh">${h.time.slice(11,13)==="00"?day:"&nbsp;"}</div></div>`}).join("");
   requestAnimationFrame(()=>document.querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w+"%"));
   $("hours").scrollLeft=0;
 }

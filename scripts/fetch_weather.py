@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
-"""抓 Open-Meteo 苗栗縣 18 鄉鎮市天氣，產生 weather-data.json（免金鑰）。"""
-import json, urllib.request, urllib.parse
+"""苗栗縣 18 鄉鎮市天氣：多來源交叉比對合併，產生 weather-data.json（免金鑰）。
+
+來源：Open-Meteo 四個模型（best_match / ECMWF / GFS / JMA）＋ MET Norway。
+合併：溫度取中位數並保留範圍（分歧大時前端標示），降雨機率取中位數，
+天氣代碼取多數決；相同/相近資訊合併成一筆呈現。
+"""
+import json, statistics, urllib.request, urllib.parse
+from collections import Counter
 from datetime import datetime, timezone, timedelta
 
 TOWNS = [
@@ -11,42 +17,88 @@ TOWNS = [
     ("三義鄉",24.4167,120.7667),("西湖鄉",24.5667,120.7500),("造橋鄉",24.6333,120.8667),
     ("三灣鄉",24.6667,120.9500),("獅潭鄉",24.5333,120.9167),("泰安鄉",24.4500,121.0167),
 ]
+MODELS = ["best_match", "ecmwf_ifs025", "gfs_seamless", "jma_seamless"]
+UA = {"User-Agent": "chung0930-weather/1.1 github.com/chung0930/tools"}
 
-def fetch(lat, lon):
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+        return json.load(r)
+
+def fetch_om(lat, lon):
     q = urllib.parse.urlencode({
         "latitude": lat, "longitude": lon, "timezone": "Asia/Taipei",
-        "forecast_days": 4,
+        "forecast_days": 4, "models": ",".join(MODELS),
         "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
         "hourly": "temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day",
     })
-    req = urllib.request.Request("https://api.open-meteo.com/v1/forecast?" + q,
-                                 headers={"User-Agent": "chung0930-weather/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return get("https://api.open-meteo.com/v1/forecast?" + q)
+
+def fetch_met(lat, lon):
+    """MET Norway 逐時：回傳 {台北時間 YYYY-MM-DDTHH: (temp, precip_mm)}，失敗回 {}。"""
+    try:
+        d = get(f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}")
+    except Exception as e:
+        print("MET fail", lat, lon, e)
+        return {}
+    out = {}
+    for ts in d["properties"]["timeseries"]:
+        t = datetime.fromisoformat(ts["time"].replace("Z", "+00:00")).astimezone(
+            timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
+        det = ts["data"]["instant"]["details"]
+        nxt = ts["data"].get("next_1_hours", {}).get("details", {})
+        out[t] = (det.get("air_temperature"), nxt.get("precipitation_amount"))
+    return out
+
+def med(vals):
+    vals = [v for v in vals if v is not None]
+    return round(statistics.median(vals), 1) if vals else None
+
+def spread(vals):
+    vals = [v for v in vals if v is not None]
+    return [round(min(vals), 1), round(max(vals), 1)] if len(vals) > 1 else None
+
+def majority(vals):
+    vals = [v for v in vals if v is not None]
+    return Counter(vals).most_common(1)[0][0] if vals else 3
 
 def main():
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
-           "source": "Open-Meteo", "towns": []}
+           "source": "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併",
+           "towns": []}
     for name, lat, lon in TOWNS:
-        d = fetch(lat, lon)
+        d, met = fetch_om(lat, lon), fetch_met(lat, lon)
         cur, h = d["current"], d["hourly"]
-        now = cur["time"][:13]  # YYYY-MM-DDTHH
+        now = cur["time"][:13]
         start = next((i for i, t in enumerate(h["time"]) if t[:13] >= now), 0)
-        hourly = [{
-            "time": h["time"][i], "temp": h["temperature_2m"][i],
-            "pop": h["precipitation_probability"][i], "precip": h["precipitation"][i],
-            "code": h["weather_code"][i], "wind": h["wind_speed_10m"][i], "is_day": h["is_day"][i],
-        } for i in range(start, min(start + 48, len(h["time"])))]
+        hourly, cur_temps = [], []
+        for i in range(start, min(start + 48, len(h["time"]))):
+            key = h["time"][i][:13]
+            temps = [h[f"temperature_2m_{m}"][i] for m in MODELS]
+            if key in met and met[key][0] is not None:
+                temps.append(met[key][0])
+            if i == start:
+                cur_temps = temps
+            pops = [h[f"precipitation_probability_{m}"][i] for m in MODELS
+                    if f"precipitation_probability_{m}" in h]
+            codes = [h[f"weather_code_{m}"][i] for m in MODELS if f"weather_code_{m}" in h]
+            hourly.append({
+                "time": h["time"][i], "temp": med(temps), "temp_range": spread(temps),
+                "pop": med(pops), "precip": h[f"precipitation_best_match"][i],
+                "code": majority(codes), "wind": h[f"wind_speed_10m_best_match"][i],
+                "is_day": h[f"is_day_best_match"][i], "n": len([t for t in temps if t is not None]),
+            })
         out["towns"].append({
             "name": name, "lat": lat, "lon": lon,
-            "current": {"time": cur["time"], "temp": cur["temperature_2m"],
+            "current": {"time": cur["time"], "temp": med(cur_temps) or cur["temperature_2m"],
+                        "temp_range": spread(cur_temps), "n_sources": len(cur_temps),
                         "humidity": cur["relative_humidity_2m"], "feels": cur["apparent_temperature"],
                         "precip": cur["precipitation"], "code": cur["weather_code"],
                         "wind": cur["wind_speed_10m"], "wind_dir": cur["wind_direction_10m"],
                         "is_day": cur["is_day"]},
             "hourly": hourly,
         })
-        print(name, cur["temperature_2m"], "code", cur["weather_code"], "hourly", len(hourly))
+        print(name, out["towns"][-1]["current"]["temp"], out["towns"][-1]["current"]["temp_range"],
+              "sources", len(cur_temps), "hourly", len(hourly))
     with open("weather-data.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("written weather-data.json", out["updated_at"])
