@@ -445,7 +445,7 @@ if(SET.unit!=="C"&&SET.unit!=="F")SET.unit="C"; /* 設定白名單：壞掉的 l
 const saveSet=()=>{try{localStorage.setItem("miaoli-settings",JSON.stringify(SET))}catch(e){}};
 const num=v=>(typeof v==="number"&&isFinite(v))?v:null; /* 來源回 null 時不顯示 null/undefined、不丟例外（1） */
 const cvT=c=>SET.unit==="F"?c*9/5+32:c;
-const fmtT=(c,d=1)=>num(c)==null?"--":cvT(c).toFixed(d)+"°"+SET.unit;
+const fmtT=(c,d=0)=>num(c)==null?"--":Math.round(cvT(c))+"°"+SET.unit; /* 溫度一律整數四捨五入，不要 12.5°C（鍾 2026-12-21） */
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 /* fetch+讀 body 一起逾時＋外部取消合併，不用 AbortSignal.timeout（舊 Safari 沒有，22）；
    計時器到 r.json() 讀完才清，body 卡住也會被 abort，不會無限等（第二輪 5） */
@@ -545,10 +545,10 @@ function clouds(){if(document.querySelector(".cloud"))return;
 let countUpGen=0;
 function countUp(el,toC,instant){const gen=++countUpGen; /* 新的呼叫取消舊迴圈，關動畫/連切鄉鎮不被舊動畫覆寫（10） */
   if(num(toC)==null){el.textContent="--";return}const to=cvT(toC);
-  if(instant||reduced||!SET.anim){el.textContent=to.toFixed(1);return} /* 切單位直接顯示，不從舊單位數字數過去（第三輪 26） */
-  const prev=parseFloat(el.textContent);const from=isNaN(prev)?to-2.5:prev,t0=performance.now();
+  if(instant||reduced||!SET.anim){el.textContent=Math.round(to);return} /* 切單位直接顯示，不從舊單位數字數過去（第三輪 26） */
+  const prev=parseFloat(el.textContent);const from=isNaN(prev)?to-3:prev,t0=performance.now();
   (function f(t){if(gen!==countUpGen)return;const k=Math.min(1,(t-t0)/750),e=1-Math.pow(1-k,3);
-    el.textContent=(from+(to-from)*e).toFixed(1);if(k<1)requestAnimationFrame(f)})(t0)}
+    el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(f)})(t0)}
 const dirs=["北","東北","東","東南","南","西南","西","西北"];
 
 
@@ -958,36 +958,76 @@ async function nearestVillage(lat,lon){
   return best||{j:ranked[0].j,vill:null,d:ranked[0].d}}
 function locMsg(txt,err){const m=$("locmsg");m.textContent=txt;m.className=err?"err":"";m.style.display="block"}
 function clearLocMsg(){const m=$("locmsg");m.textContent="";m.className="";m.style.display="none"}
-let locating=false;
-function locate(){
-  if(locating)return; /* 防重入：自動定位開關連切也不會觸發第二次（第二輪 7） */
+let locating=false,locGen=0;
+/* 定位優化（2026-12-21）：先粗定位快速切到最近村里，再高精度精修；
+   權限狀態先查、先講清楚；失敗退回手動選並聚焦縣市選單。 */
+function locFallbackFocus(){const sel=$("countySel");
+  sel.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+  setTimeout(()=>{try{sel.focus({preventScroll:true})}catch(e){}},reduced?0:450)}
+async function applyPosition(pos,myIntent,refine){
+  const{latitude:lat,longitude:lon,accuracy:acc}=pos.coords;
+  const{j,vill,d}=await nearestVillage(lat,lon),t=DATA.towns[j];
+  if(intentGen!==myIntent)return null; /* 使用者已手動改選，不搶畫面 */
+  if(refine&&cur===j&&curVill===(vill||null))return {same:true,j,vill,d,acc};
+  let villOk=true;
+  try{villOk=await selectTown(j,vill,false,true)}catch(e){villOk=false}
+  if(cur!==j||curVill!==(vill||null))return null;
+  const place=(t.county||"苗栗縣")+" "+t.name+(vill?" "+vill:"");
+  const accTxt=(acc&&acc>150)?`，定位誤差約 ${Math.round(acc)} 公尺`:"";
+  if(vill&&!villOk)locMsg(`你附近是 ${place}，但村里天氣抓取失敗，先顯示鄉鎮資料`,true);
+  else locMsg(d<=25?`你附近是 ${place}（距離約 ${d<1?Math.round(d*1000)+" 公尺":d.toFixed(1)+" 公里"}${accTxt}）`
+    :`你不在台灣附近，已切到最近的${place}（距離約 ${d.toFixed(0)} 公里）`);
+  return {j,vill,d,acc};
+}
+async function locate(){
+  if(locating)return; /* 防重入 */
   if(!DATA){locMsg("資料還沒載入好，稍等一下再定位",true);return}
-  if(!navigator.geolocation){locMsg("這個瀏覽器不支援定位，請手動選鄉鎮",true);return}
-  locating=true;
-  const myIntent=intentGen; /* 記下出發時的意圖世代，GPS 回來時比對 */
+  if(!navigator.geolocation){locMsg("這個瀏覽器不支援定位，請手動選縣市鄉鎮",true);locFallbackFocus();return}
+  locating=true;const gen=++locGen,myIntent=intentGen;
   const btn=$("locbtn");btn.disabled=true;btn.textContent="定位中…";
-  const done=()=>{locating=false;btn.disabled=false;btn.textContent="定位"};
+  const done=()=>{if(gen===locGen){locating=false;btn.disabled=false;btn.textContent="定位"}};
+  /* 權限先查：已拒絕直接講怎麼開，不白等逾時；未決定先提醒按允許 */
+  try{
+    if(navigator.permissions&&navigator.permissions.query){
+      const perm=await navigator.permissions.query({name:"geolocation"});
+      if(perm.state==="denied"){done();
+        locMsg("定位權限被拒絕了：請到瀏覽器設定允許這個網站的位置（網址列旁的鎖頭／網站設定），或直接手動選縣市鄉鎮",true);
+        locFallbackFocus();return}
+      if(perm.state==="prompt")locMsg("瀏覽器會跳出定位權限，請按「允許」，位置只用來找最近村里、不會儲存");
+    }
+  }catch(e){/* 查不到權限狀態就直接定位 */}
+  if(gen!==locGen){done();return}
+  const fail=err=>{
+    done();if(intentGen!==myIntent)return;
+    locMsg(err&&err.code===1?"定位權限被拒絕：請到瀏覽器設定允許這個網站的位置，或手動選縣市鄉鎮"
+      :err&&err.code===3?"定位逾時（室內訊號可能較差），請再試一次或手動選縣市鄉鎮"
+      :"定位失敗，請手動選縣市鄉鎮",true);
+    locFallbackFocus();
+  };
+  /* 第一階段粗定位：可用 5 分鐘內快取、不要求高精度，通常秒回 */
   navigator.geolocation.getCurrentPosition(async pos=>{
-    if(intentGen!==myIntent){done();return} /* 等 GPS 期間使用者已手動改選，不搶畫面 */
-    const{latitude:lat,longitude:lon}=pos.coords;
-    btn.textContent="載入中…";
-    const{j,vill,d}=await nearestVillage(lat,lon),t=DATA.towns[j];
-    if(intentGen!==myIntent){done();return}
-    btn.textContent="載入中…";
-    let villOk=true;
-    try{villOk=await selectTown(j,vill,false,true)}finally{done()} /* 載入完才恢復按鈕（18） */
-    if(cur!==j||curVill!==(vill||null))return; /* 使用者已改選，不蓋他的畫面 */
-    scrollTop();
-    const place=(t.county||"苗栗縣")+" "+t.name+(vill?" "+vill:"");
-    if(vill&&!villOk)locMsg(`你附近是 ${place}，但村里天氣抓取失敗，先顯示鄉鎮資料`,true); /* 不蓋掉失敗提示（第三輪 17） */
-    else locMsg(d<=25?`你附近是 ${place}（距離約 ${d.toFixed(1)} 公里）`
-      :`你不在台灣附近，已切到最近的${place}（距離約 ${d.toFixed(0)} 公里）`);
+    if(gen!==locGen||intentGen!==myIntent){done();return}
+    let first=null;
+    try{first=await applyPosition(pos,myIntent,false)}catch(e){}
+    if(!first){done();return}
+    scrollTop();done();
+    /* 第二階段精修：高精度再抓一次，村里不同才更新；使用者手動改選就取消 */
+    const intentAfter=intentGen;
+    if(pos.coords.accuracy&&pos.coords.accuracy<=60)return; /* 已夠準，不用精修 */
+    navigator.geolocation.getCurrentPosition(async pos2=>{
+      if(intentGen!==intentAfter)return;
+      try{await applyPosition(pos2,intentAfter,true)}catch(e){}
+    },()=>{/* 精修失敗保留粗定位結果，不跳錯誤 */},
+    {timeout:8000,maximumAge:0,enableHighAccuracy:true});
   },err=>{
-    done();
-    if(intentGen!==myIntent)return; /* 已手動改選，定位錯誤訊息也不用跳出來 */
-    locMsg(err.code===1?"定位權限被拒絕，請在瀏覽器設定允許，或手動選鄉鎮"
-      :err.code===3?"定位逾時，請再試一次或手動選鄉鎮":"定位失敗，請手動選鄉鎮",true);
-  },{timeout:10000,maximumAge:60000,enableHighAccuracy:true}); /* 村里級定位要準一點（第三輪 18） */
+    /* 粗定位失敗再試一次高精度（室內常是粗定位先逾時） */
+    if(err&&err.code===1){fail(err);return}
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      if(gen!==locGen||intentGen!==myIntent){done();return}
+      try{const r=await applyPosition(pos,myIntent,false);if(r)scrollTop()}catch(e){}
+      done();
+    },fail,{timeout:10000,maximumAge:0,enableHighAccuracy:true});
+  },{timeout:5000,maximumAge:300000,enableHighAccuracy:false});
 }
 $("locbtn").onclick=locate;
 
