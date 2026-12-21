@@ -1358,7 +1358,8 @@ async function pushReg(){
 async function showPushSub(){
   try{const reg=await pushReg(),sub=await reg.pushManager.getSubscription();
     if(sub){$("push-sub").value=JSON.stringify({county:(DATA?curCounty():""),subscription:sub.toJSON()});
-      pushMsg("已訂閱（"+(DATA?curCounty():"")+"）。把上面訂閱資訊複製貼回 A53 頁面匯入，警特報新增就會推。")}
+      let host="";try{host=new URL(sub.endpoint).host}catch(e){}
+      pushMsg("已訂閱（"+(DATA?curCounty():"")+"，推送服務 "+host+"，通知權限 "+Notification.permission+"）。把上面訂閱資訊複製貼回 A53 頁面匯入，再按 A53「測試推播」看回應碼。注意：之後不要再按「開啟推播」，會換新訂閱、A53 舊的就失效。")}
     else pushMsg("尚未訂閱。貼上 A53 公鑰後按「開啟推播」。");
   }catch(e){pushMsg(e.message)}
 }
@@ -1369,10 +1370,16 @@ $("push-on").onclick=async()=>{
   try{
     const perm=await Notification.requestPermission();
     if(perm!=="granted"){pushMsg("通知權限被拒絕：到瀏覽器網站設定允許通知後再按一次。");return}
+    const keyBytes=urlB64ToU8(key);
+    if(keyBytes.length!==65||keyBytes[0]!==4){pushMsg("公鑰格式不對（應為 87 字元左右、解碼 65 bytes）：重新從 A53 頁面完整複製，不要漏字或多空白。");return}
     const reg=await pushReg();
     let sub=await reg.pushManager.getSubscription();
-    if(sub)await sub.unsubscribe(); /* 換公鑰/換縣市時重新訂閱，避免舊訂閱綁錯鑰 */
-    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(key)});
+    if(sub){const old=sub.options&&sub.options.applicationServerKey;
+      const same=old&&old.byteLength===65&&[...new Uint8Array(old)].every((v,i)=>v===keyBytes[i]);
+      if(same){localStorage.setItem("weather-vapid-public",key);await showPushSub();
+        pushMsg("已經用這把公鑰訂閱好了，不用重訂（重訂會讓 A53 舊訂閱失效）。把訂閱資訊貼回 A53 匯入即可。");return}
+      await sub.unsubscribe(); /* 公鑰不同才重新訂閱 */ }
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes});
     localStorage.setItem("weather-vapid-public",key);
     await showPushSub();
   }catch(e){pushMsg("訂閱失敗："+e.message+"（公鑰貼錯或瀏覽器不支援都會這樣）")}

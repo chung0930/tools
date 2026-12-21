@@ -2,7 +2,7 @@
    作用域在站根目錄，所以只攔天氣頁相關路徑，其餘工具頁一律放行不攔、
    不寫快取，避免覆寫天氣頁離線殼或讓其他工具吃到舊快取（第三輪 1）。
    改版時把 VERSION +1，舊殼快取會在 activate 時清掉；資料快取獨立保留。 */
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL_CACHE = "weather-shell-" + VERSION;
 const DATA_CACHE = "weather-data-v1";
 const SHELL = [
