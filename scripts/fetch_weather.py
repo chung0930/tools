@@ -783,14 +783,14 @@ def parse_cwa(d):
 def fetch_cwa_all(counties=None):
     """中央氣象署 22 縣市鄉鎮預報；沒 CWA_API_KEY 回 {}（不影響其他來源）。
     回傳 {(縣市,鄉鎮): {hour: {temp,pop}}}，單縣市失敗跳過該縣市。"""
-    key = os.environ.get("CWA_API_KEY", "").strip()
-    if not key:
+    api_key = os.environ.get("CWA_API_KEY", "").strip()
+    if not api_key:
         print("CWA skip: no CWA_API_KEY"); progress("cwa", 0, 0, overall=10)
         return {}
     def one(item):
         county, code = item
         try:
-            hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
+            hdr = {"Authorization": api_key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
             d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{code}?format=JSON", timeout=30, headers=hdr)
             return county, parse_cwa(d)
         except CircuitOpen:
@@ -807,9 +807,10 @@ def fetch_cwa_all(counties=None):
             cwa_done += 1
             progress("cwa", cwa_done, len(codes), overall=10 * cwa_done / len(codes))
             for name, hours in towns.items():
-                key = canonical.get((county, name.replace("臺", "台")))
-                if key:
-                    out[key] = hours
+                # 注意：不可命名 key，會覆蓋外層 api_key 閉包，第二縣市 header 變 tuple 爆 TypeError
+                town_key = canonical.get((county, name.replace("臺", "台")))
+                if town_key:
+                    out[town_key] = hours
                 else:
                     unmatched.append(county + name)
     print("CWA towns:", len(out), "unmatched:", "、".join(unmatched) if unmatched else "none")
@@ -849,10 +850,10 @@ def parse_cwa_alerts(d):
     return out
 
 def fetch_cwa_alerts():
-    key = os.environ.get("CWA_API_KEY", "").strip()
-    if not key:
+    api_key = os.environ.get("CWA_API_KEY", "").strip()
+    if not api_key:
         print("CWA alerts skip: no CWA_API_KEY"); return []
-    hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
+    hdr = {"Authorization": api_key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
     d = get("https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?format=JSON", timeout=30, headers=hdr)
     alerts = parse_cwa_alerts(d)
     print("CWA alerts:", len(alerts))
@@ -922,13 +923,13 @@ def parse_cwa_weekly(d):
 
 def fetch_cwa_weekly_all(counties=None):
     """22 縣市 1 週預報（代碼=3天代碼+2），循序抓配合全域節流；沒 key 回 {}。"""
-    key = os.environ.get("CWA_API_KEY", "").strip()
-    if not key:
+    api_key = os.environ.get("CWA_API_KEY", "").strip()
+    if not api_key:
         print("CWA weekly skip: no CWA_API_KEY"); return {}
     def one(item):
         county, code = item
         try:
-            hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
+            hdr = {"Authorization": api_key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
             d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{int(code)+2:03d}?format=JSON", timeout=30, headers=hdr)
             return county, parse_cwa_weekly(d)
         except CircuitOpen:
