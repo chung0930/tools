@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """全台 22 縣市 368 鄉鎮市區天氣：多來源交叉比對合併，產生 weather-data.json。
 
-來源：Open-Meteo 四個模型（best_match / ECMWF / GFS / JMA，批次座標請求）
+來源：Open-Meteo 三個模型（ECMWF / GFS / JMA，批次座標請求；best_match 是
+綜合模型、與其他模型重複計額度，2026-12-21 429 後拿掉省額度）
 ＋ MET Norway（逐點、節流並行），有環境變數 CWA_API_KEY 時再加中央氣象署
 各縣市鄉鎮預報（F-D0047 系列，溫度/降雨機率參與中位數）作第 6 來源；
 沒 key 自動跳過。key 只放 GitHub Actions secret，絕不寫進 repo 或前端。
@@ -389,7 +390,11 @@ TOWNS = [
     ("連江縣","莒光鄉",25.9608,119.975),
     ("連江縣","東引鄉",26.3696,120.4903),
 ]
-MODELS = ["best_match", "ecmwf_ifs025", "gfs_seamless", "jma_seamless"]
+# OM 額度帳（免費：600/分、5000/時、10000/日，加權=地點×變數×模型/10，至少1/地點）：
+# 舊版 9變數×4模型=3.6/地點，368鄉鎮一輪1325，16批16秒打完遠超600/分 -> 429元兇。
+# 新版 8變數×3模型=2.4/地點，一輪883；快取12小時每天2輪=1766，頭份單點每輪2.4×72=173，
+# 合計約1939/日（額度19%）；批次46地點=110/請求、間隔15秒 -> 約442/分 <600。
+MODELS = ["ecmwf_ifs025", "gfs_seamless", "jma_seamless"]
 UA = {"User-Agent": "chung0930-weather/2.0 github.com/chung0930/tools"}
 # 中央氣象署 F-D0047 各縣市「未來 3 天逐 3 小時」代碼
 CWA_CODES = {"宜蘭縣":"001","桃園市":"005","新竹縣":"009","苗栗縣":"013","彰化縣":"017",
@@ -419,9 +424,10 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
 # 寧可墊舊資料，不硬打。收到 429 長時間暫停該來源，其他來源繼續；
 # 暫停超過本輪剩餘時間就放棄該來源用快取/墊底。
 GLOBAL_MIN_INTERVAL = 1.0  # 秒；全域上限 1 req/s，循序請求不並行
-SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 1.0, "cwa": 1.0}  # 秒/請求
+SOURCE_MIN_INTERVAL = {"open-meteo": 15.0, "met": 1.0, "cwa": 1.0}  # 秒/請求；OM 15秒攤平加權分鐘額度(442/分<600)，其他來源不受影響
 # 秒；配合 20 分鐘節奏：CWA 快取 30 分鐘＝約每兩輪才真抓一次，省額度防封
-SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 6*3600, "cwa": 2*3600,  # 鄉鎮預報一天發布4次，快取2小時省額度
+# OM 12小時：每天只真抓2輪省額度，頭份優先段每輪單點抓保持新鮮；CWA鄉鎮預報一天發布4次，快取2小時
+SOURCE_CACHE_TTL = {"open-meteo": 12*3600, "met": 6*3600, "cwa": 2*3600,
     "cwa-alerts": 15*60,  # 警特報每輪(20分)抓1次，快取15分防重複打
     "cwa-weekly": 6*3600}  # 1週預報22縣市快取6小時，每天約88次，額度保守
 class RateLimiter:
@@ -477,7 +483,7 @@ class RateLimiter:
             self.strikes[source] = n
             pause = max(retry_after, min(1800, 120 * (2 ** (n - 1)))) + random.uniform(0, 10)
             self.paused_until[source] = time.time() + pause
-        print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), whole round stops")
+        print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), no retry, stale cache if available")
         print(f"PROGRESS stage=paused-429 source={source} wait={pause:.0f}")
         _rl_save()
         return pause
@@ -521,6 +527,11 @@ def source_of(url):
     return "other"
 class SourcePaused(Exception):
     pass
+class RateLimited(Exception):
+    """來源 429/冷卻中：不硬打、不熔斷整輪，呼叫端墊舊快取繼續其他來源。"""
+    def __init__(self, source, cooldown):
+        self.source, self.cooldown = source, max(0, cooldown)
+        super().__init__(f"{source} rate limited, cooldown {self.cooldown:.0f}s")
 
 class CircuitOpen(Exception):
     """熔斷器跳閘：偵測到 error 就停止本輪，不再發任何請求、不寫檔、不推送。"""
@@ -591,6 +602,9 @@ def get(url, timeout=20, headers=None):
     解析）立刻熔斷整輪：不再發請求、不寫檔、不推送，保護帳號不被封。"""
     source = source_of(url)
     if not LIMITER.acquire(source):
+        if source == "open-meteo":
+            # 冷卻中零請求：墊舊快取，不熔斷整輪（其他來源照常更新）
+            raise RateLimited(source, LIMITER.paused_until.get(source, 0) - time.time())
         circuit_trip(source, "paused", "", "source paused (429/auth backoff)", 1800)
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout) as r:
@@ -602,6 +616,20 @@ def get(url, timeout=20, headers=None):
     except CircuitOpen:
         raise
     except urllib.error.HTTPError as e:
+        if e.code == 429 and source == "open-meteo":
+            ra = 0
+            try: ra = float(e.headers.get("Retry-After", 0) or 0)
+            except (TypeError, ValueError, AttributeError):
+                try:
+                    import email.utils
+                    dt = email.utils.parsedate_to_datetime(e.headers.get("Retry-After", ""))
+                    ra = max(0, dt.timestamp() - time.time())
+                except Exception: ra = 0
+            pause = LIMITER.on_429(source, ra)
+            # WARN 而非 ERROR 行：A53 熔斷關鍵字不觸發，本輪墊快取繼續、不硬打
+            print(f"WARN source=open-meteo kind=rate-limit code=429 cooldown={pause:.0f}s "
+                  f"retry_after={ra:.0f}s action=stale-cache-no-retry")
+            raise RateLimited(source, pause)
         log_error(source, e, 1)
         if e.code == 429:
             ra = 0
@@ -659,7 +687,15 @@ def cached(source, fetch_fn, progress_stage=None):
         print(f"{source} cache fresh ({age/60:.0f} min old, TTL {ttl//60} min), skip fetching")
         if progress_stage: progress(progress_stage, 1, 1, overall=None)
         return data
-    fresh = fetch_fn()  # error 會在 get() 熔斷拋出 CircuitOpen
+    try:
+        fresh = fetch_fn()  # 其他 error 會在 get() 熔斷拋出 CircuitOpen
+    except RateLimited as e:
+        if data is not None:
+            print(f"WARN source={source} kind=rate-limit cooldown={e.cooldown:.0f}s "
+                  f"using stale cache age={age/60:.0f}min, other sources continue, no retry")
+            print(f"PROGRESS stage=paused-429 source={source} wait={e.cooldown:.0f}")
+            return data
+        circuit_trip(source, "http", 429, "Too Many Requests, no cache to fall back", max(e.cooldown, 1800))
     # 警特報筆數本來就會增減（特報解除/新增），變少不是不完整，不可熔斷；
     # 解析失敗會在 fetch_fn 內拋錯熔斷，空陣列是「目前無特報」的正常結果。
     # incomplete 檢查只適用固定規模來源（368 鄉鎮/22 縣市級），抓到一半才算異常。
@@ -681,7 +717,8 @@ def fetch_om_batch(chunk):
         "longitude": ",".join(str(t[3]) for t in chunk),
         "timezone": "Asia/Taipei", "forecast_days": 3, "models": ",".join(MODELS),
         # 只抓 hourly 不抓 current：變數減半，Open-Meteo 加權額度減半（保護免費額度）
-        "hourly": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
+        # is_day 不抓（用小時推算）省1變數；8變數x3模型=2.4加權/地點
+        "hourly": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m",
     })
     d = get("https://api.open-meteo.com/v1/forecast?" + q, timeout=60)
     if isinstance(d, dict):
@@ -691,9 +728,9 @@ def fetch_om_batch(chunk):
     return d
 
 def fetch_om_all():
-    """368 鄉鎮分 16 批（每批 23）循序抓，全域間隔 1 秒。
-    任一批 error 立刻熔斷整輪：不拆批、不逐點補抓、不洗版。"""
-    chunks = [TOWNS[i:i+23] for i in range(0, len(TOWNS), 23)]
+    """368 鄉鎮分 8 批（每批 46）循序抓，OM 間隔 15 秒攤平分鐘額度。
+    429 拋 RateLimited 由 cached() 墊舊快取；其他 error 熔斷整輪，不拆批不補抓。"""
+    chunks = [TOWNS[i:i+46] for i in range(0, len(TOWNS), 46)]
     out = []
     for ci, chunk in enumerate(chunks):
         if past_deadline():
@@ -991,12 +1028,12 @@ def build_town(county, name, lat, lon, d, met, cwa=None, base_hour=None):
         if met.get(key, (None, None))[1] is not None:
             prec_h.append(met[key][1])
         rng = spread(temps)
-        is_day_h = h.get("is_day_best_match") or []
+        is_day_h = h.get(f"is_day_{MODELS[0]}") or []  # is_day 已不抓，缺值用小時推算
         times.append(h["time"][i])
         hourly.append([med(temps), rng[0] if rng else None, rng[1] if rng else None,
                        med(hv("precipitation_probability", i) + ([cwa_h["pop"]] if cwa_h.get("pop") is not None else [])),
                        med(prec_h), majority(hv("weather_code", i)), med(hv("wind_speed_10m", i)),
-                       is_day_h[i] if i < len(is_day_h) else cur.get("is_day"),
+                       is_day_h[i] if i < len(is_day_h) else (1 if 6 <= int(h["time"][i][11:13]) < 18 else 0),
                        len([t for t in temps if t is not None])])
     def hmed(var):
         return med(hv(var, start))
@@ -1015,7 +1052,7 @@ def build_town(county, name, lat, lon, d, met, cwa=None, base_hour=None):
                     "code": first_not_none(majority(hv("weather_code", start)), cur.get("weather_code")),
                     "wind": first_not_none(hmed("wind_speed_10m"), cur.get("wind_speed_10m")),
                     "wind_dir": first_not_none(hmed("wind_direction_10m"), cur.get("wind_direction_10m")),
-                    "is_day": cur.get("is_day")},
+                    "is_day": (1 if 6 <= int(h["time"][start][11:13]) < 18 else 0)},
         "hourly": hourly,
     }
     return times, town
@@ -1101,11 +1138,34 @@ def priority_main():
     if alerts is None:
         alerts = old_doc.get("alerts") or []  # 保留上一版，完整段再真抓
     weekly_all = _cached_or_none("cwa-weekly") or {}
-    om_cached = _cached_or_none("open-meteo")
-    if om_cached is not None and idx < len(om_cached) and om_cached[idx]:
-        om = om_cached[idx]
-    else:
-        om = safe("open-meteo", lambda: fetch_om_batch([TOWNS[idx]])[0], None)
+    # 頭份每輪單點真抓（加權2.4，72輪/天=173）保持新鮮，全台快取12小時省額度；
+    # 429/冷卻中零硬打，墊舊快取（不限新鮮度）或上一版頭份資料，其他來源照常。
+    om = None
+    try:
+        om = fetch_om_batch([TOWNS[idx]])[0]
+    except RateLimited as e:
+        stale, stale_age = cache_load("open-meteo")
+        if stale is not None and idx < len(stale) and stale[idx]:
+            om = stale[idx]
+            print(f"WARN source=open-meteo kind=rate-limit cooldown={e.cooldown:.0f}s "
+                  f"priority town using stale cache age={stale_age/60:.0f}min, no retry")
+        elif old_towns.get(PRIORITY_TOWN):
+            print(f"WARN source=open-meteo kind=rate-limit cooldown={e.cooldown:.0f}s "
+                  f"priority town keeping previous data, no retry")
+            towns = [old_towns[(c, n)] for c, n, _, _ in TOWNS if (c, n) in old_towns]
+            now_iso = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
+            out = dict(old_doc)
+            out.update({"updated_at": now_iso, "format": 2, "towns": towns,
+                        "alerts": alerts or [], "phase": "priority",
+                        "priority_town": county + name, "priority_updated_at": now_iso})
+            tmp = "weather-data.json.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+                f.flush(); os.fsync(f.fileno())
+            os.replace(tmp, "weather-data.json")
+            print(f"PRIORITY_DONE town={county}{name} stale-previous cooldown={e.cooldown:.0f}s")
+            print("rate", LIMITER.summary())
+            return
     met_cached = _cached_or_none("met")
     if met_cached is not None and idx < len(met_cached) and met_cached[idx]:
         met = met_cached[idx]
@@ -1261,8 +1321,8 @@ def main():
     for town in towns:
         assert len(town["hourly"]) == len(times), (town.get("county"), town.get("name"))
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
-           "source": ("Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
-                      if cwa_all else "Open-Meteo（ECMWF/GFS/JMA/最佳匹配）＋ MET Norway，多來源中位數合併"),
+           "source": ("Open-Meteo（ECMWF/GFS/JMA）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
+                      if cwa_all else "Open-Meteo（ECMWF/GFS/JMA）＋ MET Norway，多來源中位數合併"),
            "format": 2, "times": times, "towns": towns, "alerts": alerts or [],
            "phase": "full", "priority_town": PRIORITY_TOWN[0] + PRIORITY_TOWN[1]}
     if failed:
