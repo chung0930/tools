@@ -660,7 +660,10 @@ def cached(source, fetch_fn, progress_stage=None):
         if progress_stage: progress(progress_stage, 1, 1, overall=None)
         return data
     fresh = fetch_fn()  # error 會在 get() 熔斷拋出 CircuitOpen
-    if fresh and data is not None:
+    # 警特報筆數本來就會增減（特報解除/新增），變少不是不完整，不可熔斷；
+    # 解析失敗會在 fetch_fn 內拋錯熔斷，空陣列是「目前無特報」的正常結果。
+    # incomplete 檢查只適用固定規模來源（368 鄉鎮/22 縣市級），抓到一半才算異常。
+    if fresh and data is not None and source != "cwa-alerts":
         try:
             if len(fresh) < len(data) * 0.5:
                 circuit_trip(source, "parse", "", f"incomplete result {len(fresh)} vs cached {len(data)}", 1800)
