@@ -6,11 +6,14 @@
 <title>全台天氣</title>
 <meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 20 分鐘自動更新">
 <meta name="theme-color" content="#334155">
-<script>/* 介面切換：?ui=1 新版 Material 3 Expressive、?ui=0 舊版；選擇存 cookie 一年保持 */
+<script>/* 介面切換：?ui=1 新版 Material 3 Expressive、?ui=0 舊版；選擇存 cookie 一年保持，處理完清掉網址參數/錨點 */
 (function(){var q=new URLSearchParams(location.search).get("ui"),v=null;
 if(q==="1"||q==="0"){v=q;try{document.cookie="weather-ui="+q+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}}
 else{var m=document.cookie.match(/(?:^|;\s*)weather-ui=([01])(?:;|$)/);if(m)v=m[1]}
-if(v==="1")document.documentElement.classList.add("ui1")})();
+if(v==="1")document.documentElement.classList.add("ui1");
+/* county/town/village 深連結參數先收起來給初始化讀，網址立刻清乾淨，不留中文編碼一串 */
+window.__weatherQuery=location.search;
+if(location.search||location.hash){try{history.replaceState(null,"",location.pathname)}catch(e){}}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="weather-icon.svg" type="image/svg+xml">
@@ -490,7 +493,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <div class="opt"><span>開啟時自動定位<span class="od">每次打開頁面，自動切到你附近的村里</span></span><button class="sw" id="opt-auto" role="switch" aria-checked="false" aria-label="開啟時自動定位"></button></div>
   <div class="opt"><span>溫度單位<span class="od">°C 攝氏／°F 華氏</span></span><div class="seg" id="opt-unit" role="group" aria-label="溫度單位"><button data-u="C">°C<span class="segword"> 攝氏</span></button><button data-u="F">°F<span class="segword"> 華氏</span></button></div></div>
   <div class="opt"><span>動畫效果<span class="od">背景雨／星星與畫面轉場，關閉較省電</span></span><button class="sw" id="opt-anim" role="switch" aria-checked="true" aria-label="動畫效果"></button></div>
-  <div class="opt"><span>介面風格<span class="od">新版 Material 3 Expressive 動畫介面，選擇會記住（網址加 ?ui=1／?ui=0 也可切）</span></span><div class="seg" id="opt-ui" role="group" aria-label="介面風格"><button data-ui="0">舊版</button><button data-ui="1">新版</button></div></div>
+  <div class="opt"><span>介面風格<span class="od">新版 Material 3 Expressive 動畫介面，選擇會記住（網址加 ?ui=1／?ui=0 也可切，切完自動清掉參數）</span></span><div class="seg" id="opt-ui" role="group" aria-label="介面風格"><button data-ui="0">舊版</button><button data-ui="1">新版</button></div></div>
   <div class="opt"><span>顯示資料來源比對<span class="od">在天氣說明旁顯示各來源估的溫度範圍</span></span><button class="sw" id="opt-src" role="switch" aria-checked="true" aria-label="顯示資料來源比對"></button></div>
 </div></div>
 <p id="locmsg" role="status"></p>
@@ -675,7 +678,7 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
   syncSelects();
   try{if(mem){localStorage.setItem("tw-county",curCounty());localStorage.setItem("tw-town",DATA.towns[i].name);
       if(curVill)localStorage.setItem("tw-village",curVill);else localStorage.removeItem("tw-village")}
-    history.replaceState(null,"","?county="+encodeURIComponent(curCounty())+"&town="+encodeURIComponent(DATA.towns[i].name)+(curVill?"&village="+encodeURIComponent(curVill):"")+(document.documentElement.classList.contains("ui1")?"&ui=1":""))}catch(e){}
+    if(location.search||location.hash)history.replaceState(null,"",location.pathname)}catch(e){}
   const rain=isRain(c.code);
   /* 只換天氣背景 class，保留 noanim 等設定 class（之前整串覆蓋會把動畫開關洗掉） */
   const bgName=!isDay?"night":rain?"rain":"day";
@@ -851,13 +854,13 @@ $("opt-anim").onclick=()=>{SET.anim=!SET.anim;saveSet();applySet();rerender()};
 $("opt-src").onclick=()=>{SET.src=!SET.src;saveSet();applySet();rerender()};
 document.querySelectorAll("#opt-unit button").forEach(b=>b.onclick=()=>{SET.unit=b.dataset.u;saveSet();applySet();rerender(true)});
 applySet();
-/* 介面風格切換：目前狀態標示，點擊寫 cookie 並帶 ?ui= 重載 */
+/* 介面風格切換：目前狀態標示，點擊寫 cookie 並以乾淨網址重載（不帶參數） */
 (function(){const cur=document.documentElement.classList.contains("ui1")?"1":"0";
 document.querySelectorAll("#opt-ui button").forEach(b=>{b.classList.toggle("on",b.dataset.ui===cur);
 b.setAttribute("aria-pressed",b.dataset.ui===cur);
 b.onclick=()=>{if(b.dataset.ui===cur)return;
 try{document.cookie="weather-ui="+b.dataset.ui+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}
-const u=new URL(location.href);u.searchParams.set("ui",b.dataset.ui);location.href=u.toString()}})})();
+location.href=location.pathname}})})();
 
 
 /* 村里選單＋村里座標即時天氣（Open-Meteo 四模型＋MET Norway，同鄉鎮合併法） */
@@ -1258,7 +1261,7 @@ fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
   $("countySel").innerHTML=["直轄市（不屬省）","臺灣省","福建省"].map(g=>{
     const cs=avail.filter(c=>provinceOf(c)===g);if(!cs.length)return"";
     return `<optgroup label="${g}">`+cs.map(c=>`<option value="${c}">${c}（${countyType(c)}）</option>`).join("")+"</optgroup>"}).join("");
-  const params=new URLSearchParams(location.search);
+  const params=new URLSearchParams(window.__weatherQuery||"");
   const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
   const wantCounty=params.get("county")||ls("tw-county")||"苗栗縣";
   const want=params.get("town")||ls("tw-town")||ls("miaoli-town")||"頭份市";
