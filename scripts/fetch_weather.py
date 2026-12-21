@@ -418,10 +418,10 @@ def progress(stage, done, total, ok=None, fail=None, overall=None):
 # 至少隔 GLOBAL_MIN_INTERVAL 秒），來源自己的間隔再取較大者；寧可慢、
 # 寧可墊舊資料，不硬打。收到 429 長時間暫停該來源，其他來源繼續；
 # 暫停超過本輪剩餘時間就放棄該來源用快取/墊底。
-GLOBAL_MIN_INTERVAL = 0.6  # 秒；全域上限約 1.7 req/s
-SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 0.6, "cwa": 0.8}  # 秒/請求（同來源）
+GLOBAL_MIN_INTERVAL = 1.0  # 秒；全域上限 1 req/s，循序請求不並行
+SOURCE_MIN_INTERVAL = {"open-meteo": 1.0, "met": 1.0, "cwa": 1.0}  # 秒/請求
 # 秒；配合 20 分鐘節奏：CWA 快取 30 分鐘＝約每兩輪才真抓一次，省額度防封
-SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 3*3600, "cwa": 2*3600,  # 鄉鎮預報一天發布4次，快取2小時省額度
+SOURCE_CACHE_TTL = {"open-meteo": 6*3600, "met": 6*3600, "cwa": 2*3600,  # 鄉鎮預報一天發布4次，快取2小時省額度
     "cwa-alerts": 15*60,  # 警特報每輪(20分)抓1次，快取15分防重複打
     "cwa-weekly": 6*3600}  # 1週預報22縣市快取6小時，每天約88次，額度保守
 class RateLimiter:
@@ -453,8 +453,8 @@ class RateLimiter:
                     self.last_request_at = now
                     _rl_save()  # 每次放行就持久化，下一段程序接著算間隔
                     return True
-                if self.paused_until.get(source, 0) - now > 30:
-                    return False  # 429/認證長暫停：本輪直接放棄該來源墊舊資料，不阻塞等待、不硬打
+                if self.paused_until.get(source, 0) > now:
+                    return False  # 來源暫停中：立刻放棄，本輪熔斷停止，不等待不硬打
                 if DEADLINE is not None and now + wait > DEADLINE:
                     return False  # 暫停太久，本輪放棄該來源，不硬打
                 # 節流等待進度：同來源最多每 5 秒印一行，不洗版
@@ -477,7 +477,7 @@ class RateLimiter:
             self.strikes[source] = n
             pause = max(retry_after, min(1800, 120 * (2 ** (n - 1)))) + random.uniform(0, 10)
             self.paused_until[source] = time.time() + pause
-        print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), other sources continue")
+        print(f"429 from {source}: pausing this source {pause:.0f}s (strike {n}), whole round stops")
         print(f"PROGRESS stage=paused-429 source={source} wait={pause:.0f}")
         _rl_save()
         return pause
@@ -521,6 +521,38 @@ def source_of(url):
     return "other"
 class SourcePaused(Exception):
     pass
+
+class CircuitOpen(Exception):
+    """熔斷器跳閘：偵測到 error 就停止本輪，不再發任何請求、不寫檔、不推送。"""
+    def __init__(self, source, kind, status, reason):
+        self.source, self.kind, self.status, self.reason = source, kind, status, reason
+        super().__init__(f"{source} {kind} {status} {reason}")
+_CIRCUIT_FILE = os.path.join(".fetch-cache", "circuit.json")
+def circuit_check():
+    """開跑前檢查：熔斷未冷卻就直接停止，零請求。人工按繼續會刪掉此檔。"""
+    try:
+        d = json.load(open(_CIRCUIT_FILE, encoding="utf-8"))
+    except Exception:
+        return
+    until = float(d.get("until") or 0)
+    if until > time.time():
+        print(f"CIRCUIT_OPEN source={d.get('source')} kind={d.get('kind')} status={d.get('status')} "
+              f"reason={d.get('reason')!r} cooldown_left={round(until-time.time())}s")
+        print("熔斷器已跳閘：本輪自動停止、不發請求、不推送。確認沒問題後按「繼續」才會再跑。")
+        sys.exit(3)
+    try: os.remove(_CIRCUIT_FILE)
+    except OSError: pass
+def circuit_trip(source, kind, status, reason, cooldown):
+    try:
+        os.makedirs(".fetch-cache", exist_ok=True)
+        json.dump({"source": source, "kind": kind, "status": status, "reason": str(reason)[:120],
+                   "tripped_at": time.time(), "until": time.time() + cooldown},
+                  open(_CIRCUIT_FILE, "w", encoding="utf-8"))
+    except Exception:
+        pass
+    print(f"CIRCUIT_OPEN source={source} kind={kind} status={status} reason={str(reason)[:120]!r} cooldown={round(cooldown)}s")
+    print("偵測到 error：熔斷器跳閘，本輪立刻停止、不再請求、不寫檔、不推送。")
+    raise CircuitOpen(source, kind, status, reason)
 def describe_error(e):
     """錯誤分類：回傳 (kind, status, reason)，reason 已截斷且不含 URL/key。
     kind: http / network / timeout / type / parse / paused / other。"""
@@ -554,54 +586,41 @@ def log_error(source, e, attempt=None, label=""):
     parts.append(f"reason={reason!r}")
     print(" ".join(parts))
     return kind, status
-def get(url, timeout=20, retries=2, headers=None):
-    """嚴格重試上限：總共最多 2 次嘗試；429 先長暫停，暫停太久直接放棄。
-    分類處理不崩：HTTP 4xx（非429）/TypeError/解析錯誤不重試（重試沒用）；
-    5xx/網路/逾時退避後重試一次；所有錯誤都印狀態碼與原因。"""
-    source = source_of(url); last = None
-    for attempt in range(1, retries + 1):
-        if not LIMITER.acquire(source):
-            raise SourcePaused(source)
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout) as r:
-                data = json.load(r)
-            if not isinstance(data, (dict, list)):
-                raise TypeError(f"unexpected payload type {type(data).__name__}")
-            LIMITER.on_success(source)
-            return data
-        except urllib.error.HTTPError as e:
-            last = e
-            log_error(source, e, attempt)
-            if e.code == 429:
-                ra = 0
-                try: ra = float(e.headers.get("Retry-After", 0) or 0)
-                except (TypeError, ValueError, AttributeError):
-                    try:
-                        import email.utils
-                        dt = email.utils.parsedate_to_datetime(e.headers.get("Retry-After", ""))
-                        ra = max(0, dt.timestamp() - time.time())
-                    except Exception: ra = 0
-                pause = LIMITER.on_429(source, ra)
-                if attempt >= retries or pause > 180:
-                    raise  # 長暫停不重試本輪，墊舊資料保護帳號
-                continue
-            if e.code in (401, 403):
-                LIMITER.on_auth_error(source); raise  # 授權碼問題不重試、長暫停保護帳號
-            if e.code not in (500, 502, 503, 504) or attempt >= retries:
-                raise
-            time.sleep(5 + random.uniform(0, 3))
-        except SourcePaused:
-            raise
-        except (TypeError, ValueError, KeyError, AttributeError, IndexError) as e:
-            # 資料型別/格式問題：重打同一個請求不會變好，不重試、不崩，交給上層墊底
-            log_error(source, e, attempt)
-            raise
-        except Exception as e:  # URLError / TimeoutError / OSError 等暫時性網路問題
-            last = e
-            log_error(source, e, attempt)
-            if attempt < retries:
-                time.sleep(5 + random.uniform(0, 3))
-    raise last
+def get(url, timeout=20, headers=None):
+    """單次嘗試、零重試。任何 error（429/401/403/HTTPError/TypeError/網路/逾時/
+    解析）立刻熔斷整輪：不再發請求、不寫檔、不推送，保護帳號不被封。"""
+    source = source_of(url)
+    if not LIMITER.acquire(source):
+        circuit_trip(source, "paused", "", "source paused (429/auth backoff)", 1800)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout) as r:
+            data = json.load(r)
+        if not isinstance(data, (dict, list)):
+            raise TypeError(f"unexpected payload type {type(data).__name__}")
+        LIMITER.on_success(source)
+        return data
+    except CircuitOpen:
+        raise
+    except urllib.error.HTTPError as e:
+        log_error(source, e, 1)
+        if e.code == 429:
+            ra = 0
+            try: ra = float(e.headers.get("Retry-After", 0) or 0)
+            except (TypeError, ValueError, AttributeError):
+                try:
+                    import email.utils
+                    dt = email.utils.parsedate_to_datetime(e.headers.get("Retry-After", ""))
+                    ra = max(0, dt.timestamp() - time.time())
+                except Exception: ra = 0
+            pause = LIMITER.on_429(source, ra)
+            circuit_trip(source, "http", 429, "Too Many Requests", max(pause, 1800))
+        if e.code in (401, 403):
+            LIMITER.on_auth_error(source)
+            circuit_trip(source, "http", e.code, "auth error, check API key", 6*3600)
+        circuit_trip(source, "http", e.code, str(getattr(e, "reason", "") or e.msg or ""), 1800)
+    except Exception as e:
+        kind, status = log_error(source, e, 1)
+        circuit_trip(source, kind, status, describe_error(e)[2], 1800)
 
 # --- 磁碟快取：避免重複抓（A53 本機 .fetch-cache/，不進 repo）---
 CACHE_DIR = ".fetch-cache"
@@ -632,35 +651,25 @@ def _cache_decode(data):
         return {tuple(k): v for k, v in data["__tuple_keys__"]}
     return data
 def cached(source, fetch_fn, progress_stage=None):
-    """新鮮快取直接用；過期才抓；抓失敗/429 用舊快取墊底。"""
+    """新鮮快取直接用（零請求）；過期才抓；抓到 error 立刻熔斷停止整輪，
+    不墊舊快取假裝成功、不重試。"""
     data, age = cache_load(source); data = _cache_decode(data) if data is not None else None
     ttl = SOURCE_CACHE_TTL[source]
     if data is not None and age is not None and age < ttl:
         print(f"{source} cache fresh ({age/60:.0f} min old, TTL {ttl//60} min), skip fetching")
         if progress_stage: progress(progress_stage, 1, 1, overall=None)
         return data
-    try:
-        fresh = fetch_fn()
-    except Exception as e:
-        if data is not None:
-            log_error(source, e, label="using stale cache")
-            print(f"{source} using stale cache ({age/3600:.1f} h old)")
-            return data
-        raise
-    # 全失敗/明顯不完整的結果不覆蓋舊快取（保護墊底資料）
+    fresh = fetch_fn()  # error 會在 get() 熔斷拋出 CircuitOpen
     if fresh and data is not None:
         try:
             if len(fresh) < len(data) * 0.5:
-                print(f"{source} fresh incomplete ({len(fresh)} vs cached {len(data)}), using stale cache")
-                return data
+                circuit_trip(source, "parse", "", f"incomplete result {len(fresh)} vs cached {len(data)}", 1800)
         except TypeError:
             pass
     if fresh or (source == "cwa-alerts" and fresh == []):
         cache_save(source, _cache_encode(fresh))
-    elif data is not None:
-        print(f"{source} fetch returned empty, using stale cache")
-        return data
-    return fresh
+        return fresh
+    circuit_trip(source, "parse", "", "empty result", 1800)
 
 def fetch_om_batch(chunk):
     """Open-Meteo 批次座標：一次請求多個地點，回傳與 chunk 等長的 list。"""
@@ -679,62 +688,17 @@ def fetch_om_batch(chunk):
     return d
 
 def fetch_om_all():
-    """368 鄉鎮分 8 批（每批 46）並行；批次失敗拆半，落單的鄉鎮再逐點
-    循序退避重試（避免並行拆批把 429 打得更兇），全失敗才回 None 墊舊資料。"""
-    chunks = [TOWNS[i:i+23] for i in range(0, len(TOWNS), 23)]  # 批次調小減少 HTTPError
-    def one(chunk):
+    """368 鄉鎮分 16 批（每批 23）循序抓，全域間隔 1 秒。
+    任一批 error 立刻熔斷整輪：不拆批、不逐點補抓、不洗版。"""
+    chunks = [TOWNS[i:i+23] for i in range(0, len(TOWNS), 23)]
+    out = []
+    for ci, chunk in enumerate(chunks):
         if past_deadline():
-            return [None] * len(chunk)
-        try:
-            return fetch_om_batch(chunk)
-        except SourcePaused:
-            return [None] * len(chunk)  # 來源 429 長暫停：整批放棄墊舊資料，不拆批逐個試、不洗版
-        except Exception as e:
-            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
-                return [None] * len(chunk)  # 429 已長暫停，拆批只會更兇
-            log_error("open-meteo", e, label=f"batch {chunk[0][0]}{chunk[0][1]} size={len(chunk)}")
-            if len(chunk) == 1:
-                return [None]
-            mid = len(chunk) // 2
-            return one(chunk[:mid]) + one(chunk[mid:])
-    parts = [None] * len(chunks); done_towns = 0
-    def staggered(idx_chunk):
-        idx, chunk = idx_chunk; time.sleep(idx * 0.2)  # 錯開啟動（全域節流已保證間隔）
-        return idx, one(chunk)
-    with ThreadPoolExecutor(max_workers=1) as ex:  # 並行降到 1，配合全域節流不瘋狂請求
-        for fut in as_completed([ex.submit(staggered, ic) for ic in enumerate(chunks)]):
-            idx, part = fut.result(); parts[idx] = part; done_towns += len(part)
-            ok_so_far = sum(1 for x in part if x)
-            progress("open-meteo", done_towns, len(TOWNS), fail=len(part)-ok_so_far,
-                     overall=10 + 45 * done_towns / len(TOWNS))
-    out = [d for part in parts for d in part]
-    missing = [i for i, d in enumerate(out) if d is None]
-    if missing:
-        print("OM first pass ok", len(out) - len(missing), "/", len(out),
-              "retrying singly:", "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
-    for round_no, wait in enumerate((60,), 1):  # 只補抓一輪，寧可墊舊資料不硬打
-        if not missing or past_deadline():
-            break
-        if LIMITER.paused_until.get("open-meteo", 0) - time.time() > 120:
-            print("OM paused long (429), skip retry round, fall back to previous data")
-            break
-        time.sleep(wait)
-        still = []
-        for i in missing:
-            county, name = TOWNS[i][0], TOWNS[i][1]
-            try:
-                out[i] = fetch_om_batch([TOWNS[i]])[0]
-                print(f"OM retry ok round {round_no}: {county}{name}")
-            except Exception as e:
-                log_error("open-meteo", e, label=f"retry{round_no} {county}{name}")
-                still.append(i)
-            time.sleep(1)  # 逐點間隔（全域節流之外再多等）
-        missing = still
-        progress("open-meteo-retry", len(out)-len(missing), len(out),
-                 ok=len(out)-len(missing), fail=len(missing), overall=55)
-    if missing:
-        print("OM still failed after retries, will fall back to previous data:",
-              "、".join(TOWNS[i][0] + TOWNS[i][1] for i in missing))
+            circuit_trip("open-meteo", "timeout", "", "round deadline exceeded", 1800)
+        out.extend(fetch_om_batch(chunk))  # error 在 get() 熔斷
+        progress("open-meteo", len(out), len(TOWNS), ok=len(out),
+                 overall=10 + 45 * len(out) / len(TOWNS))
+    print("OM ok", len(out), "/", len(TOWNS))
     return out
 
 def fetch_met(lat, lon):
@@ -742,7 +706,7 @@ def fetch_met(lat, lon):
     MET next_1_hours 是「下一小時」降雨，Open-Meteo hourly 是「前一小時累積」，
     所以 MET 降雨往後移一小時標籤，兩邊同一個小時桶才一起取中位數。"""
     if past_deadline():
-        return {}
+        circuit_trip("met", "timeout", "", "round deadline exceeded", 1800)
     try:
         d = get(f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}", timeout=15)
         out = {}
@@ -756,9 +720,11 @@ def fetch_met(lat, lon):
             out.setdefault(t, [None, None])[0] = det.get("air_temperature")
             out.setdefault(t1, [None, None])[1] = nxt.get("precipitation_amount")
         return out
+    except CircuitOpen:
+        raise
     except Exception as e:
-        log_error("met", e, label=f"{lat},{lon}")
-        return {}
+        kind, status = log_error("met", e, label=f"{lat},{lon}")
+        circuit_trip("met", kind, status, describe_error(e)[2], 1800)
 
 CWA_ELEMENTS = {
     "溫度": "temp", "Temperature": "temp", "T": "temp",
@@ -827,9 +793,11 @@ def fetch_cwa_all(counties=None):
             hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
             d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{code}?format=JSON", timeout=30, headers=hdr)
             return county, parse_cwa(d)
+        except CircuitOpen:
+            raise
         except Exception as e:
-            log_error("cwa", e, label=county)  # 只印分類/狀態碼，不印 URL，避免 key 外洩
-            return county, {}
+            kind, status = log_error("cwa", e, label=county)
+            circuit_trip("cwa", kind, status, describe_error(e)[2], 1800)
     # 鄉鎮名以臺/台正規化後對上 TOWNS 的正式名，未對上的印出來不靜默丟掉（第三輪 34）
     canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
     codes = {c: CWA_CODES[c] for c in counties} if counties else CWA_CODES
@@ -963,9 +931,11 @@ def fetch_cwa_weekly_all(counties=None):
             hdr = {"Authorization": key}  # 官方文件：授權碼放 header，不放網址避免 log 外洩
             d = get(f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-{int(code)+2:03d}?format=JSON", timeout=30, headers=hdr)
             return county, parse_cwa_weekly(d)
+        except CircuitOpen:
+            raise
         except Exception as e:
-            log_error("cwa", e, label=county + " weekly")
-            return county, {}
+            kind, status = log_error("cwa", e, label=county + " weekly")
+            circuit_trip("cwa", kind, status, describe_error(e)[2], 1800)
     canonical = {(c, n.replace("臺", "台")): (c, n) for c, n, _, _ in TOWNS}
     codes = {c: CWA_CODES[c] for c in counties} if counties else CWA_CODES
     out, done = {}, 0
@@ -1101,6 +1071,7 @@ def priority_main():
     ＋警特報 1，全部走全域節流＋429 長暫停，不因優先段多打爆 API。"""
     global DEADLINE
     acquire_lock()
+    circuit_check()
     t0 = time.time()
     DEADLINE = t0 + 3 * 60
     county, name = PRIORITY_TOWN
@@ -1117,22 +1088,15 @@ def priority_main():
     old_times = old_doc.get("times")
     progress("priority", 0, 1, overall=5)
     def safe(source, fn, empty):
-        try:
-            return fn()
-        except Exception as e:
-            log_error(source, e, label="priority phase, fallback")
-            return empty
+        return fn()  # error 在 get() 熔斷拋出，不吞、不墊、不繼續打
     has_key = bool(os.environ.get("CWA_API_KEY", "").strip())
     # CWA/週預報/警特報：新鮮快取直接用；過期只抓苗栗一縣（警特報本來就 1 次）
-    cwa_all = _cached_or_none("cwa")
-    if cwa_all is None:
-        cwa_all = safe("cwa", lambda: fetch_cwa_all([county]) if has_key else {}, {})
+    cwa_all = _cached_or_none("cwa") or {}  # 只用新鮮快取，真抓留給完整段，不重複打
     # 沒 key（本機）或抓失敗時保留上一版警特報，不把 A53 推的真警特報洗掉
-    alerts = (safe("cwa-alerts", lambda: cached("cwa-alerts", fetch_cwa_alerts), old_doc.get("alerts") or [])
-              if has_key else (old_doc.get("alerts") or []))
-    weekly_all = _cached_or_none("cwa-weekly")
-    if weekly_all is None:
-        weekly_all = safe("cwa-weekly", lambda: fetch_cwa_weekly_all([county]) if has_key else {}, {})
+    alerts = _cached_or_none("cwa-alerts")
+    if alerts is None:
+        alerts = old_doc.get("alerts") or []  # 保留上一版，完整段再真抓
+    weekly_all = _cached_or_none("cwa-weekly") or {}
     om_cached = _cached_or_none("open-meteo")
     if om_cached is not None and idx < len(om_cached) and om_cached[idx]:
         om = om_cached[idx]
@@ -1144,8 +1108,7 @@ def priority_main():
     else:
         met = fetch_met(lat, lon)  # 內部已分類錯誤、失敗回 {}
     if om is None:
-        print("PRIORITY_FAILED town=" + county + name + " reason=open-meteo unavailable, keep old file, full phase will retry")
-        sys.exit(1)
+        circuit_trip("open-meteo", "parse", "", "priority town unavailable", 1800)
     times, town = build_town(county, name, lat, lon, om, met,
                              (cwa_all or {}).get(PRIORITY_TOWN), base_hour=base_hour)
     wk = (weekly_all or {}).get(PRIORITY_TOWN)
@@ -1184,17 +1147,14 @@ def priority_main():
 def main():
     global DEADLINE
     acquire_lock()
+    circuit_check()
     t0 = time.time()
     DEADLINE = t0 + 8 * 60  # 整輪上限 8 分鐘，排程 10 分鐘一輪不重疊（第三輪 35）
     base_hour = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H")
     old_towns, old_times = load_old()
     # 任一來源整批失敗不崩：分類印出後用空結果，鄉鎮走舊資料墊底
     def safe(source, fn, empty):
-        try:
-            return fn()
-        except Exception as e:
-            log_error(source, e, label="whole source failed, fallback to previous data")
-            return empty
+        return fn()  # error 熔斷整輪，不吞、不墊舊資料假裝成功
     cwa_all = safe('cwa', lambda: cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all(), {})
     has_key = bool(os.environ.get('CWA_API_KEY','').strip())
     # 沒 key 或抓失敗保留上一版警特報；有 key 且抓成功回空陣列才是真的解除
@@ -1205,26 +1165,30 @@ def main():
         pass
     alerts = safe('cwa-alerts', lambda: cached('cwa-alerts', fetch_cwa_alerts), _old_alerts) if has_key else _old_alerts
     weekly_all = safe('cwa-weekly', lambda: cached('cwa-weekly', fetch_cwa_weekly_all) if has_key else fetch_cwa_weekly_all(), {})
-    om_all = safe('open-meteo', lambda: cached('open-meteo', fetch_om_all), [None] * len(TOWNS))
+    om_all = safe('open-meteo', lambda: cached('open-meteo', fetch_om_all), None)
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
     # MET 逐點 368 筆：2 並行＋全域間隔 0.6s（全域上限約 1.7 req/s）；快取 3 小時
     def fetch_met_all():
-        # 鄰近鄉鎮座標四捨五入到 0.01 度（約1km）共用一次 MET 請求，去重省請求
-        groups = {}
+        # MET 改縣市級：每縣市取最接近縣市中心的一鄉鎮代表，全台只打 22 個點
+        # （舊版逐鄉鎮 368 個請求，一出事整排 error；同縣市鄉鎮共用 MET 值）
+        by_county = {}
         for i, t in enumerate(TOWNS):
-            groups.setdefault((round(t[2], 2), round(t[3], 2)), []).append(i)
-        print(f"MET dedupe: {len(TOWNS)} towns -> {len(groups)} unique points")
-        met_all = [None] * len(TOWNS); met_done = 0
-        with ThreadPoolExecutor(max_workers=2) as ex:
-            futs = {ex.submit(fetch_met, lat, lon): idxs for (lat, lon), idxs in groups.items()}
-            for fut in as_completed(futs):
-                res = fut.result()
-                for i in futs[fut]: met_all[i] = res
-                met_done += len(futs[fut])
-                progress("met", met_done, len(TOWNS),
-                         ok=sum(1 for m in met_all if m), overall=55 + 35 * met_done / len(TOWNS))
+            by_county.setdefault(t[0], []).append(i)
+        reps = {}
+        for county, idxs in by_county.items():
+            clat = sum(TOWNS[i][2] for i in idxs) / len(idxs)
+            clon = sum(TOWNS[i][3] for i in idxs) / len(idxs)
+            reps[county] = min(idxs, key=lambda i: (TOWNS[i][2]-clat)**2 + (TOWNS[i][3]-clon)**2)
+        print(f"MET county-level: {len(TOWNS)} towns -> {len(reps)} county points")
+        met_all = [None] * len(TOWNS); done = 0
+        for county, rep in reps.items():
+            res = fetch_met(TOWNS[rep][2], TOWNS[rep][3])  # error 熔斷
+            for i in by_county[county]:
+                met_all[i] = res
+            done += len(by_county[county])
+            progress("met", done, len(TOWNS), ok=done, overall=55 + 35 * done / len(TOWNS))
         return met_all
-    met_all = safe("met", lambda: cached("met", fetch_met_all), [{}] * len(TOWNS))
+    met_all = safe("met", lambda: cached("met", fetch_met_all), None)
     print("MET done", round(time.time() - t0, 1), "s, ok", sum(1 for m in met_all if m), "/", len(TOWNS))
     results = [None] * len(TOWNS)      # 每鄉鎮最終 town（成功或墊底）
     result_times = [None] * len(TOWNS) # 成功鄉鎮自己的時間軸，之後統一對齊
@@ -1320,7 +1284,11 @@ if __name__ == "__main__":
     _ap.add_argument("--phase", choices=["priority", "full"], default="full",
                      help="priority=只抓頭份先寫一版供先推；full=368 鄉鎮完整版（預設）")
     _args = _ap.parse_args()
-    if _args.phase == "priority":
-        priority_main()
-    else:
-        main()
+    try:
+        if _args.phase == "priority":
+            priority_main()
+        else:
+            main()
+    except CircuitOpen as e:
+        print(f"STOPPED circuit open: {e.source} {e.kind} {e.status} - 本輪已自動停止，未寫檔、未推送")
+        sys.exit(3)
