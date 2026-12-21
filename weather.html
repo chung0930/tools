@@ -469,6 +469,23 @@ html.ui1 :focus-visible{outline:3px solid #7a6ea0}
   html.ui1 .hero{padding:30px 14px 26px}
   html.ui1 .card{padding:18px 16px}
 }
+
+/* 雷達回波 + 警特報推播 */
+.radarhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.radarhead h2{margin:0}
+.radarbtns{display:flex;gap:6px;flex-wrap:wrap}
+.radarbtns button{border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:.85rem}
+.radarbtns button.on{background:#fff;color:#2b6cb0;font-weight:700}
+.radarimg{width:100%;height:auto;display:block;border-radius:16px;margin-top:10px;background:#e8eef4}
+.radarnote{font-size:.82rem;opacity:.85;margin-top:8px;line-height:1.55}
+.radarnote a{color:inherit}
+.pushbox{flex:1 1 100%;min-width:0}
+.pushbox input,.pushbox textarea{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.22);color:#fff;padding:10px;font:inherit;font-size:.85rem;margin-top:8px}
+.pushrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pushmsg{font-size:.85rem;line-height:1.55;margin-top:8px}
+html.ui1 .radarbtns button{border-color:#c9b8a8}
+html.ui1 .radarbtns button.on{background:#7a6ea0;color:#fff}
+html.ui1 .pushbox input,html.ui1 .pushbox textarea{background:#fff;color:#201a17;border-color:#d8cbb8}
 </style>
 </head>
 <body>
@@ -495,6 +512,12 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <div class="opt"><span>動畫效果<span class="od">背景雨／星星與畫面轉場，關閉較省電</span></span><button class="sw" id="opt-anim" role="switch" aria-checked="true" aria-label="動畫效果"></button></div>
   <div class="opt"><span>介面風格<span class="od">新版 Material 3 Expressive 動畫介面，選擇會記住（網址加 ?ui=1／?ui=0 也可切，切完自動清掉參數）</span></span><div class="seg" id="opt-ui" role="group" aria-label="介面風格"><button data-ui="0">舊版</button><button data-ui="1">新版</button></div></div>
   <div class="opt"><span>顯示資料來源比對<span class="od">在天氣說明旁顯示各來源估的溫度範圍</span></span><button class="sw" id="opt-src" role="switch" aria-checked="true" aria-label="顯示資料來源比對"></button></div>
+  <div class="opt"><div class="pushbox"><span>警特報推播<span class="od">網站關著也會跳原生通知，只推你選的縣市新特報。先在 A53 頁面複製公鑰貼下面，按開啟推播，再把產生的訂閱資訊貼回 A53 匯入。iPhone 要先把網站加到主畫面。</span></span>
+  <input id="push-key" type="text" placeholder="貼上 A53 的 VAPID 公鑰" aria-label="VAPID 公鑰" autocomplete="off">
+  <div class="pushrow"><button class="locbtn" id="push-on">開啟推播</button><button class="locbtn" id="push-test">測試通知</button><button class="locbtn" id="push-off">取消訂閱</button></div>
+  <textarea id="push-sub" rows="3" readonly placeholder="訂閱資訊會出現在這裡，複製貼回 A53" aria-label="訂閱資訊"></textarea>
+  <div class="pushrow"><button class="locbtn" id="push-copy">複製訂閱資訊</button></div>
+  <p class="pushmsg" id="push-msg" role="status"></p></div></div>
 </div></div>
 <p id="locmsg" role="status"></p>
 <p class="stale" id="stale" role="status"></p>
@@ -513,6 +536,10 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
     <div class="herosub" id="herosub">—</div>
   </div>
   <p class="conclusion card" id="conclusion"></p>
+  <div class="card"><div class="radarhead"><h2>雷達回波</h2>
+  <div class="radarbtns"><button id="radar-near" class="on">鄰近區域</button><button id="radar-wide">較大範圍</button><button id="radar-refresh">重新整理</button></div></div>
+  <a id="radar-link" target="_blank" rel="noopener"><img class="radarimg" id="radar-img" alt="中央氣象署雷達整合回波圖" loading="lazy"></a>
+  <p class="radarnote" id="radar-note">載入中…</p></div>
   <div class="card"><h2>逐時預報</h2><div class="hours" id="hours"></div></div>
   <div class="card"><h2>接下來幾天</h2><div id="days"></div><p class="daynote" id="daynote"></p></div>
   <div class="stats" id="stats"></div>
@@ -1283,6 +1310,94 @@ fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
 }).catch(()=>{$("updated").innerHTML='資料載入失敗 <button class="chip" onclick="location.reload()">重新載入</button>'});
 </script>
 <script>
+
+/* ===== 雷達回波（中央氣象署開放資料 O-A0058，公開圖源免授權碼）=====
+   圖每 10 分鐘更新，ProductURL 在公開 S3，前端直連不經 A53、不耗授權碼額度。
+   快取參數對齊 10 分鐘邊界（英文參數 t），圖上印有官方時間；載入失敗/過期明說。 */
+const RADAR={near:"https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0058-003.png",
+             wide:"https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0058-001.png"};
+let radarMode="near",radarStamp="",radarLoadedAt=0;
+function radarBoundary(d=new Date()){const x=new Date(d);x.setMinutes(Math.floor(x.getMinutes()/10)*10,0,0);return x}
+function loadRadar(force){
+  const b=radarBoundary(),stamp=b.getFullYear()+String(b.getMonth()+1).padStart(2,"0")+String(b.getDate()).padStart(2,"0")
+    +String(b.getHours()).padStart(2,"0")+String(b.getMinutes()).padStart(2,"0");
+  if(!force&&stamp===radarStamp)return;
+  radarStamp=stamp;
+  const url=RADAR[radarMode]+"?t="+stamp,img=$("radar-img"),note=$("radar-note");
+  const hhmm=String(b.getHours()).padStart(2,"0")+":"+String(b.getMinutes()).padStart(2,"0");
+  note.textContent="載入中…（官方每 10 分鐘更新，本圖約 "+hhmm+"，圖上印有時間）";
+  img.onload=()=>{radarLoadedAt=Date.now();
+    note.innerHTML="中央氣象署雷達整合回波圖，約 "+hhmm+" 更新（每 10 分鐘一張，圖上時間為準）。顏色越紅雨勢越強。點圖看大圖。";};
+  img.onerror=()=>{if(!img.dataset.retried){img.dataset.retried="1";img.src=RADAR[radarMode];return}
+    note.innerHTML="雷達圖載入失敗，可能官方圖源暫時異常。"+
+    "<a href=\"https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html\" target=\"_blank\" rel=\"noopener\">到中央氣象署看雷達回波</a>，或按重新整理再試。";};
+  delete img.dataset.retried;img.src=url;$("radar-link").href=url;
+  $("radar-near").classList.toggle("on",radarMode==="near");
+  $("radar-wide").classList.toggle("on",radarMode==="wide");
+}
+$("radar-near").onclick=()=>{radarMode="near";loadRadar(true)};
+$("radar-wide").onclick=()=>{radarMode="wide";loadRadar(true)};
+$("radar-refresh").onclick=()=>loadRadar(true);
+loadRadar(true);
+setInterval(()=>{if(document.visibilityState==="visible"){
+  if(Date.now()-radarLoadedAt>15*60e3&&radarLoadedAt)$("radar-note").textContent="這張雷達圖已超過 15 分鐘，可能過期，正在重新整理…";
+  loadRadar(false)}},60e3);
+
+/* ===== 警特報推播（Web Push，網站關著也跳原生通知）=====
+   VAPID 私鑰只在 A53；這裡貼公鑰訂閱，訂閱資訊複製回 A53 匯入，
+   endpoint 不經公開 repo。訂閱綁目前選的縣市，只推該縣市新特報。 */
+const pushMsg=t=>{$("push-msg").textContent=t};
+function urlB64ToU8(s){const pad="=".repeat((4-s.length%4)%4);
+  const raw=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/"));
+  return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function pushReg(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))
+    throw new Error("這個瀏覽器不支援推播（iPhone 請先把網站加到主畫面再開）");
+  return navigator.serviceWorker.ready;
+}
+async function showPushSub(){
+  try{const reg=await pushReg(),sub=await reg.pushManager.getSubscription();
+    if(sub){$("push-sub").value=JSON.stringify({county:(DATA?curCounty():""),subscription:sub.toJSON()});
+      pushMsg("已訂閱（"+(DATA?curCounty():"")+"）。把上面訂閱資訊複製貼回 A53 頁面匯入，警特報新增就會推。")}
+    else pushMsg("尚未訂閱。貼上 A53 公鑰後按「開啟推播」。");
+  }catch(e){pushMsg(e.message)}
+}
+$("push-key").value=localStorage.getItem("weather-vapid-public")||"";
+$("push-on").onclick=async()=>{
+  const key=$("push-key").value.trim();
+  if(!key){pushMsg("先貼上 A53 頁面顯示的 VAPID 公鑰。");return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){pushMsg("通知權限被拒絕：到瀏覽器網站設定允許通知後再按一次。");return}
+    const reg=await pushReg();
+    let sub=await reg.pushManager.getSubscription();
+    if(sub)await sub.unsubscribe(); /* 換公鑰/換縣市時重新訂閱，避免舊訂閱綁錯鑰 */
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(key)});
+    localStorage.setItem("weather-vapid-public",key);
+    await showPushSub();
+  }catch(e){pushMsg("訂閱失敗："+e.message+"（公鑰貼錯或瀏覽器不支援都會這樣）")}
+};
+$("push-copy").onclick=async()=>{
+  if(!$("push-sub").value){pushMsg("還沒有訂閱資訊，先按「開啟推播」。");return}
+  try{await navigator.clipboard.writeText($("push-sub").value);pushMsg("訂閱資訊已複製，貼回 A53 頁面匯入。")}
+  catch(e){$("push-sub").select();document.execCommand("copy");pushMsg("訂閱資訊已複製，貼回 A53 頁面匯入。")}
+};
+$("push-test").onclick=async()=>{
+  try{const reg=await pushReg();
+    if(Notification.permission!=="granted"){pushMsg("先按「開啟推播」允許通知。");return}
+    await reg.showNotification("豬皮天氣測試通知",{body:"這是本機測試；真正的推播由 A53 在警特報新增時送出，網站關著也會跳。",
+      icon:"icons/weather-icon-192.png",tag:"test"});
+    pushMsg("測試通知已送出，看手機通知列。真正的推播請在 A53 按「測試推播」驗證。");
+  }catch(e){pushMsg("測試失敗："+e.message)}
+};
+$("push-off").onclick=async()=>{
+  try{const reg=await pushReg(),sub=await reg.pushManager.getSubscription();
+    if(sub)await sub.unsubscribe();
+    $("push-sub").value="";pushMsg("已取消訂閱。A53 那邊的舊訂閱會在下次推播收到失效回應時自動移除。");
+  }catch(e){pushMsg("取消失敗："+e.message)}
+};
+showPushSub();
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {

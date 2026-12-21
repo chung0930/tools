@@ -2,7 +2,7 @@
    作用域在站根目錄，所以只攔天氣頁相關路徑，其餘工具頁一律放行不攔、
    不寫快取，避免覆寫天氣頁離線殼或讓其他工具吃到舊快取（第三輪 1）。
    改版時把 VERSION +1，舊殼快取會在 activate 時清掉；資料快取獨立保留。 */
-const VERSION = "v6";
+const VERSION = "v7";
 const SHELL_CACHE = "weather-shell-" + VERSION;
 const DATA_CACHE = "weather-data-v1";
 const SHELL = [
@@ -130,4 +130,45 @@ self.addEventListener("fetch", (e) => {
   }
 
   // 其他所有路徑（站上其他工具頁與檔案）：完全放行，不攔不快取
+});
+
+/* ===== 警特報推播（Web Push）：網站關著時由 A53 送出，SW 顯示原生通知 ===== */
+self.addEventListener("push", (e) => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (err) {
+    data = { title: "全台天氣", body: e.data ? e.data.text() : "有新的天氣警特報" };
+  }
+  const title = data.title || "全台天氣警特報";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "點開看天氣頁",
+    icon: "icons/weather-icon-192.png",
+    badge: "icons/weather-icon-192.png",
+    tag: data.tag || "weather-alert",
+    renotify: true,
+    data: { url: data.url || "weather.html" }
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || "weather.html",
+                         self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) {
+      if (c.url.startsWith(self.registration.scope) && "focus" in c) {
+        if ("navigate" in c) c.navigate(target).catch(() => {});
+        return c.focus();
+      }
+    }
+    return clients.openWindow(target);
+  }));
+});
+
+/* 訂閱被瀏覽器輪換時，用舊訂閱的公鑰重新訂閱；新 endpoint 需使用者回天氣頁複製給 A53 */
+self.addEventListener("pushsubscriptionchange", (e) => {
+  const opts = e.oldSubscription && e.oldSubscription.options;
+  if (!opts || !opts.applicationServerKey) return;
+  e.waitUntil(self.registration.pushManager.subscribe({
+    userVisibleOnly: true, applicationServerKey: opts.applicationServerKey
+  }).catch(() => {}));
 });
