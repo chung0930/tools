@@ -265,9 +265,9 @@ html.ui1{--spring:cubic-bezier(.22,1.45,.36,1);--spring-soft:cubic-bezier(.3,1.2
   --md-surface:rgba(10,24,44,.46);--md-outline:rgba(255,255,255,.22)}
 html.ui1 body.day{--md-primary:#ffe08a;--md-on-primary:#4a3200;--md-container:rgba(255,224,138,.24);--md-surface:rgba(12,48,80,.40)}
 html.ui1 body.rain{--md-primary:#b8d4e8;--md-container:rgba(184,212,232,.20)}
-html.ui1 .blob{display:block;position:fixed;z-index:0;pointer-events:none;opacity:.5;will-change:transform,border-radius;
+html.ui1 .blob{display:block;position:fixed;z-index:0;pointer-events:none;opacity:.32;will-change:transform,border-radius;
   background:radial-gradient(circle at 35% 35%,var(--md-container),transparent 70%)}
-html.ui1 .b1{width:340px;height:340px;top:-90px;right:-110px;animation:blobmorph 14s ease-in-out infinite alternate}
+html.ui1 .b1{width:220px;height:220px;top:-120px;right:-120px;animation:blobmorph 14s ease-in-out infinite alternate}
 html.ui1 .b2{width:260px;height:260px;top:38vh;left:-130px;animation:blobmorph 18s ease-in-out infinite alternate-reverse}
 html.ui1 .b3{width:200px;height:200px;bottom:-70px;right:-60px;animation:blobmorph 16s ease-in-out infinite alternate}
 @keyframes blobmorph{0%{border-radius:58% 42% 55% 45%/48% 56% 44% 52%;transform:rotate(0) scale(1)}
@@ -345,7 +345,8 @@ html.ui1 .alert{border-radius:24px 24px 24px 8px;animation:alertin .6s var(--spr
 @keyframes alertpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,170,130,0)}50%{box-shadow:0 0 0 5px rgba(255,170,130,.18)}}
 html.ui1 .stale,html.ui1 #locmsg{border-radius:20px;animation:pop .5s var(--spring) both}
 html.ui1 #toast{border-radius:999px;transition:all .5s var(--spring)}
-html.ui1 .sun{animation:sunpulse 5s ease-in-out infinite}
+html.ui1 .sun{animation:sunpulse 5s ease-in-out infinite;width:72px;height:72px;top:-18px;right:-18px;opacity:.55}
+html.ui1 #scene{height:14vh;opacity:.22}
 body.noanim .blob{display:none}
 @media(prefers-reduced-motion:reduce){.blob{display:none!important}}
 </style>
@@ -400,19 +401,18 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 </main>
 <div id="toast" role="status"></div>
 <script>
-/* 圖示對照表：圖示是外部檔 icons/*.svg（鍾的 3D 圖包在 SVG 裡，文字檔才能推 GitHub，
-   二進位 WebP/PNG 連接器推不了），HTML 本身不再嵌 base64，圖示由瀏覽器/SW 快取。
+/* 圖示對照表：圖示是外部二進位檔 icons/*.webp（用 git 推，連接器推不了二進位），HTML 本身不再嵌 base64，圖示由瀏覽器/SW 快取。
    載入失敗自動退回 emoji，不破圖。cloudSun/snowflake/feels 共用同圖，不重複載。 */
 const ICONS={
-  sun:{emoji:"☀️",img:"icons/sun.svg"}, moon:{emoji:"🌙",img:"icons/moon.svg"},
-  sunCloud:{emoji:"🌤️",img:"icons/partly-cloudy-day.svg"}, cloudSun:{emoji:"⛅",img:""},
-  cloud:{emoji:"☁️",img:"icons/cloud.svg"}, fog:{emoji:"🌫️",img:"icons/fog.svg"},
-  drizzle:{emoji:"🌦️",img:"icons/drizzle.svg"}, rain:{emoji:"🌧️",img:"icons/rain.svg"},
-  snow:{emoji:"🌨️",img:"icons/snow.svg"}, snowflake:{emoji:"❄️",img:""},
-  thunder:{emoji:"⛈️",img:"icons/thunder.svg"},
-  gear:{emoji:"⚙️",img:"icons/gear.svg"}, pin:{emoji:"📍",img:"icons/pin.svg"},
-  droplet:{emoji:"💧",img:"icons/droplet.svg"}, umbrella:{emoji:"🌂",img:"icons/umbrella.svg"},
-  thermometer:{emoji:"🌡",img:"icons/thermometer.svg"}, wind:{emoji:"🍃",img:"icons/wind.svg"},
+  sun:{emoji:"☀️",img:"icons/sun.webp"}, moon:{emoji:"🌙",img:"icons/moon.webp"},
+  sunCloud:{emoji:"🌤️",img:"icons/partly-cloudy-day.webp"}, cloudSun:{emoji:"⛅",img:""},
+  cloud:{emoji:"☁️",img:"icons/cloud.webp"}, fog:{emoji:"🌫️",img:"icons/fog.webp"},
+  drizzle:{emoji:"🌦️",img:"icons/drizzle.webp"}, rain:{emoji:"🌧️",img:"icons/rain.webp"},
+  snow:{emoji:"🌨️",img:"icons/snow.webp"}, snowflake:{emoji:"❄️",img:""},
+  thunder:{emoji:"⛈️",img:"icons/thunder.webp"},
+  gear:{emoji:"⚙️",img:"icons/gear.webp"}, pin:{emoji:"📍",img:"icons/pin.webp"},
+  droplet:{emoji:"💧",img:"icons/droplet.webp"}, umbrella:{emoji:"🌂",img:"icons/umbrella.webp"},
+  thermometer:{emoji:"🌡",img:"icons/thermometer.webp"}, wind:{emoji:"🍃",img:"icons/wind.webp"},
   feels:{emoji:"🌡",img:""}
 };
 ICONS.cloudSun.img=ICONS.sunCloud.img;ICONS.snowflake.img=ICONS.snow.img;ICONS.feels.img=ICONS.thermometer.img; /* 圖示去重，少載三份 data URI */
