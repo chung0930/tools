@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>檔案字元數檢查工具</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Inter 與 思源黑體 (Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <!-- 文件統計圖示 -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">檔案字元數檢查工具</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">快速分析純文字檔案的字元、中英文字數與位元組大小</p>
+                </div>
+            </div>
+            <div class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full">
+                本地端運算 · 隱私安全
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- 1. 檔案上傳區 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div id="dropZone" class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 sm:p-8 text-center transition-all duration-200 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 group">
+                <input type="file" id="fileInput" class="hidden" accept=".txt,.md,.csv,.json,.html,.htm,.css,.js,.ts,.xml,.log,.yaml,.yml,.ini,.sql,text/*">
+                
+                <div class="flex flex-col items-center justify-center space-y-3 pointer-events-none">
+                    <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-base font-semibold text-slate-700">
+                            點擊選擇檔案，或將檔案拖曳至此處
+                        </p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            支援 .txt, .md, .csv, .json, .html, .css, .js, .xml, .log 等純文字格式
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 已上傳檔案資訊列 (預設隱藏) -->
+            <div id="fileInfoBar" class="hidden mt-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="fileNameDisplay" class="text-sm font-semibold text-slate-800 truncate">example.txt</p>
+                        <p id="fileSizeDisplay" class="text-xs text-slate-500">0 Bytes</p>
+                    </div>
+                </div>
+                <button id="reuploadBtn" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors">
+                    更換檔案
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. 詳細字數與字元統計卡片 -->
+        <section aria-label="字元統計數據">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+                <!-- 總字元數 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-500">總字元數</span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                    </div>
+                    <p id="statTotalChars" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight tabular-nums">0</p>
+                    <p class="text-xs text-slate-400 mt-1">含空白與換行</p>
+                </div>
+
+                <!-- 不含空白字元數 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-500">不含空白字元</span>
+                        <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                    </div>
+                    <p id="statNoSpaceChars" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight tabular-nums">0</p>
+                    <p class="text-xs text-slate-400 mt-1">扣除空格、Tab、換行</p>
+                </div>
+
+                <!-- 中文字數 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-500">中文字數</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    </div>
+                    <p id="statCjkChars" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight tabular-nums">0</p>
+                    <p class="text-xs text-slate-400 mt-1">CJK 漢字字數</p>
+                </div>
+
+                <!-- 英文單字數 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-500">英文單字數</span>
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    </div>
+                    <p id="statEnglishWords" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight tabular-nums">0</p>
+                    <p class="text-xs text-slate-400 mt-1">Words 單字統計</p>
+                </div>
+
+                <!-- 總行數 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-500">總行數</span>
+                        <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                    </div>
+                    <p id="statLines" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight tabular-nums">0</p>
+                    <p class="text-xs text-slate-400 mt-1">Lines 段落行數</p>
+                </div>
+
+                <!-- 位元組大小 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-500">位元組大小</span>
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    </div>
+                    <p id="statBytes" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight tabular-nums">0 B</p>
+                    <p id="statBytesExact" class="text-xs text-slate-400 mt-1">UTF-8 編碼 (0 Bytes)</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 字數上限檢查（選用功能） -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        字元上限檢查
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">輸入上限值以即時比對「總字元數」是否超出限制</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="charLimitInput" class="text-sm font-medium text-slate-600 whitespace-nowrap">上限字元：</label>
+                    <input type="number" id="charLimitInput" min="1" placeholder="例如：1000" class="w-36 px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all tabular-nums">
+                </div>
+            </div>
+
+            <!-- 進度條與狀態顯示 (有輸入上限時顯示) -->
+            <div id="limitStatusArea" class="hidden mt-4 pt-4 border-t border-slate-100">
+                <div class="flex items-center justify-between text-sm mb-2">
+                    <span id="limitStatusBadge" class="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
+                        符合字數上限
+                    </span>
+                    <span id="limitCountText" class="text-slate-600 font-medium tabular-nums">0 / 1,000 (0%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="limitProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 檔案內容預覽與編輯區 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">內容預覽與編輯區</h2>
+                    <p class="text-xs text-slate-500">可直接貼上或修改文字，上方統計數據將即時更新</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="copyBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        複製內容
+                    </button>
+                    <button id="clearBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        清除
+                    </button>
+                </div>
+            </div>
+
+            <textarea id="textContent" rows="12" placeholder="上傳純文字檔案後內容將顯示於此，您也可以直接在這裡輸入或貼上文字..." class="w-full p-4 text-sm sm:text-base text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all resize-y font-mono leading-relaxed"></textarea>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        所有檔案皆於瀏覽器本地端解析，不會上傳至任何伺服器。
+    </footer>
+
+    <!-- 浮動提示訊息 (Toast) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastInner" class="flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900">
+            <span id="toastMessage">訊息提示</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 檔案字元數檢查工具 - 主程式邏輯
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM 元素參照
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const fileInfoBar = document.getElementById('fileInfoBar');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+            const reuploadBtn = document.getElementById('reuploadBtn');
+
+            const textContent = document.getElementById('textContent');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearBtn = document.getElementById('clearBtn');
+
+            // 統計數據 DOM
+            const statTotalChars = document.getElementById('statTotalChars');
+            const statNoSpaceChars = document.getElementById('statNoSpaceChars');
+            const statCjkChars = document.getElementById('statCjkChars');
+            const statEnglishWords = document.getElementById('statEnglishWords');
+            const statLines = document.getElementById('statLines');
+            const statBytes = document.getElementById('statBytes');
+            const statBytesExact = document.getElementById('statBytesExact');
+
+            // 字數上限 DOM
+            const charLimitInput = document.getElementById('charLimitInput');
+            const limitStatusArea = document.getElementById('limitStatusArea');
+            const limitStatusBadge = document.getElementById('limitStatusBadge');
+            const limitCountText = document.getElementById('limitCountText');
+            const limitProgressBar = document.getElementById('limitProgressBar');
+
+            // Toast 提示 DOM
+            const toast = document.getElementById('toast');
+            const toastInner = document.getElementById('toastInner');
+            const toastMessage = document.getElementById('toastMessage');
+            let toastTimer = null;
+
+            /**
+             * 顯示 Toast 提示訊息
+             * @param {string} message - 提示文字
+             * @param {'info'|'success'|'error'} type - 提示類型
+             */
+            function showToast(message, type = 'info') {
+                toastMessage.textContent = message;
+                toastInner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white';
+                
+                if (type === 'success') {
+                    toastInner.classList.add('bg-emerald-600');
+                } else if (type === 'error') {
+                    toastInner.classList.add('bg-rose-600');
+                } else {
+                    toastInner.classList.add('bg-slate-800');
+                }
+
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2800);
+            }
+
+            /**
+             * 格式化位元組大小 (Bytes / KB / MB)
+             * @param {number} bytes - 位元組數
+             * @returns {string} 格式化後的字串
+             */
+            function formatBytes(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                const value = bytes / Math.pow(k, i);
+                return `${i === 0 ? value : value.toFixed(2)} ${sizes[i]}`;
+            }
+
+            /**
+             * 計算並更新所有統計數據與上限進度條
+             */
+            function updateStats() {
+                const text = textContent.value;
+
+                // 1. 總字元數（含空白與換行）
+                const totalChars = text.length;
+
+                // 2. 不含空白字元數（扣除空格、Tab、換行等所有空白字元）
+                const noSpaceChars = text.replace(/\s/g, '').length;
+
+                // 3. 中文字數（CJK 統一表意文字）
+                const cjkMatches = text.match(/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/g);
+                const cjkCount = cjkMatches ? cjkMatches.length : 0;
+
+                // 4. 英文單字數（支援連字號與撇號，例如 don't, well-known）
+                const engMatches = text.match(/[a-zA-Z]+(?:['’-][a-zA-Z]+)*/g);
+                const engCount = engMatches ? engMatches.length : 0;
+
+                // 5. 總行數
+                const linesCount = text.length === 0 ? 0 : text.split(/\r\n|\r|\n/).length;
+
+                // 6. UTF-8 位元組大小
+                const utf8Bytes = new Blob([text]).size;
+
+                // 更新畫面數字（加上千分位逗號）
+                statTotalChars.textContent = totalChars.toLocaleString();
+                statNoSpaceChars.textContent = noSpaceChars.toLocaleString();
+                statCjkChars.textContent = cjkCount.toLocaleString();
+                statEnglishWords.textContent = engCount.toLocaleString();
+                statLines.textContent = linesCount.toLocaleString();
+                statBytes.textContent = formatBytes(utf8Bytes);
+                statBytesExact.textContent = `UTF-8 編碼 (${utf8Bytes.toLocaleString()} Bytes)`;
+
+                // 更新字數上限檢查
+                updateLimitCheck(totalChars);
+            }
+
+            /**
+             * 更新字數上限進度條與狀態
+             * @param {number} currentCount - 目前總字元數
+             */
+            function updateLimitCheck(currentCount) {
+                const limitVal = parseInt(charLimitInput.value, 10);
+
+                if (isNaN(limitVal) || limitVal <= 0) {
+                    limitStatusArea.classList.add('hidden');
+                    return;
+                }
+
+                limitStatusArea.classList.remove('hidden');
+                const ratio = (currentCount / limitVal) * 100;
+                const clampedPercent = Math.min(ratio, 100);
+                const diff = currentCount - limitVal;
+
+                limitCountText.textContent = `${currentCount.toLocaleString()} / ${limitVal.toLocaleString()} (${ratio.toFixed(1)}%)`;
+                limitProgressBar.style.width = `${clampedPercent}%`;
+
+                if (currentCount > limitVal) {
+                    // 超出上限
+                    limitStatusBadge.className = 'inline-flex items-center gap-1.5 font-semibold text-rose-600';
+                    limitStatusBadge.textContent = `已超出上限 ${diff.toLocaleString()} 字元`;
+                    limitProgressBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+                } else if (ratio >= 85) {
+                    // 接近上限 (85% 以上)
+                    limitStatusBadge.className = 'inline-flex items-center gap-1.5 font-semibold text-amber-600';
+                    limitStatusBadge.textContent = `接近上限，剩餘 ${(limitVal - currentCount).toLocaleString()} 字元`;
+                    limitProgressBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+                } else {
+                    // 正常範圍
+                    limitStatusBadge.className = 'inline-flex items-center gap-1.5 font-semibold text-emerald-600';
+                    limitStatusBadge.textContent = `符合上限，剩餘 ${(limitVal - currentCount).toLocaleString()} 字元`;
+                    limitProgressBar.className = 'h-full bg-indigo-600 rounded-full transition-all duration-300';
+                }
+            }
+
+            /**
+             * 處理讀取使用者選擇或拖曳的檔案
+             * @param {File} file - 檔案物件
+             */
+            function handleFile(file) {
+                if (!file) return;
+
+                // 檢查檔案大小（超過 10MB 給予提醒但仍嘗試讀取，避免瀏覽器卡頓）
+                if (file.size > 10 * 1024 * 1024) {
+                    showToast('檔案較大，正在讀取中，請稍候...', 'info');
+                }
+
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    try {
+                        textContent.value = e.target.result || '';
+                        fileNameDisplay.textContent = file.name;
+                        fileSizeDisplay.textContent = `${formatBytes(file.size)} (${file.size.toLocaleString()} Bytes)`;
+                        fileInfoBar.classList.remove('hidden');
+                        updateStats();
+                        showToast(`已成功載入檔案：${file.name}`, 'success');
+                    } catch (err) {
+                        showToast('解析檔案內容時發生錯誤', 'error');
+                    }
+                };
+
+                reader.onerror = () => {
+                    showToast('無法讀取此檔案，請確認檔案未損毀', 'error');
+                };
+
+                reader.readAsText(file, 'UTF-8');
+            }
+
+            // --- 事件監聽綁定 ---
+
+            // 點擊上傳區觸發檔案選擇
+            dropZone.addEventListener('click', () => fileInput.click());
+            reuploadBtn.addEventListener('click', () => fileInput.click());
+
+            // 檔案選擇變更事件
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFile(e.target.files[0]);
+                    // 清空 input 值以便重複選擇相同檔案
+                    fileInput.value = '';
+                }
+            });
+
+            // 拖曳上傳事件 (Drag & Drop)
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('border-indigo-500', 'bg-indigo-50/70');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length > 0) {
+                    handleFile(dt.files[0]);
+                }
+            });
+
+            // 文字區即時輸入計算
+            textContent.addEventListener('input', updateStats);
+
+            // 字數上限輸入即時更新
+            charLimitInput.addEventListener('input', () => {
+                updateLimitCheck(textContent.value.length);
+            });
+
+            // 複製內容按鈕
+            copyBtn.addEventListener('click', () => {
+                if (!textContent.value) {
+                    showToast('目前沒有可複製的內容', 'info');
+                    return;
+                }
+                try {
+                    textContent.select();
+                    textContent.setSelectionRange(0, textContent.value.length);
+                    document.execCommand('copy');
+                    // 取消選取反白以保持視覺整潔
+                    window.getSelection().removeAllRanges();
+                    showToast('已複製全部內容到剪貼簿', 'success');
+                } catch (err) {
+                    showToast('複製失敗，請手動選取複製', 'error');
+                }
+            });
+
+            // 清除內容按鈕
+            clearBtn.addEventListener('click', () => {
+                if (!textContent.value && fileInfoBar.classList.contains('hidden')) {
+                    return;
+                }
+                textContent.value = '';
+                fileInfoBar.classList.add('hidden');
+                fileInput.value = '';
+                updateStats();
+                showToast('已清除內容與檔案紀錄', 'info');
+            });
+
+            // 初始化統計數據
+            updateStats();
+        });
+    </script>
+</body>
+</html>
