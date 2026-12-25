@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全台天氣</title>
-<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 20 分鐘自動更新">
+<meta name="description" content="全台 22 縣市 368 鄉鎮市區、約 7700 村里目前天氣與未來 48 小時預報，多來源比對合併，每 60 分鐘自動更新">
 <meta name="theme-color" content="#334155">
 <script>/* 介面切換：?ui=1 新版 Material 3 Expressive、?ui=0 舊版；選擇存 cookie 一年保持，處理完清掉網址參數/錨點 */
 (function(){var q=new URLSearchParams(location.search).get("ui"),v=null;
@@ -216,6 +216,8 @@ body.day .card{background:rgba(16,52,84,.38)}
 .alerts.on{display:block}
 .alert{background:rgba(180,60,40,.32);border:1px solid rgba(255,170,130,.55);border-radius:14px;padding:10px 14px;margin:6px 0;line-height:1.55}
 .alert b{color:#ffd9c4}
+.alert.unknown{background:rgba(90,90,90,.35);border:1px dashed rgba(255,255,255,.55)}
+.alert.unknown b{color:#fff}
 .dayrow{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12)}
 .dayrow:last-of-type{border-bottom:none}
 .dayrow .dw{flex:0 0 70px;font-weight:600}
@@ -407,6 +409,8 @@ html.ui1 #locmsg.err{background:#f3dcd8;color:#7a1a12;border:none}
 html.ui1 .alert{background:#f3dcd8;color:#5f1410;border:none;border-radius:28px 28px 28px 10px;
   padding:14px 18px;font-weight:600;box-shadow:0 12px 28px rgba(147,0,10,.16)}
 html.ui1 .alert b{color:#9a4a42}
+html.ui1 .alert.unknown{background:#e8e2d9;color:#4a4238;border:2px dashed #b8ab98;box-shadow:none;animation:none}
+html.ui1 .alert.unknown b{color:#4a4238}
 html.ui1 .hero{margin-top:6px;padding:38px 20px 32px;color:#fff;text-align:center;
   background:linear-gradient(135deg,#6f6390,#8d7fae 45%,#b3a3c4 75%,#d3b8c0);
   border-radius:64px 64px 64px 18px;box-shadow:0 28px 56px rgba(110,95,140,.28);
@@ -503,7 +507,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
 <svg id="scene" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true"><path class="hill h1" d="M0,190 C240,110 420,230 720,170 C1020,110 1200,210 1440,150 L1440,320 L0,320 Z"/><path class="hill h2" d="M0,250 C260,190 520,285 820,235 C1100,190 1280,265 1440,230 L1440,320 L0,320 Z"/></svg>
 <main>
 <div class="topbar"><div><h1><span data-icon="drizzle">🌦</span> 全台天氣</h1>
-<p class="sub" id="updated">資料時間載入中… · 每 20 分鐘自動更新</p></div>
+<p class="sub" id="updated">資料時間載入中… · 每 60 分鐘自動更新</p></div>
 <button class="gear" id="gear" aria-label="設定子選項" aria-expanded="false" aria-controls="menu"><span data-icon="gear">⚙️</span>設定</button></div>
 <div class="menu" id="menu" inert><div class="panel">
   <div class="opt"><span><span data-icon="pin">📍</span> 定位到最近村里<span class="od">用目前位置找最近的村里，位置不會儲存</span></span><button class="locbtn" id="locbtn">定位</button></div>
@@ -544,7 +548,7 @@ document.documentElement.style.background=G[bg];document.body.style.background=G
   <div class="card"><h2>接下來幾天</h2><div id="days"></div><p class="daynote" id="daynote"></p></div>
   <div class="stats" id="stats"></div>
 </section>
-<p class="foot" id="foot">多來源合併，每 20 分鐘更新 · 僅供參考，以中央氣象署官方為準</p>
+<p class="foot" id="foot">多來源合併，每 60 分鐘更新 · 僅供參考，以中央氣象署官方為準</p>
 </main>
 <div id="toast" role="status"></div>
 <script>
@@ -594,6 +598,69 @@ const num=v=>(typeof v==="number"&&isFinite(v))?v:null; /* 來源回 null 時不
 const cvT=c=>SET.unit==="F"?c*9/5+32:c;
 const fmtT=(c,d=0)=>num(c)==null?"--":Math.round(cvT(c))+"°"+SET.unit; /* 溫度一律整數四捨五入，不要 12.5°C（鍾 2026-12-21） */
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+/* === stale-slice:start === */
+/* 過期呈現薄切片（2026-12-25 鍾說「有就修」）：過期警特報不掛著當現行、
+   資料過期/抓取失敗標現況未知＋最後確認時間、不顯示成無警報、保留原始資料時間。
+   純函數不碰 DOM，測試直接抽這段驗。 */
+function parseLocalTime(v){ /* 警特報時間是台灣時間（UTC+8，無日光節約），不跟裝置時區走；壞值回 null 不猜 */
+  if(typeof v!=="string")return null;
+  if(/(Z|[+-]\d{2}:?\d{2})$/.test(v.trim())){const t=Date.parse(v);return isNaN(t)?null:t}
+  const m=v.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if(m)return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-8*3600e3;
+  const t=Date.parse(v);return isNaN(t)?null:t}
+function staleInfo(updatedMs,interval,nowMs){ /* 漏兩輪才算過期，門檻跟間隔走（原有規則保留） */
+  const ageMin=(nowMs-updatedMs)/6e4,threshold=Math.max(45,interval*2+5);
+  return {ageMin,threshold,stale:ageMin>threshold}}
+function fmtAge(ageMin){return ageMin>=90?(Math.round(ageMin/6)/10)+" 小時":Math.max(0,Math.round(ageMin))+" 分鐘"}
+function classifyAlert(a,updatedMs,nowMs){
+  const start=parseLocalTime(a&&a.start),end=parseLocalTime(a&&a.end);
+  if(start!=null&&start>nowMs)return "upcoming";
+  if(end==null)return "active"; /* 沒結束時間/壞值：保留不誤刪 */
+  if(end>nowMs)return "active";
+  /* 已到期：最後確認在到期之後＝確認結束拿掉；到期前就停更＝可能延長/解除/有新的，現況未知 */
+  return updatedMs>end?"expired-confirmed":"expired-unknown"}
+function fmtDayTime(ms,nowMs){const p2=n=>String(n).padStart(2,"0");
+  const d=new Date(ms+8*3600e3),n=new Date(nowMs+8*3600e3); /* 一律台灣時間顯示 */
+  const diff=Math.round((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())
+    -Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()))/864e5);
+  const label=diff===0?"今天":diff===1?"明天":diff===-1?"昨天":(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日";
+  return label+" "+p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())}
+function fmtHM(ms){const d=new Date(ms+8*3600e3),p2=n=>String(n).padStart(2,"0");
+  return p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())}
+function fmtConfirm(ms){const d=new Date(ms+8*3600e3),p2=n=>String(n).padStart(2,"0");
+  return (d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日 "+p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())}
+function alertAdvice(ph){return /雨/.test(ph)?"出門帶傘，低窪地區注意積水":/低溫|寒/.test(ph)?"注意保暖，老人小孩多留意":
+  /高溫/.test(ph)?"注意防曬多喝水，避開中午大太陽":/強風|颱風/.test(ph)?"固定好戶外物品，騎車開車小心":
+  /濃霧/.test(ph)?"能見度差，開車放慢開霧燈":"留意最新天氣消息"}
+function alertCardsHTML(county,alerts,updatedMs,interval,nowMs){
+  const stale=staleInfo(updatedMs,interval,nowMs).stale;
+  const confirm=fmtConfirm(updatedMs),cards=[];
+  for(const a of (Array.isArray(alerts)?alerts:[])){
+    if(!a)continue;
+    const st=classifyAlert(a,updatedMs,nowMs),end=parseLocalTime(a.end),start=parseLocalTime(a.start);
+    const name=esc(county)+esc(a.phenomena||"")+esc(a.significance||"");
+    if(st==="expired-confirmed")continue; /* 確認結束，不掛著 */
+    if(st==="expired-unknown"){
+      cards.push(`<div class="alert unknown"><b>警特報現況未知</b>：上次已知${name}原定到${fmtDayTime(end,nowMs)}，`+
+        `但資料停在最後確認 ${confirm}，之後有沒有延長、解除或新的警特報還不知道，不代表現在沒有警特報。</div>`);
+    }else if(st==="upcoming"){
+      cards.push(`<div class="alert"><b>⚠ ${name}</b>將於${fmtDayTime(start,nowMs)}生效`+
+        (end?`，到${fmtDayTime(end,nowMs)}為止`:"")+`。${alertAdvice(a.phenomena||"")}。</div>`);
+    }else if(stale){
+      cards.push(`<div class="alert"><b>⚠ 上次已知：${name}</b>`+
+        (end?`，原定到${fmtDayTime(end,nowMs)}為止`:"")+
+        `。資料停在最後確認 ${confirm}，現況未知，可能已解除或延長。${alertAdvice(a.phenomena||"")}。</div>`);
+    }else{
+      cards.push(`<div class="alert"><b>⚠ ${name}</b>`+
+        (end?`，到${fmtDayTime(end,nowMs)}為止`:"")+`。${alertAdvice(a.phenomena||"")}。</div>`);
+    }
+  }
+  if(!cards.length&&stale){ /* 過期資料裡沒警報，不准裝成現在無警報 */
+    cards.push(`<div class="alert unknown"><b>警特報現況未知</b>：資料停在最後確認 ${confirm}，`+
+      `那時候${esc(county)}沒有警特報，之後有沒有新的還不知道，不代表現在沒有警特報。</div>`);
+  }
+  return cards.join("")}
+/* === stale-slice:end === */
 /* fetch+讀 body 一起逾時＋外部取消合併，不用 AbortSignal.timeout（舊 Safari 沒有，22）；
    計時器到 r.json() 讀完才清，body 卡住也會被 abort，不會無限等（第二輪 5） */
 let dataETag=null,dataLastMod=null; /* HEAD 先問有沒有變，沒變不下載整份 675KB 資料 */
@@ -699,6 +766,15 @@ function countUp(el,toC,instant){const gen=++countUpGen; /* 新的呼叫取消�
 const dirs=["北","東北","東","東南","南","西南","西","西北"];
 
 
+function renderAlerts(){ /* 只顯示所選縣市；過期不掛著、資料過期標現況未知（每分鐘也會呼叫，跨到期自動更新） */
+  if(!DATA||!DATA.towns[cur])return;
+  const norm=s2=>String(s2||"").replace(/臺/g,"台");
+  const myAlerts=(Array.isArray(DATA.alerts)?DATA.alerts:[]).filter(a=>a&&norm(a.county)===norm(curCounty()));
+  const html=alertCardsHTML(curCounty(),myAlerts,new Date(DATA.updated_at).getTime(),intervalMin(),Date.now());
+  const el=$("alerts");
+  if(el.innerHTML!==html)el.innerHTML=html; /* 沒變不重畫，不重跑動畫 */
+  el.className="alerts"+(html?" on":"");
+}
 function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡入/不捲動歸零）；mem=使用者主動切換才寫記憶（第三輪 20/24） */
   cur=i;const t=VIEW||DATA.towns[i],c=t.current,[desc,icD,icN]=info(c.code);
   const isDay=c.is_day==null?(new Date().getHours()>=6&&new Date().getHours()<18):!!c.is_day;
@@ -785,18 +861,10 @@ function render(i,preserve,mem,instantTemp){ /* preserve=安靜 render（不淡�
   const feelPart=[cloth,windNote].filter(Boolean).join("，");
   if(feelPart)firstBits.push(feelPart);
   const tail=[warmSentence,coldSentence].filter(Boolean).join("；");
-  $("conclusion").textContent=firstBits.join("，")+"。"+rainSentence+"。"+(tail?tail+"。":"");
-  /* 警特報橫幅：只顯示所選縣市相關，講人話（中央氣象署 W-C0033-001） */
-  const norm=s2=>String(s2||"").replace(/臺/g,"台");
-  const myAlerts=(Array.isArray(DATA.alerts)?DATA.alerts:[]).filter(a=>a&&norm(a.county)===norm(curCounty()));
-  const advice=ph=>/雨/.test(ph)?"出門帶傘，低窪地區注意積水":/低溫|寒/.test(ph)?"注意保暖，老人小孩多留意":
-    /高溫/.test(ph)?"注意防曬多喝水，避開中午大太陽":/強風|颱風/.test(ph)?"固定好戶外物品，騎車開車小心":
-    /濃霧/.test(ph)?"能見度差，開車放慢開霧燈":"留意最新天氣消息";
-  const whenTxt=iso=>{if(!iso||iso.length<13)return"";return dayLabel(iso.slice(0,10))+periodWord(+iso.slice(11,13))};
-  $("alerts").className="alerts"+(myAlerts.length?" on":"");
-  $("alerts").innerHTML=myAlerts.map(a=>
-    `<div class="alert"><b>⚠ ${esc(curCounty())}${esc(a.phenomena)}${esc(a.significance||"")}</b>`+
-    (a.end?`，到${whenTxt(a.end)}為止`:"")+`。${advice(a.phenomena)}。</div>`).join("");
+  const concStale=staleInfo(new Date(DATA.updated_at).getTime(),intervalMin(),Date.now()).stale;
+  $("conclusion").textContent=(concStale?"資料已過期，以下是上次資料，現況可能已改變。":"")+
+    firstBits.join("，")+"。"+rainSentence+"。"+(tail?tail+"。":"");
+  renderAlerts(); /* 警特報橫幅：過期/未知呈現見 stale-slice */
   /* 接下來幾天：有中央氣象署 1 週預報就顯示 7 天，沒有退回 48 小時，不假造 */
   const week=["週日","週一","週二","週三","週四","週五","週六"];
   const wk=Array.isArray(DATA.towns[i].weekly)?DATA.towns[i].weekly.filter(r=>Array.isArray(r)&&r.length>=6):[];
@@ -1182,7 +1250,7 @@ $("locbtn").onclick=locate;
 const pad2=n=>String(n).padStart(2,"0");
 /* 間隔由 A53 寫進資料檔（update_interval_min/next_update_at），前端跟著變 */
 function intervalMin(){const v=Number(DATA&&DATA.update_interval_min);
-  return v>=5&&v<=120?v:20} /* 舊資料沒欄位退回 20 分鐘 */
+  return v>=5&&v<=120?v:60} /* 舊資料沒欄位退回鍾定的 60 分鐘（只影響顯示/過期門檻，不改實際更新間隔） */
 function nextUpdateAt(){const n=DATA&&DATA.next_update_at?new Date(DATA.next_update_at):null;
   if(n&&!isNaN(n))return n;
   return DATA?new Date(new Date(DATA.updated_at).getTime()+intervalMin()*6e4):null}
@@ -1193,9 +1261,11 @@ function renderUpdated(){
   if(curVill&&VIEW&&VIEW.fetched_at){const vt=new Date(VIEW.fetched_at);
     villNote=` · 村里即時資料 ${pad2(vt.getHours())}:${pad2(vt.getMinutes())} 抓取`} /* 村里資料新舊看得到（9） */
   const iv=intervalMin(),nx=nextUpdateAt();
-  $("updated").textContent=`資料時間：${t.getMonth()+1}月${t.getDate()}日 ${pad2(t.getHours())}:${pad2(t.getMinutes())}${villNote} · 每 ${iv} 分鐘自動更新${nx?`，下次約 ${pad2(nx.getHours())}:${pad2(nx.getMinutes())}`:""}`;
+  $("updated").textContent=`資料時間：${fmtConfirm(t.getTime())}${villNote} · 每 ${iv} 分鐘自動更新${nx&&nx>now?`，下次約 ${fmtHM(nx.getTime())}`:"，新資料還沒來"}`; /* 下次時間已過不准寫成未來 */
   const ageMin=(now-t)/6e4,st=$("stale"),notes=[];
-  if(ageMin>Math.max(45,iv*2+5))notes.push(`資料已約 ${ageMin>=90?Math.round(ageMin/6)/10+" 小時":Math.round(ageMin)+" 分鐘"}未更新，顯示的是上次資料`); /* 漏兩輪才警告，門檻跟間隔走 */
+  if(staleInfo(t.getTime(),iv,now.getTime()).stale)notes.push(
+    `資料已約 ${fmtAge(ageMin)}未更新（最後確認 ${fmtConfirm(t.getTime())}），顯示的是上次資料，現況可能已改變`+
+    (lastCheckFailed?"；剛才檢查更新也失敗，連不上新資料":"；已檢查過，伺服器上還是這份舊資料"));
   /* 部分鄉鎮失敗：橫幅只講數量＋是否含目前鄉鎮，不念整牆名單（第三輪 33） */
   const curName=DATA.towns[cur]?(DATA.towns[cur].county||"苗栗縣")+DATA.towns[cur].name:"";
   /* 舊版抓取腳本把墊底鄉鎮也列在 partial_failures：依鄉鎮是否還在資料裡分辨，不講錯話 */
@@ -1214,7 +1284,7 @@ function toast(txt){
   const el=$("toast");el.textContent=txt;el.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),4000);
 }
-let checkingUpdate=false,updateBackoff=0,nextUpdateCheck=0;
+let checkingUpdate=false,updateBackoff=0,nextUpdateCheck=0,lastCheckFailed=false; /* 抓取失敗 vs 伺服器還是舊資料，分開講 */
 function scheduleUpdateBackoff(){ /* 沒新資料/失敗就退避 1→2→4→5 分鐘，不每分鐘抓整份資料（第三輪 23） */
   updateBackoff=Math.min(updateBackoff?updateBackoff*2:60000,300000);
   nextUpdateCheck=Date.now()+updateBackoff}
@@ -1227,12 +1297,12 @@ async function checkForUpdate(force){
   const myIntent=intentGen;
   try{
     /* no-cache 讓瀏覽器帶 ETag 重新驗證，沒變回 304，不加 ?t= 破壞快取（第三輪 23） */
-    if(!force&&!(await dataChanged())){scheduleUpdateBackoff();return} /* HEAD 沒變不下載整份 */
+    if(!force&&!(await dataChanged())){lastCheckFailed=false;scheduleUpdateBackoff();renderUpdated();return} /* HEAD 沒變：伺服器還是舊資料 */
     const d=await fetchJsonTimeout("weather-data.json",10000,null,{cache:"no-cache"});
-    if(d===null){scheduleUpdateBackoff();return} /* 304 沒變 */
-    if(!validData(d)){scheduleUpdateBackoff();return} /* 損壞 payload 不套用（第二輪 4） */
-    if(new Date(d.updated_at)<=new Date(DATA.updated_at)){scheduleUpdateBackoff();return}
-    updateBackoff=0;nextUpdateCheck=0;
+    if(d===null){lastCheckFailed=false;scheduleUpdateBackoff();renderUpdated();return} /* 304 沒變 */
+    if(!validData(d)){lastCheckFailed=true;scheduleUpdateBackoff();renderUpdated();return} /* 損壞 payload 不套用（第二輪 4） */
+    if(new Date(d.updated_at)<=new Date(DATA.updated_at)){lastCheckFailed=false;scheduleUpdateBackoff();renderUpdated();return}
+    updateBackoff=0;nextUpdateCheck=0;lastCheckFailed=false;
     /* 以完成當下使用者正在看的鄉鎮為準，不搶回 fetch 前的舊選擇（第三輪 22） */
     const nowCounty=curCounty(),nowTown=DATA.towns[cur].name,nowVill=curVill;
     const oldData=DATA,newData=decodeData(d);
@@ -1251,17 +1321,17 @@ async function checkForUpdate(force){
       try{render(cur,true)}catch(_){}
       return}
     const t=new Date(d.updated_at);
-    toast(`資料已更新 · 資料時間 ${pad2(t.getHours())}:${pad2(t.getMinutes())}`);
-  }catch(e){scheduleUpdateBackoff()} /* 檢查失敗退避再查，不打擾使用者 */
+    toast(`資料已更新 · 資料時間 ${fmtHM(t.getTime())}`);
+  }catch(e){lastCheckFailed=true;scheduleUpdateBackoff();renderUpdated()} /* 檢查失敗退避再查，橫幅明說連不上 */
   finally{checkingUpdate=false}
 }
 window.__checkWeatherUpdate=()=>checkForUpdate(true);
-setInterval(()=>{renderUpdated();checkForUpdate(false);
+setInterval(()=>{renderUpdated();renderAlerts();checkForUpdate(false);
   /* 村里資料過 30 分鐘就重抓，不等下一次鄉鎮更新（第二輪 2） */
   if(curVill&&VIEW&&VIEW.fetched_at&&Date.now()-VIEW.fetched_at>=VILL_TTL&&!villLoading)
     selectTown(cur,curVill,true)},60000);
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"){renderUpdated();checkForUpdate(false)} /* 不無條件重抓（24） */
+  if(document.visibilityState==="visible"){renderUpdated();renderAlerts();checkForUpdate(false)} /* 不無條件重抓（24） */
 });
 
 /* 村里清單分縣市按需載入（villages/<縣市代碼>.json），快取在記憶體 */
@@ -1307,7 +1377,7 @@ fetchJsonTimeout("weather-data.json",20000,null,{cache:"no-cache"})
     else{$("villSel").dataset.town="";syncSelects()}
     if(SET.auto&&!params.get("town")&&intentGen===initIntent)locate();
   });
-}).catch(()=>{$("updated").innerHTML='資料載入失敗 <button class="chip" onclick="location.reload()">重新載入</button>'});
+}).catch(()=>{$("updated").innerHTML='資料載入失敗，現況未知（不是沒有警特報） <button class="chip" onclick="location.reload()">重新載入</button>'});
 </script>
 <script>
 
