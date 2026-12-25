@@ -1,7 +1,7 @@
 /* 大字列印工具 PWA service worker
    只攔 pr.html 與它自己的 manifest/icon，其餘路徑一律放行，
    不干擾站上其他工具（例如天氣頁自己的 sw.js）。 */
-const VERSION = "pr-v1";
+const VERSION = "pr-v2";
 const CACHE = "pr-shell-" + VERSION;
 const SHELL = ["pr.html", "pr.webmanifest", "pr-icon.svg"];
 

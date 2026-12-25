@@ -528,7 +528,7 @@ function drawGuides(scale){
   const contentH=(h-2*m)*96/25.4, top=m*96/25.4;
   const total=paper.offsetHeight;
   const contentBottom=total-m*96/25.4;
-  for(let y=top+contentH,n=2;y<contentBottom-8;y+=contentH,n++){
+  for(let y=top+contentH,n=2;y<contentBottom-2;y+=contentH,n++){
     const g=document.createElement("div");g.className="page-guide";
     g.style.top=(y*scale)+"px";g.style.width=(w*96/25.4*scale)+"px";
     g.style.left="50%";g.style.transform="translateX(-50%)";
@@ -541,7 +541,13 @@ function updateInfo(){
   const[w,h]=pageMM(),m=effMargin();
   const contentH=(h-2*m)*96/25.4;
   const used=Math.max(0,paper.offsetHeight-2*m*96/25.4);
-  const pages=Math.max(1,Math.ceil(used/contentH-0.02));
+  let pages=Math.max(1,Math.ceil((used-2)/contentH));
+  /* preview page count uses the same pagination as the PDF download,
+     so "約 1 頁" never downloads as 2 pages (huge docs keep the estimate) */
+  if(chars>0&&chars<=20000&&typeof paginateLines==="function"){
+    try{pages=paginateLines(wrapLines(paperParagraphs(),
+      (w-2*m)*72/25.4,2),(h-2*m)*72/25.4).length}catch(e){}
+  }
   $("docInfo").textContent="共 "+chars+" 字・約 "+pages+" 頁";
   paper.classList.toggle("is-empty",chars===0);
   const first=text.split("\n").find(l=>l.trim());
@@ -591,7 +597,8 @@ function insertPlainText(text){
   const sel=getSelection();
   if(!selectionInPaper()){const r=document.createRange();
     r.selectNodeContents(paper);r.collapse(false);sel.removeAllRanges();sel.addRange(r)}
-  const clean=text.replace(/\r\n?/g,"\n").replace(/\u00a0/g," ");
+  const clean=text.replace(/\r\n?/g,"\n").replace(/\u00a0/g," ")
+    .replace(/\n+$/,""); /* trailing newlines must not add a blank page */
   const paras=clean.split(/\n{2,}/);
   let html=paras.map(p=>"<p>"+p.split("\n").map(esc).join("<br>")+"</p>").join("");
   if(paper.classList.contains("is-empty"))paper.innerHTML=html;
@@ -809,7 +816,9 @@ function closePdfDialog(){const dlg=$("pdfDialog");
 function paperParagraphs(){
   const paras=[];let cur=[];
   const base={size:S.size,bold:!!S.bold,italic:false,underline:false,color:S.color};
-  function pushPara(){paras.push(cur);cur=[]}
+  /* gap after a paragraph only for <p> (preview CSS gives <p> a bottom
+     margin; <div> lines from typing have none, so PDF must not add one) */
+  function pushPara(gap){cur.paraGap=!!gap;paras.push(cur);cur=[]}
   function walk(node,st){
     node.childNodes.forEach(n=>{
       if(n.nodeType===3){if(n.nodeValue)cur.push({text:n.nodeValue,...st});return}
@@ -827,15 +836,39 @@ function paperParagraphs(){
         if(/underline/.test(n.style.textDecoration||""))next.underline=true;
       }
       if(tag==="P"||tag==="DIV"){
-        if(cur.length)pushPara();
+        if(cur.length)pushPara(false);
         walk(n,next);
-        pushPara();
+        pushPara(tag==="P");
       }else walk(n,next);
     });
   }
   walk(paper,base);
-  if(cur.length)pushPara();
-  return paras.filter(p=>p.some(r=>r.text.trim()!=="")||p.length);
+  if(cur.length)pushPara(false);
+  /* HTML semantics: one trailing <br> in a block adds no line
+     (<p>a<br></p> is 1 line, <p>a<br><br></p> is 2, <div><br></div>
+     is 1 empty line). Drop exactly one trailing newline per paragraph;
+     a paragraph left with nothing but that newline is one empty line,
+     a truly empty block is zero height. */
+  paras.forEach(p=>{
+    const all=p.map(r=>r.text).join("");
+    p.hasText=all.trim()!=="";
+    p.emptyLines=0;
+    if(!p.hasText){
+      /* <div><br></div> = 1 empty line, <div><br><br></div> = 2,
+         a truly empty block = 0 height */
+      p.emptyLines=(all.match(/\n/g)||[]).length;
+      p.length=0;
+      return;
+    }
+    let last=p[p.length-1];
+    if(last&&last.text.endsWith("\n")){
+      last={...last,text:last.text.slice(0,-1)};
+      if(last.text)p[p.length-1]=last;else p.pop();
+    }
+  });
+  /* trailing blank paragraphs/lines never create a blank last page */
+  while(paras.length&&!paras[paras.length-1].hasText)paras.pop();
+  return paras;
 }
 const measureCtx=document.createElement("canvas").getContext("2d");
 function runFont(st,pxPerPt){
@@ -877,15 +910,23 @@ function wrapLines(paras,contentWPt,pxPerPt){
         rest=rest.replace(/^\s+/,"");
       }
     };
-    para.forEach(run=>{
-      run.text.split("\n").forEach((part,idx,arr)=>{
-        if(idx>0)flush();
-        if(!part)return;
-        for(const m of part.matchAll(tokenRe))addToken(m[0],run);
+    if(!para.hasText){
+      /* blank block: emptyLines empty lines (0 = zero-height block) */
+      const n=Math.max(1,para.emptyLines||0);
+      for(let i=0;i<n;i++)
+        lines.push({items:[],paraEnd:false,zeroHeight:!(para.emptyLines>0)});
+    }else{
+      para.forEach(run=>{
+        run.text.split("\n").forEach((part,idx,arr)=>{
+          if(idx>0)flush();
+          if(!part)return;
+          for(const m of part.matchAll(tokenRe))addToken(m[0],run);
+        });
       });
-    });
-    flush();
+      flush();
+    }
     lines[lines.length-1].paraEnd=true;
+    lines[lines.length-1].paraGap=!!para.paraGap;
     lines[lines.length-1].lastPara=pi===paras.length-1;
   });
   return lines;
@@ -942,22 +983,31 @@ function buildPdf(pages,pageWPt,pageHPt){
   chunks.forEach(c=>{out.set(c,pos);pos+=c.length});
   return out;
 }
+/* shared by PDF download and the preview page count */
+function paginateLines(lines,contentHPt){
+  /* trailing blank lines never spill onto a blank last page */
+  while(lines.length&&!lines[lines.length-1].items.some(it=>it.text.trim()!==""))
+    lines.pop();
+  /* paginate (0.5pt tolerance so an exact fit does not spill) */
+  const pagesLines=[];let cur=[],used=0;
+  lines.forEach(line=>{
+    const maxPt=Math.max(S.size,...line.items.map(it=>it.st.size));
+    line.hPt=line.zeroHeight?0:maxPt*S.line;line.maxPt=maxPt;
+    const gap=line.paraEnd&&line.paraGap&&!line.lastPara?S.para*S.size:0;
+    if(cur.length&&line.hPt>0&&used+line.hPt>contentHPt+0.5){
+      pagesLines.push(cur);cur=[];used=0}
+    cur.push(line);used+=line.hPt+gap;
+  });
+  if(cur.length||!pagesLines.length)pagesLines.push(cur);
+  return pagesLines;
+}
 async function makePdfBlob(){
   const[wMm,hMm]=pageMM(),mMm=effMargin();
   const mmPt=72/25.4,pageWPt=wMm*mmPt,pageHPt=hMm*mmPt,mPt=mMm*mmPt;
   const contentWPt=pageWPt-2*mPt,contentHPt=pageHPt-2*mPt;
   const pxPerPt=Math.min(3,Math.max(1.6,1700/pageWPt));
   const lines=wrapLines(paperParagraphs(),contentWPt,pxPerPt);
-  /* paginate */
-  const pagesLines=[];let cur=[],used=0;
-  lines.forEach(line=>{
-    const maxPt=Math.max(S.size,...line.items.map(it=>it.st.size));
-    line.hPt=maxPt*S.line;line.maxPt=maxPt;
-    const gap=line.paraEnd&&!line.lastPara?S.para*S.size:0;
-    if(cur.length&&used+line.hPt>contentHPt){pagesLines.push(cur);cur=[];used=0}
-    cur.push(line);used+=line.hPt+gap;
-  });
-  if(cur.length||!pagesLines.length)pagesLines.push(cur);
+  const pagesLines=paginateLines(lines,contentHPt);
   const pages=[];
   for(let pi=0;pi<pagesLines.length;pi++){
     const canvas=document.createElement("canvas");
@@ -993,7 +1043,7 @@ async function makePdfBlob(){
         }
         xPt+=it.wPt;
       });
-      yPt+=line.hPt+(line.paraEnd&&!line.lastPara?S.para*S.size:0);
+      yPt+=line.hPt+(line.paraEnd&&line.paraGap&&!line.lastPara?S.para*S.size:0);
     });
     pages.push({img:await canvasImageData(canvas),
       width:canvas.width,height:canvas.height});
