@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#6750a4"/>
+  <rect x="118" y="86" width="276" height="340" rx="18" fill="#ffffff"/>
+  <text x="256" y="300" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="190" font-weight="700" fill="#21005d" text-anchor="middle">字</text>
+  <rect x="168" y="348" width="176" height="22" rx="11" fill="#eaddff"/>
+</svg>

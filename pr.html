@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>大字列印工具</title>
+<meta name="description" content="貼上或輸入文字，調整大小、粗體、顏色與列印排版，存成 PDF。長輩也能輕鬆用。">
+<meta name="theme-color" content="#6750a4">
+<link rel="manifest" href="pr.webmanifest">
+<link rel="icon" href="pr-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="pr-icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大字列印">
+<style>
+:root{
+  --primary:#6750a4;--on-primary:#fff;--primary-container:#eaddff;--on-primary-container:#21005d;
+  --secondary-container:#e8def8;--on-secondary-container:#1d192b;
+  --tertiary-container:#ffd8e4;--on-tertiary-container:#31111d;
+  --surface:#fef7ff;--surface-container:#f3edf7;--surface-container-high:#ece6f0;
+  --on-surface:#1d1b20;--on-surface-variant:#49454f;--outline:#79747e;--outline-variant:#cac4d0;
+  --error:#b3261e;--paper:#fff;--shadow:0 10px 34px rgba(33,0,93,.18),0 2px 8px rgba(33,0,93,.12);
+  --radius:28px;--spring:cubic-bezier(.34,1.56,.64,1);
+  --ui-font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{--primary:#d0bcff;--on-primary:#381e72;--primary-container:#4f378b;--on-primary-container:#eaddff;
+  --secondary-container:#4a4458;--on-secondary-container:#e8def8;
+  --tertiary-container:#633b48;--on-tertiary-container:#ffd8e4;
+  --surface:#141218;--surface-container:#211f26;--surface-container-high:#2b2930;
+  --on-surface:#e6e0e9;--on-surface-variant:#cac4d0;--outline:#938f99;--outline-variant:#49454f;
+  --shadow:0 10px 34px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--ui-font);background:var(--surface);color:var(--on-surface);
+  font-size:18px;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(560px 380px at 108% -6%,var(--tertiary-container) 0,transparent 62%),
+    radial-gradient(640px 460px at -12% 4%,var(--primary-container) 0,transparent 60%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+svg.ic{width:26px;height:26px;flex:0 0 auto;fill:currentColor}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:12px 18px;padding-top:calc(12px + env(safe-area-inset-top));
+  background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--outline-variant)}
+.logo{display:flex;align-items:center;gap:12px;min-width:0}
+.logo-badge{width:52px;height:52px;flex:0 0 auto;display:grid;place-items:center;color:var(--on-primary);
+  background:var(--primary);border-radius:18px 18px 18px 6px;transition:border-radius .45s var(--spring)}
+.logo-badge svg{width:30px;height:30px}
+h1{font-size:26px;margin:0;letter-spacing:.02em;white-space:nowrap}
+.subtitle{font-size:14px;color:var(--on-surface-variant);white-space:nowrap}
+.spacer{flex:1}
+.segmented{display:flex;background:var(--surface-container-high);border:1px solid var(--outline);
+  border-radius:999px;padding:4px;gap:4px}
+.segmented button{min-height:52px;padding:8px 22px;border-radius:999px;font-size:19px;font-weight:700;white-space:nowrap;
+  color:var(--on-surface-variant);transition:all .35s var(--spring)}
+.segmented button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);transform:scale(1.03)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px;white-space:nowrap;
+  padding:12px 22px;border-radius:999px;font-size:19px;font-weight:700;
+  transition:transform .3s var(--spring),background .2s,box-shadow .2s}
+.btn:active{transform:scale(.96)}
+.btn-tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
+.btn-filled{background:var(--primary);color:var(--on-primary);box-shadow:0 6px 18px rgba(103,80,164,.35)}
+.btn-outlined{border:2px solid var(--outline);color:var(--primary)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ---------- layout ---------- */
+main{display:grid;grid-template-columns:400px 1fr;gap:20px;max-width:1500px;margin:0 auto;padding:20px}
+.panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface-container);border-radius:var(--radius);padding:20px;
+  animation:rise .5s var(--spring) both}
+.card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.step-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.step-num{width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;font-size:21px;font-weight:800;
+  background:var(--primary-container);color:var(--on-primary-container);border-radius:14px 14px 14px 5px}
+.step-head h2{margin:0;font-size:23px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.hint{min-height:52px;display:flex;align-items:center;margin:12px 0 0;padding:8px 14px;border-radius:16px;
+  background:var(--surface-container-high);color:var(--on-surface-variant);font-size:16.5px;line-height:1.45}
+.hint.warn{background:var(--tertiary-container);color:var(--on-tertiary-container);font-weight:700}
+.label{font-size:17px;font-weight:700;color:var(--on-surface-variant);margin:16px 0 8px}
+.label:first-of-type{margin-top:0}
+.size-ctl{display:flex;align-items:center;gap:10px}
+.size-ctl .btn{min-width:76px;font-size:24px;padding:10px 8px}
+.size-val{flex:1;text-align:center;font-size:22px;font-weight:800}
+.size-val small{display:block;font-size:14px;font-weight:600;color:var(--on-surface-variant)}
+input[type=range]{width:100%;height:44px;accent-color:var(--primary);cursor:pointer}
+.chips{display:flex;gap:9px;flex-wrap:wrap}
+.chip{min-height:54px;padding:9px 18px;border-radius:999px;border:2px solid var(--outline);white-space:nowrap;
+  font-size:18px;font-weight:700;color:var(--on-surface-variant);transition:all .3s var(--spring);
+  display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed="true"]{background:var(--secondary-container);color:var(--on-secondary-container);
+  border-color:transparent;transform:scale(1.04)}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14.5px;font-weight:700;
+  color:var(--on-surface-variant);padding:6px 4px;border-radius:18px;transition:transform .3s var(--spring)}
+.swatch i{width:48px;height:48px;border-radius:50%;border:3px solid var(--outline-variant);display:block}
+.swatch[aria-pressed="true"]{transform:scale(1.1);color:var(--on-surface)}
+.swatch[aria-pressed="true"] i{border-color:var(--primary);box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--primary)}
+select,input[type=text],input[type=number]{width:100%;min-height:54px;padding:10px 16px;font-size:18px;
+  font-family:inherit;color:var(--on-surface);background:var(--surface);
+  border:2px solid var(--outline-variant);border-radius:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big-pdf{width:100%;min-height:76px;font-size:26px;border-radius:26px 26px 26px 10px}
+.saved{font-size:15px;color:var(--on-surface-variant);text-align:center;margin-top:10px;min-height:22px}
+body:not(.mode-pro) #installBtn span{display:none}
+body:not(.mode-pro) #installBtn{padding:12px 16px}
+.pro-only{display:none}
+body.mode-pro .pro-only{display:block}
+body.mode-pro .card{padding:16px}
+body.mode-pro{font-size:16px}
+body.mode-pro .btn{min-height:48px;font-size:16.5px}
+body.mode-pro .chip{min-height:44px;font-size:16px}
+body.mode-pro .big-pdf{min-height:64px;font-size:22px}
+body.mode-pro .hint{min-height:44px;font-size:15px}
+
+/* ---------- stage / paper ---------- */
+.stage-wrap{min-width:0}
+.stage-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.stage-bar .info{font-size:16px;color:var(--on-surface-variant);font-weight:600}
+.stage{position:relative;overflow:hidden;border-radius:var(--radius);
+  background:color-mix(in srgb,var(--surface-container-high) 70%,transparent);
+  padding:22px 10px}
+.scaler{position:relative;margin:0 auto}
+.paper{position:absolute;top:0;left:50%;transform-origin:top center;background:var(--paper);color:#111;
+  box-shadow:var(--shadow);border-radius:4px;outline:none;
+  overflow-wrap:anywhere;word-break:break-word;hyphens:none;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  caret-color:#6750a4}
+.paper p{margin:0 0 var(--para-gap,.55em)}
+.paper p:last-child{margin-bottom:0}
+.paper.is-empty::before{content:attr(data-placeholder);color:#8a8494;pointer-events:none;
+  position:absolute;top:var(--pad,18mm);left:var(--pad,18mm);right:var(--pad,18mm);white-space:pre-line}
+.page-guide{position:absolute;left:0;right:0;border-top:2px dashed rgba(103,80,164,.4);pointer-events:none}
+.page-guide span{position:absolute;right:6px;top:-24px;font-size:13px;font-weight:700;color:#6750a4;
+  background:#eaddff;padding:1px 9px;border-radius:999px;font-family:var(--ui-font)}
+
+/* ---------- bottom bar (phone) ---------- */
+.bottom-bar{display:none}
+dialog{border:0;border-radius:32px 32px 32px 12px;padding:26px;max-width:min(92vw,480px);
+  background:var(--surface-container);color:var(--on-surface);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(20,10,40,.45);backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 12px;font-size:24px}
+dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,90px);
+  z-index:60;background:#322f35;color:#f5eff7;padding:15px 26px;border-radius:999px;font-size:18px;font-weight:700;
+  box-shadow:var(--shadow);transition:transform .45s var(--spring),opacity .3s;max-width:92vw;text-align:center;
+  opacity:0;visibility:hidden;pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+
+/* ---------- responsive ---------- */
+@media(max-width:1020px){
+  main{grid-template-columns:1fr;padding:14px 14px 118px}
+  .panel{order:1}.stage-wrap{order:2}
+  header{flex-wrap:nowrap;gap:8px;padding-left:12px;padding-right:12px}
+  h1{font-size:19px}.subtitle{display:none}
+  .logo{gap:8px}.logo-badge{width:44px;height:44px;border-radius:15px 15px 15px 5px}
+  .segmented button{padding:8px 12px;font-size:16.5px;min-height:48px}
+  #installBtn span{display:none}
+  #installBtn{padding:12px 14px;min-height:52px}
+  .bottom-bar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:40;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);
+    border-top:1px solid var(--outline-variant)}
+  .bottom-bar .btn-filled{flex:1;min-height:66px;font-size:23px;border-radius:22px 22px 22px 8px}
+  .bottom-bar .btn-tonal{min-height:66px}
+  .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+@media(min-width:1021px) and (max-width:1280px){main{grid-template-columns:340px 1fr}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg></div>
+    <div><h1>大字列印工具</h1><div class="subtitle">貼上文字 → 調整 → 存成 PDF</div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="segmented" role="group" aria-label="模式切換">
+    <button id="modeAuser" aria-pressed="true">簡單</button>
+    <button id="modePro" aria-pressed="false">進階</button>
+  </div>
+  <button class="btn btn-tonal" id="installBtn" aria-label="安裝 App 到這台裝置" title="安裝 App">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><span>安裝 App</span>
+  </button>
+</header>
+
+<main>
+  <div class="panel" id="panel">
+    <section class="card">
+      <div class="step-head"><span class="step-num">1</span><h2>放進文字</h2></div>
+      <div class="row">
+        <button class="btn btn-filled" id="pasteBtn">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0S9.6.84 9.18 2H5C3.9 2 3 2.9 3 4v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg>
+          貼上文字</button>
+        <button class="btn btn-tonal" id="undoBtn">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+          復原</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-outlined" id="clearBtn">全部清除</button>
+        <button class="btn btn-outlined pro-only" id="importBtn" style="display:none">匯入 .txt</button>
+      </div>
+      <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+      <p class="hint" id="pasteHint">也可以直接點右邊（手機在下方）的白紙打字，或長按白紙貼上。</p>
+    </section>
+
+    <section class="card">
+      <div class="step-head"><span class="step-num">2</span><h2>調整樣子</h2></div>
+      <div class="label">字大小</div>
+      <div class="size-ctl">
+        <button class="btn btn-tonal" id="sizeDown" aria-label="字變小">A－</button>
+        <div class="size-val"><span id="sizeVal">20</span><small>點（pt）</small></div>
+        <button class="btn btn-tonal" id="sizeUp" aria-label="字變大">A＋</button>
+      </div>
+      <input type="range" id="sizeRange" min="12" max="72" step="1" value="20" aria-label="字大小滑桿">
+      <div class="label">粗細與對齊</div>
+      <div class="chips">
+        <button class="chip" id="boldBtn" aria-pressed="false"><b>粗體</b></button>
+        <button class="chip pro-only" id="italicBtn" aria-pressed="false"><i>斜體</i></button>
+        <button class="chip pro-only" id="underlineBtn" aria-pressed="false"><u>底線</u></button>
+        <button class="chip" data-align="left" aria-pressed="true">靠左</button>
+        <button class="chip" data-align="center" aria-pressed="false">置中</button>
+        <button class="chip" data-align="right" aria-pressed="false">靠右</button>
+      </div>
+      <div class="label">文字顏色</div>
+      <div class="swatches" id="swatches"></div>
+      <div class="label">行距</div>
+      <div class="chips" id="lineChips">
+        <button class="chip" data-line="1.35" aria-pressed="false">窄</button>
+        <button class="chip" data-line="1.6" aria-pressed="true">適中</button>
+        <button class="chip" data-line="1.95" aria-pressed="false">寬</button>
+      </div>
+      <p class="hint" id="selHint">先圈選一段文字，可以只改那一段；沒有圈選時，會改全部文字。</p>
+
+      <div class="pro-only">
+        <div class="label">選取文字大小（pt）</div>
+        <div class="row">
+          <input type="number" id="selSize" min="8" max="120" value="28" aria-label="選取文字大小">
+          <button class="btn btn-tonal" id="selSizeBtn">套用到選取</button>
+        </div>
+        <div class="label">字型</div>
+        <select id="fontSel" aria-label="字型">
+          <option value="sans">黑體（推薦，跨裝置最穩）</option>
+          <option value="kai">標楷體</option>
+          <option value="ming">明體／宋體</option>
+          <option value="round">圓體</option>
+        </select>
+        <div class="label">字距 <span id="letterVal">0</span> pt</div>
+        <input type="range" id="letterRange" min="0" max="6" step="0.5" value="0" aria-label="字距">
+        <div class="label">段落間距 <span id="paraVal">0.55</span> 倍</div>
+        <input type="range" id="paraRange" min="0" max="1.6" step="0.05" value="0.55" aria-label="段落間距">
+        <div class="row" style="margin-top:14px">
+          <button class="btn btn-outlined" id="clearFmtBtn">清除格式</button>
+          <button class="btn btn-outlined" id="exportTxtBtn">下載 .txt</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card pro-only">
+      <div class="step-head"><span class="step-num">▦</span><h2>紙張排版</h2></div>
+      <div class="grid2">
+        <div><div class="label">紙張</div>
+          <select id="paperSel" aria-label="紙張大小">
+            <option value="A4">A4（210×297）</option>
+            <option value="A5">A5（148×210）</option>
+            <option value="B5">B5（182×257）</option>
+            <option value="Letter">Letter（216×279）</option>
+          </select></div>
+        <div><div class="label">方向</div>
+          <select id="orientSel" aria-label="方向">
+            <option value="portrait">直式</option>
+            <option value="landscape">橫式</option>
+          </select></div>
+      </div>
+      <div class="label">邊界 <span id="marginVal">18</span> mm（四邊相同）</div>
+      <input type="range" id="marginRange" min="8" max="35" step="1" value="18" aria-label="邊界">
+      <div class="grid2">
+        <div><div class="label">頁首文字</div><input type="text" id="headerText" placeholder="可留空"></div>
+        <div><div class="label">頁尾文字</div><input type="text" id="footerText" placeholder="可留空"></div>
+      </div>
+      <div class="label">頁碼</div>
+      <div class="chips">
+        <button class="chip" id="pageNumBtn" aria-pressed="false">顯示頁碼</button>
+        <button class="chip" id="guideBtn" aria-pressed="true">分頁線</button>
+      </div>
+      <p class="hint">紙面用固定 mm／pt 排版，手機只是縮小顯示；印出來和電腦一樣，不會跑版。</p>
+    </section>
+
+    <section class="card">
+      <div class="step-head"><span class="step-num">3</span><h2>存成 PDF</h2></div>
+      <button class="btn btn-filled big-pdf" id="pdfBtn">
+        <svg class="ic" viewBox="0 0 24 24" style="width:32px;height:32px"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+        存成 PDF／列印</button>
+      <p class="hint">按下後，在跳出的視窗選「另存為 PDF」；紙張選 <b id="paperHint">A4</b>、邊界選「無」或「預設」都可以，版面不會變。</p>
+      <div class="saved" id="savedInfo"></div>
+    </section>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage-bar">
+      <span class="info" id="docInfo">共 0 字・約 1 頁</span>
+      <div class="spacer"></div>
+      <span class="info" id="zoomInfo"></span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="scaler" id="scaler">
+        <div class="paper is-empty" id="paper" contenteditable="true" spellcheck="false"
+          role="textbox" aria-multiline="true" aria-label="編輯區：點這裡輸入或貼上文字"
+          data-placeholder="點這裡，貼上或輸入文字…&#10;&#10;例如：開會通知、地址、藥單、歌詞，&#10;貼進來後調整字大小，再按「存成 PDF」。"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="bottom-bar">
+  <button class="btn btn-tonal" id="pasteBtn2">貼上</button>
+  <button class="btn btn-filled" id="pdfBtn2">存成 PDF／列印</button>
+</div>
+
+<dialog id="installDialog">
+  <h2>安裝到這台裝置</h2>
+  <div id="installSteps"></div>
+  <button class="btn btn-filled" id="installClose" style="width:100%">知道了</button>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const paper=$("paper"),stage=$("stage"),scaler=$("scaler");
+const PAPERS={A4:[210,297],A5:[148,210],B5:[182,257],Letter:[215.9,279.4]};
+const FONTS={
+  sans:'"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif',
+  kai:'"DFKai-SB","BiauKai","KaiTi","標楷體",serif',
+  ming:'"PMingLiU","MingLiU","Songti TC","SimSun",serif',
+  round:'"Yuanti TC","PingFang TC","Microsoft JhengHei",sans-serif'};
+const COLORS=[["黑色","#111111"],["深藍","#1a3fae"],["紅色","#c62828"],["綠色","#1b7a43"],
+  ["紫色","#6750a4"],["咖啡","#6d4c2f"],["灰色","#555555"]];
+const S={mode:"auser",size:20,bold:false,color:"#111111",align:"left",line:1.6,
+  paper:"A4",orient:"portrait",margin:18,font:"sans",letter:0,para:0.55,
+  header:"",footer:"",pageNum:false,guide:true};
+
+/* ---------- mode: URL param > cookie > auser ---------- */
+function cookieGet(k){const m=document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]*)"));return m?decodeURIComponent(m[1]):null}
+function cookieSet(k,v){document.cookie=k+"="+encodeURIComponent(v)+";max-age="+(365*86400)+";path=/;SameSite=Lax"}
+function applyMode(mode,updateUrl){
+  S.mode=(mode==="pro")?"pro":"auser";
+  document.body.classList.toggle("mode-pro",S.mode==="pro");
+  $("modePro").setAttribute("aria-pressed",S.mode==="pro");
+  $("modeAuser").setAttribute("aria-pressed",S.mode==="auser");
+  const ib=$("importBtn"); if(ib) ib.style.display=S.mode==="pro"?"":"none";
+  cookieSet("pr_mode",S.mode);
+  try{localStorage.setItem("pr_mode",S.mode)}catch(e){}
+  if(updateUrl){const u=new URL(location.href);u.searchParams.set("mode",S.mode);
+    history.replaceState(null,"",u)}
+  requestAnimationFrame(fitPaper);
+}
+$("modePro").onclick=()=>applyMode("pro",true);
+$("modeAuser").onclick=()=>applyMode("auser",true);
+
+/* ---------- toast ---------- */
+let toastTimer=0;
+function toast(msg,warn){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
+  if(warn){const h=$("selHint");h.textContent=msg;h.classList.add("warn");
+    setTimeout(()=>h.classList.remove("warn"),2600)}}
+
+/* ---------- paper geometry: fixed mm/pt, preview only scales ---------- */
+function pageMM(){let[w,h]=PAPERS[S.paper];if(S.orient==="landscape")[w,h]=[h,w];return[w,h]}
+function cssStr(s){return '"'+String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/[\n\r]/g," ")+'"'}
+function layout(){
+  const[w,h]=pageMM(),m=S.margin;
+  paper.style.width=w+"mm";
+  paper.style.minHeight=h+"mm";
+  paper.style.padding=m+"mm";
+  paper.style.setProperty("--pad",m+"mm");
+  paper.style.fontSize=S.size+"pt";
+  paper.style.lineHeight=S.line;
+  paper.style.letterSpacing=S.letter+"pt";
+  paper.style.fontFamily=FONTS[S.font];
+  paper.style.textAlign=S.align;
+  paper.style.fontWeight=S.bold?"700":"400";
+  paper.style.color=S.color;
+  paper.style.setProperty("--para-gap",S.para+"em");
+  $("paperHint").textContent=S.paper+(S.orient==="landscape"?" 橫式":"");
+  /* print: @page owns the margins so every printed page has identical margins;
+     paper padding is removed in print (see print CSS) */
+  let css="@page{size:"+w+"mm "+h+"mm;margin:"+m+"mm;";
+  if(S.header)css+="@top-center{content:"+cssStr(S.header)+";font-size:10.5pt;color:#555;font-family:"+FONTS[S.font]+"}";
+  const footParts=[];
+  if(S.footer)footParts.push(cssStr(S.footer));
+  if(S.pageNum)footParts.push(cssStr("第 ")+" counter(page) "+cssStr(" 頁"));
+  if(footParts.length)css+="@bottom-center{content:"+footParts.join(" ")+
+    ";font-size:10.5pt;color:#555;font-family:"+FONTS[S.font]+"}";
+  css+="}";
+  css+="@media print{body>*:not(main){display:none!important}body{padding:0;background:#fff}"+
+    "main{display:block;padding:0;margin:0;max-width:none}"+
+    ".panel,.stage-bar{display:none!important}"+
+    ".stage-wrap{display:block!important}.stage{padding:0;background:none;border-radius:0;overflow:visible}"+
+    ".scaler{height:auto!important;width:auto!important}"+
+    ".paper{position:static;transform:none!important;width:auto;min-height:0;padding:0;"+
+    "box-shadow:none;border-radius:0}.paper.is-empty::before{display:none}"+
+    ".page-guide{display:none!important}}";
+  $("pageStyle").textContent=css;
+  fitPaper();updateInfo();
+}
+function fitPaper(){
+  const[w]=pageMM();
+  const paperPx=w*96/25.4;
+  const avail=stage.clientWidth-20;
+  const scale=Math.min(1,avail/paperPx);
+  paper.style.transform="translateX(-50%) scale("+scale+")";
+  scaler.style.width=(paperPx*scale)+"px";
+  scaler.style.height=(paper.offsetHeight*scale)+"px";
+  $("zoomInfo").textContent="預覽 "+Math.round(scale*100)+"%（排版固定 "+S.paper+"）";
+  drawGuides(scale);
+}
+function drawGuides(scale){
+  scaler.querySelectorAll(".page-guide").forEach(g=>g.remove());
+  if(!S.guide)return;
+  const[w,h]=pageMM(),m=S.margin;
+  const contentH=(h-2*m)*96/25.4, top=m*96/25.4;
+  const total=paper.offsetHeight;
+  for(let y=top+contentH,n=2;y<total-4;y+=contentH,n++){
+    const g=document.createElement("div");g.className="page-guide";
+    g.style.top=(y*scale)+"px";g.style.width=(w*96/25.4*scale)+"px";
+    g.style.left="50%";g.style.transform="translateX(-50%)";
+    g.innerHTML="<span>第 "+n+" 頁</span>";scaler.appendChild(g);
+  }
+}
+function updateInfo(){
+  const text=paper.innerText.replace(/\u00a0/g," ").trim();
+  const chars=text.replace(/\s/g,"").length;
+  const[w,h]=pageMM(),m=S.margin;
+  const contentH=(h-2*m)*96/25.4;
+  const used=Math.max(0,paper.offsetHeight-2*m*96/25.4);
+  const pages=Math.max(1,Math.ceil(used/contentH-0.02));
+  $("docInfo").textContent="共 "+chars+" 字・約 "+pages+" 頁";
+  paper.classList.toggle("is-empty",chars===0);
+  const first=text.split("\n").find(l=>l.trim());
+  document.title=first?first.trim().slice(0,40):"大字列印工具";
+}
+
+/* ---------- selection helpers ---------- */
+function selectionInPaper(){
+  const sel=getSelection();
+  if(!sel.rangeCount)return null;
+  const r=sel.getRangeAt(0);
+  if(!paper.contains(r.commonAncestorContainer))return null;
+  return r;
+}
+function hasSelection(){const r=selectionInPaper();return r&&!r.collapsed}
+document.querySelectorAll("#panel button").forEach(b=>
+  b.addEventListener("mousedown",e=>{if(hasSelection())e.preventDefault()}));
+
+/* ---------- history / autosave ---------- */
+let undoStack=[],redoStack=[],lastSnap="";
+function snapshot(){const html=paper.innerHTML;
+  if(html===lastSnap)return;undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();
+  redoStack=[];lastSnap=html}
+let saveTimer=0;
+function autosave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{
+  try{localStorage.setItem("pr_draft",paper.innerHTML);
+    localStorage.setItem("pr_settings",JSON.stringify(S));
+    const d=new Date();
+    $("savedInfo").textContent="草稿已自動保存 "+String(d.getHours()).padStart(2,"0")+":"+
+      String(d.getMinutes()).padStart(2,"0");
+  }catch(e){}
+},350)}
+function changed(){snapshot();autosave();fitPaper();updateInfo();
+  requestAnimationFrame(()=>{fitPaper();updateInfo()})}
+paper.addEventListener("input",changed);
+$("undoBtn").onclick=()=>{if(!undoStack.length){toast("沒有可以復原的了");return}
+  redoStack.push(paper.innerHTML);paper.innerHTML=undoStack.pop();
+  lastSnap=paper.innerHTML;autosave();fitPaper();updateInfo();toast("已復原")};
+
+/* ---------- paste: plain text only, paragraphs kept ---------- */
+function insertPlainText(text){
+  paper.focus();
+  const sel=getSelection();
+  if(!selectionInPaper()){const r=document.createRange();
+    r.selectNodeContents(paper);r.collapse(false);sel.removeAllRanges();sel.addRange(r)}
+  const clean=text.replace(/\r\n?/g,"\n").replace(/\u00a0/g," ");
+  const paras=clean.split(/\n{2,}/);
+  let html=paras.map(p=>"<p>"+p.split("\n").map(esc).join("<br>")+"</p>").join("");
+  if(paper.classList.contains("is-empty"))paper.innerHTML=html;
+  else document.execCommand("insertHTML",false,html);
+  changed();
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+paper.addEventListener("paste",e=>{
+  e.preventDefault();
+  const t=(e.clipboardData||window.clipboardData).getData("text/plain");
+  if(t)insertPlainText(t);
+});
+paper.addEventListener("drop",e=>{
+  const t=e.dataTransfer&&e.dataTransfer.getData("text/plain");
+  if(t){e.preventDefault();insertPlainText(t)}
+});
+async function pasteFromClipboard(){
+  try{
+    const t=await navigator.clipboard.readText();
+    if(t){insertPlainText(t);toast("貼上了，在白紙上可以再改");return}
+    toast("剪貼簿是空的，先複製文字再按貼上",true);
+  }catch(e){
+    paper.focus();
+    toast("瀏覽器不讓我直接讀，請長按白紙選「貼上」",true);
+  }
+}
+$("pasteBtn").onclick=pasteFromClipboard;
+$("pasteBtn2").onclick=pasteFromClipboard;
+$("clearBtn").onclick=()=>{
+  if(paper.classList.contains("is-empty")){toast("已經是空的了");return}
+  snapshot();paper.innerHTML="";changed();paper.focus();toast("清除了，按「復原」可以拿回來");
+};
+
+/* ---------- formatting ---------- */
+function setSize(v){S.size=Math.max(12,Math.min(72,Math.round(v)));
+  $("sizeVal").textContent=S.size;$("sizeRange").value=S.size;layout();autosave()}
+$("sizeUp").onclick=()=>setSize(S.size+2);
+$("sizeDown").onclick=()=>setSize(S.size-2);
+$("sizeRange").oninput=e=>setSize(+e.target.value);
+
+function fmt(cmd,value,label){
+  if(hasSelection()){document.execCommand("styleWithCSS",false,true);
+    document.execCommand(cmd,false,value||null);changed();
+    toast(label+"：只改了圈選的文字");}
+  return hasSelection();
+}
+$("boldBtn").onclick=()=>{
+  if(fmt("bold",null,"粗體"))return;
+  S.bold=!S.bold;$("boldBtn").setAttribute("aria-pressed",S.bold);
+  layout();autosave();toast(S.bold?"全部文字變粗體了":"全部文字取消粗體");
+};
+$("italicBtn").onclick=()=>{if(!fmt("italic",null,"斜體"))toast("先圈選要變斜體的文字",true)};
+$("underlineBtn").onclick=()=>{if(!fmt("underline",null,"底線"))toast("先圈選要加底線的文字",true)};
+document.querySelectorAll("[data-align]").forEach(b=>b.onclick=()=>{
+  S.align=b.dataset.align;
+  document.querySelectorAll("[data-align]").forEach(x=>
+    x.setAttribute("aria-pressed",x===b));
+  layout();autosave();
+});
+document.querySelectorAll("#lineChips .chip").forEach(b=>b.onclick=()=>{
+  S.line=+b.dataset.line;
+  document.querySelectorAll("#lineChips .chip").forEach(x=>
+    x.setAttribute("aria-pressed",x===b));
+  layout();autosave();
+});
+const sw=$("swatches");
+COLORS.forEach(([name,hex])=>{
+  const b=document.createElement("button");b.className="swatch";
+  b.setAttribute("aria-pressed",hex===S.color);
+  b.setAttribute("aria-label","文字顏色："+name);
+  b.innerHTML='<i style="background:'+hex+'"></i>'+name;
+  b.onclick=()=>{
+    sw.querySelectorAll(".swatch").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    if(fmt("foreColor",hex,"顏色「"+name+"」"))return;
+    S.color=hex;layout();autosave();toast("全部文字變成"+name+"了");
+  };
+  sw.appendChild(b);
+});
+$("selSizeBtn").onclick=()=>{
+  const r=selectionInPaper();
+  if(!r||r.collapsed){toast("先圈選要改大小的文字",true);return}
+  const pt=Math.max(8,Math.min(120,+$("selSize").value||S.size));
+  const span=document.createElement("span");span.style.fontSize=pt+"pt";
+  try{r.surroundContents(span)}catch(e){
+    span.appendChild(r.extractContents());r.insertNode(span)}
+  getSelection().removeAllRanges();changed();toast("圈選文字改成 "+pt+" 點了");
+};
+$("clearFmtBtn").onclick=()=>{snapshot();
+  paper.innerHTML=paper.innerText.split(/\n{2,}/).filter(Boolean)
+    .map(p=>"<p>"+p.split("\n").map(esc).join("<br>")+"</p>").join("");
+  S.bold=false;$("boldBtn").setAttribute("aria-pressed",false);
+  layout();changed();toast("格式清除了")};
+
+/* ---------- pro controls ---------- */
+$("fontSel").onchange=e=>{S.font=e.target.value;layout();autosave()};
+$("letterRange").oninput=e=>{S.letter=+e.target.value;$("letterVal").textContent=S.letter;layout();autosave()};
+$("paraRange").oninput=e=>{S.para=+e.target.value;$("paraVal").textContent=S.para.toFixed(2);layout();autosave()};
+$("paperSel").onchange=e=>{S.paper=e.target.value;layout();autosave()};
+$("orientSel").onchange=e=>{S.orient=e.target.value;layout();autosave()};
+$("marginRange").oninput=e=>{S.margin=+e.target.value;$("marginVal").textContent=S.margin;layout();autosave()};
+$("headerText").oninput=e=>{S.header=e.target.value;layout();autosave()};
+$("footerText").oninput=e=>{S.footer=e.target.value;layout();autosave()};
+$("pageNumBtn").onclick=e=>{S.pageNum=!S.pageNum;
+  e.currentTarget.setAttribute("aria-pressed",S.pageNum);layout();autosave()};
+$("guideBtn").onclick=e=>{S.guide=!S.guide;
+  e.currentTarget.setAttribute("aria-pressed",S.guide);fitPaper();autosave()};
+$("importBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{insertPlainText(t);toast("匯入了 "+f.name)});e.target.value=""};
+$("exportTxtBtn").onclick=()=>{
+  const blob=new Blob([paper.innerText],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=(document.title||"文字")+".txt";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+
+/* ---------- print / PDF ---------- */
+function printDoc(){
+  if(paper.classList.contains("is-empty")){
+    toast("白紙還是空的，先貼上或輸入文字",true);
+    paper.focus();return;
+  }
+  layout();
+  setTimeout(()=>window.print(),60);
+}
+$("pdfBtn").onclick=printDoc;
+$("pdfBtn2").onclick=printDoc;
+window.addEventListener("beforeprint",layout);
+
+/* ---------- PWA install ---------- */
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();installPrompt=e;
+  $("installBtn").querySelector("span").textContent="安裝 App";
+});
+window.addEventListener("appinstalled",()=>{
+  installPrompt=null;toast("安裝好了，之後從桌面圖示打開");
+  $("installBtn").style.display="none";
+});
+if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)
+  $("installBtn").style.display="none";
+$("installBtn").onclick=async()=>{
+  if(installPrompt){installPrompt.prompt();
+    const r=await installPrompt.userChoice;
+    if(r.outcome==="accepted")installPrompt=null;return}
+  const ua=navigator.userAgent;
+  let steps;
+  if(/iPhone|iPad|iPod/.test(ua))
+    steps="<ol><li>用 Safari 打開這一頁</li><li>點下方「分享」按鈕</li>"+
+      "<li>選「加入主畫面」</li><li>點「加入」，桌面就會出現圖示</li></ol>";
+  else if(/Android/.test(ua))
+    steps="<ol><li>點瀏覽器右上角「⋮」選單</li><li>選「安裝應用程式」或「加到主畫面」</li>"+
+      "<li>點「安裝」，桌面就會出現圖示</li></ol>";
+  else
+    steps="<ol><li>看網址列右邊的「安裝」圖示，點下去</li>"+
+      "<li>或開瀏覽器選單，選「安裝大字列印工具」</li><li>安裝後可離線使用，草稿存在本機</li></ol>";
+  $("installSteps").innerHTML=steps;
+  $("installDialog").showModal();
+};
+$("installClose").onclick=()=>$("installDialog").close();
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("pr-sw.js").catch(()=>{});
+  });
+}
+
+/* ---------- restore + init ---------- */
+function sanitize(html){
+  const doc=new DOMParser().parseFromString(html||"","text/html");
+  const ok=new Set(["P","BR","B","STRONG","I","EM","U","SPAN","DIV"]);
+  (function walk(node){
+    [...node.childNodes].forEach(n=>{
+      if(n.nodeType===1){
+        if(!ok.has(n.tagName)){n.replaceWith(...n.childNodes);return}
+        [...n.attributes].forEach(a=>{
+          if(a.name!=="style")n.removeAttribute(a.name)});
+        if(n.getAttribute("style")){
+          const keep=[];
+          n.style.color&&keep.push("color:"+n.style.color);
+          n.style.fontWeight&&keep.push("font-weight:"+n.style.fontWeight);
+          n.style.fontSize&&/^\d+(\.\d+)?pt$/.test(n.style.fontSize)&&
+            keep.push("font-size:"+n.style.fontSize);
+          n.style.textDecoration&&keep.push("text-decoration:"+n.style.textDecoration);
+          keep.length?n.setAttribute("style",keep.join(";")):n.removeAttribute("style");
+        }
+        walk(n);
+      }else if(n.nodeType!==3)n.remove();
+    });
+  })(doc.body);
+  return doc.body.innerHTML;
+}
+(function init(){
+  try{
+    const saved=JSON.parse(localStorage.getItem("pr_settings")||"null");
+    if(saved)Object.assign(S,saved);
+    const draft=localStorage.getItem("pr_draft");
+    if(draft)paper.innerHTML=sanitize(draft);
+  }catch(e){}
+  lastSnap=paper.innerHTML;
+  /* sync controls from settings */
+  $("sizeVal").textContent=S.size;$("sizeRange").value=S.size;
+  $("boldBtn").setAttribute("aria-pressed",!!S.bold);
+  document.querySelectorAll("[data-align]").forEach(x=>
+    x.setAttribute("aria-pressed",x.dataset.align===S.align));
+  document.querySelectorAll("#lineChips .chip").forEach(x=>
+    x.setAttribute("aria-pressed",+x.dataset.line===S.line));
+  sw.querySelectorAll(".swatch").forEach((x,i)=>
+    x.setAttribute("aria-pressed",COLORS[i][1]===S.color));
+  $("fontSel").value=S.font;$("paperSel").value=S.paper;$("orientSel").value=S.orient;
+  $("marginRange").value=S.margin;$("marginVal").textContent=S.margin;
+  $("letterRange").value=S.letter;$("letterVal").textContent=S.letter;
+  $("paraRange").value=S.para;$("paraVal").textContent=(+S.para).toFixed(2);
+  $("headerText").value=S.header||"";$("footerText").value=S.footer||"";
+  $("pageNumBtn").setAttribute("aria-pressed",!!S.pageNum);
+  $("guideBtn").setAttribute("aria-pressed",S.guide!==false);
+  const param=new URLSearchParams(location.search).get("mode");
+  let stored=null;try{stored=localStorage.getItem("pr_mode")}catch(e){}
+  applyMode(param||cookieGet("pr_mode")||stored||"auser",false);
+  layout();
+})();
+new ResizeObserver(()=>fitPaper()).observe(stage);
+window.addEventListener("orientationchange",()=>setTimeout(fitPaper,250));
+</script>
+</body>
+</html>
