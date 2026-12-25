@@ -160,6 +160,13 @@ dialog{border:0;border-radius:32px 32px 32px 12px;padding:26px;max-width:min(92v
 dialog::backdrop{background:rgba(20,10,40,.45);backdrop-filter:blur(3px)}
 dialog h2{margin:0 0 12px;font-size:20px}
 dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
+.filename-row{display:flex;align-items:center;gap:8px;margin:6px 0 4px}
+.filename-row input{flex:1;min-width:0;font-size:17px;min-height:52px}
+.filename-row .ext{font-size:17px;font-weight:800;color:var(--on-surface-variant)}
+dialog .dlg-hint{font-size:13.5px;color:var(--on-surface-variant);margin:0 0 16px}
+dialog .dlg-btns{display:flex;gap:10px}
+dialog .dlg-btns .btn{flex:1;min-height:52px;font-size:16px}
+#pdfPrintBtn{width:100%;margin-top:10px;min-height:44px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,90px);
   z-index:60;background:#322f35;color:#f5eff7;padding:12px 22px;border-radius:999px;font-size:15px;font-weight:700;
   box-shadow:var(--shadow);transition:transform .45s var(--spring),opacity .3s;max-width:92vw;text-align:center;
@@ -197,7 +204,7 @@ dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
 <header>
   <div class="logo">
     <div class="logo-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg></div>
-    <div><h1>大字列印工具</h1><div class="subtitle">貼上文字 → 調整 → 存成 PDF</div></div>
+    <div><h1>大字列印工具</h1><div class="subtitle">貼上文字 → 調整 → 下載 PDF</div></div>
   </div>
   <div class="spacer"></div>
   <div class="segmented" role="group" aria-label="模式切換">
@@ -346,10 +353,10 @@ dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
     </section>
 
     <section class="card">
-      <div class="step-head"><span class="step-num">3</span><h2>存成 PDF</h2></div>
+      <div class="step-head"><span class="step-num">3</span><h2>下載 PDF</h2></div>
       <button class="btn btn-filled big-pdf" id="pdfBtn">
         <svg class="ic" viewBox="0 0 24 24" style="width:32px;height:32px"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
-        存成 PDF／列印</button>
+        下載 PDF</button>
       <div class="simple-only">
         <div class="label">紙張</div>
         <div class="chips" id="simplePaper">
@@ -358,7 +365,7 @@ dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
           <button class="chip" data-paper="Photo4x6" aria-pressed="false">照片 4×6</button>
         </div>
       </div>
-      <p class="hint">按下後，在跳出的視窗選「另存為 PDF」；紙張選 <b id="paperHint">A4</b>、邊界選「無」或「預設」都可以，版面不會變。</p>
+      <p class="hint">按下後先輸入檔名，就會直接下載 PDF 檔，不用再選「另存為 PDF」。紙張是 <b id="paperHint">A4</b>，版面照白紙的樣子。</p>
       <div class="saved" id="savedInfo"></div>
     </section>
   </div>
@@ -373,7 +380,7 @@ dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
       <div class="scaler" id="scaler">
         <div class="paper is-empty" id="paper" contenteditable="true" spellcheck="false"
           role="textbox" aria-multiline="true" aria-label="編輯區：點這裡輸入或貼上文字"
-          data-placeholder="點這裡，貼上或輸入文字…&#10;&#10;例如：開會通知、地址、藥單、歌詞，&#10;貼進來後調整字大小，再按「存成 PDF」。"></div>
+          data-placeholder="點這裡，貼上或輸入文字…&#10;&#10;例如：開會通知、地址、藥單、歌詞，&#10;貼進來後調整字大小，再按「下載 PDF」。"></div>
       </div>
     </div>
   </div>
@@ -384,8 +391,23 @@ dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
   <button class="btn btn-tonal mobile-only" id="sizeDown2" aria-label="字變小">A－</button>
   <button class="btn btn-tonal mobile-only" id="sizeUp2" aria-label="字變大">A＋</button>
   <button class="btn btn-tonal mobile-only" id="boldBtn2" aria-label="粗體"><b>粗體</b></button>
-  <button class="btn btn-filled" id="pdfBtn2">存成 PDF／列印</button>
+  <button class="btn btn-filled" id="pdfBtn2">下載 PDF</button>
 </div>
+
+<dialog id="pdfDialog" aria-labelledby="pdfDialogTitle">
+  <h2 id="pdfDialogTitle">下載 PDF</h2>
+  <div class="label" style="margin-top:0">檔名</div>
+  <div class="filename-row">
+    <input type="text" id="pdfName" maxlength="80" autocomplete="off" aria-label="PDF 檔名">
+    <span class="ext">.pdf</span>
+  </div>
+  <p class="dlg-hint">輸入檔名後按「下載」，PDF 會直接下載到這台裝置。</p>
+  <div class="dlg-btns">
+    <button class="btn btn-outlined" id="pdfCancelBtn">取消</button>
+    <button class="btn btn-filled" id="pdfDownloadBtn">下載</button>
+  </div>
+  <button class="btn btn-tonal" id="pdfPrintBtn">改用列印</button>
+</dialog>
 
 <dialog id="installDialog">
   <h2>安裝到這台裝置</h2>
@@ -751,7 +773,256 @@ $("exportTxtBtn").onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 };
 
-/* ---------- print / PDF ---------- */
+/* ---------- direct PDF download: ask filename first, then download ----------
+   Pages are rendered with the device fonts onto canvas and embedded as
+   lossless images, so Chinese text and exact layout survive in the PDF
+   without any external library. */
+function cleanPdfName(name){
+  let n=String(name||"").replace(/\.pdf$/i,"")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g," ")
+    .replace(/\s+/g," ").trim().replace(/^\.+|\.+$/g,"").trim();
+  if(n.length>80)n=n.slice(0,80).trim();
+  return n;
+}
+function suggestedPdfName(){
+  try{const last=localStorage.getItem("pr_pdf_name");if(last)return cleanPdfName(last)}catch(e){}
+  const first=paper.innerText.split("\n").map(l=>l.trim()).find(Boolean);
+  return cleanPdfName(first?first.slice(0,30):"大字列印")||"大字列印";
+}
+let lastPdfName="";
+function openPdfDialog(){
+  if(paper.classList.contains("is-empty")){
+    toast("白紙還是空的，先貼上或輸入文字",true);
+    paper.focus();return;
+  }
+  const input=$("pdfName");
+  input.value=lastPdfName||suggestedPdfName();
+  const dlg=$("pdfDialog");
+  if(typeof dlg.showModal==="function")dlg.showModal();
+  else dlg.setAttribute("open","");
+  setTimeout(()=>{input.focus();input.select()},60);
+}
+function closePdfDialog(){const dlg=$("pdfDialog");
+  if(dlg.open&&dlg.close)dlg.close();else dlg.removeAttribute("open")}
+
+/* parse the paper DOM into paragraphs of styled runs */
+function paperParagraphs(){
+  const paras=[];let cur=[];
+  const base={size:S.size,bold:!!S.bold,italic:false,underline:false,color:S.color};
+  function pushPara(){paras.push(cur);cur=[]}
+  function walk(node,st){
+    node.childNodes.forEach(n=>{
+      if(n.nodeType===3){if(n.nodeValue)cur.push({text:n.nodeValue,...st});return}
+      if(n.nodeType!==1)return;
+      const tag=n.tagName;
+      if(tag==="BR"){cur.push({text:"\n",...st});return}
+      const next={...st};
+      if(tag==="B"||tag==="STRONG")next.bold=true;
+      if(tag==="I"||tag==="EM")next.italic=true;
+      if(tag==="U")next.underline=true;
+      if(n.style){
+        if(n.style.fontSize&&/pt$/.test(n.style.fontSize))next.size=parseFloat(n.style.fontSize);
+        if(n.style.color)next.color=n.style.color;
+        if(n.style.fontWeight)next.bold=/bold|[6-9]00/.test(n.style.fontWeight);
+        if(/underline/.test(n.style.textDecoration||""))next.underline=true;
+      }
+      if(tag==="P"||tag==="DIV"){
+        if(cur.length)pushPara();
+        walk(n,next);
+        pushPara();
+      }else walk(n,next);
+    });
+  }
+  walk(paper,base);
+  if(cur.length)pushPara();
+  return paras.filter(p=>p.some(r=>r.text.trim()!=="")||p.length);
+}
+const measureCtx=document.createElement("canvas").getContext("2d");
+function runFont(st,pxPerPt){
+  return (st.italic?"italic ":"")+(st.bold?"700 ":"400 ")+
+    (st.size*pxPerPt)+"px "+FONTS[S.font];
+}
+function tokenWidth(text,st,pxPerPt){
+  measureCtx.font=runFont(st,pxPerPt);
+  return measureCtx.measureText(text).width+S.letter*pxPerPt*[...text].length;
+}
+/* wrap paragraphs into lines; CJK can break anywhere, latin words stay whole
+   unless a single token (e.g. a long URL) is wider than the line */
+function wrapLines(paras,contentWPt,pxPerPt){
+  const lines=[];
+  const tokenRe=/(\s+|[A-Za-z0-9][A-Za-z0-9._~:\/?#\[\]@!$&'()*+,;=%-]*|[\s\S])/gu;
+  paras.forEach((para,pi)=>{
+    let line=[],lineW=0;
+    const flush=()=>{lines.push({items:line,paraEnd:false});line=[];lineW=0};
+    const addToken=(text,st)=>{
+      let rest=text;
+      while(rest){
+        const wPt=tokenWidth(rest,st,pxPerPt)/pxPerPt;
+        if(lineW+wPt<=contentWPt||!line.length&&wPt<=contentWPt){
+          if(rest.trim()!==""||line.length)line.push({text,st,wPt});
+          lineW+=wPt;return;
+        }
+        if(!line.length){ /* token wider than a whole line: split by char */
+          let fit="",fitW=0;
+          for(const ch of rest){
+            const cw=tokenWidth(ch,st,pxPerPt)/pxPerPt;
+            if(fit&&fitW+cw>contentWPt)break;
+            fit+=ch;fitW+=cw;
+          }
+          if(!fit){fit=[...rest][0];fitW=tokenWidth(fit,st,pxPerPt)/pxPerPt}
+          line.push({text:fit,st,wPt:fitW});lineW=fitW;flush();
+          rest=rest.slice(fit.length);continue;
+        }
+        flush();
+        rest=rest.replace(/^\s+/,"");
+      }
+    };
+    para.forEach(run=>{
+      run.text.split("\n").forEach((part,idx,arr)=>{
+        if(idx>0)flush();
+        if(!part)return;
+        for(const m of part.matchAll(tokenRe))addToken(m[0],run);
+      });
+    });
+    flush();
+    lines[lines.length-1].paraEnd=true;
+    lines[lines.length-1].lastPara=pi===paras.length-1;
+  });
+  return lines;
+}
+async function canvasImageData(canvas){
+  /* lossless Flate when available, JPEG otherwise */
+  if(typeof CompressionStream==="function"){
+    try{
+      const ctx=canvas.getContext("2d");
+      const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+      const rgb=new Uint8Array(canvas.width*canvas.height*3);
+      for(let i=0,j=0;i<img.data.length;i+=4,j+=3){
+        rgb[j]=img.data[i];rgb[j+1]=img.data[i+1];rgb[j+2]=img.data[i+2];
+      }
+      const stream=new Blob([rgb]).stream()
+        .pipeThrough(new CompressionStream("deflate"));
+      const data=new Uint8Array(await new Response(stream).arrayBuffer());
+      return{data,filter:"/FlateDecode",colorSpace:"/DeviceRGB",bits:8};
+    }catch(e){/* fall through to JPEG */}
+  }
+  const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",0.95));
+  return{data:new Uint8Array(await blob.arrayBuffer()),
+    filter:"/DCTDecode",colorSpace:"/DeviceRGB",bits:8};
+}
+function buildPdf(pages,pageWPt,pageHPt){
+  /* pages: [{img,width,height}] -> PDF bytes with one full-page image each */
+  const enc=new TextEncoder();const chunks=[];let len=0;const offsets=[];
+  const push=b=>{const u=typeof b==="string"?enc.encode(b):b;chunks.push(u);len+=u.length};
+  const obj=(num,body)=>{offsets[num]=len;push(num+" 0 obj\n");push(body);push("\nendobj\n")};
+  push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
+  const pageNums=pages.map((_,i)=>3+i*3);
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+pageNums.map(n=>n+" 0 R").join(" ")+
+    "] /Count "+pages.length+" >>");
+  pages.forEach((pg,i)=>{
+    const pageNum=3+i*3,contentNum=pageNum+1,imageNum=pageNum+2;
+    obj(pageNum,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+
+      pageWPt.toFixed(2)+" "+pageHPt.toFixed(2)+"] /Resources << /XObject << /Im0 "+
+      imageNum+" 0 R >> >> /Contents "+contentNum+" 0 R >>");
+    const content="q "+pageWPt.toFixed(2)+" 0 0 "+pageHPt.toFixed(2)+" 0 0 cm /Im0 Do Q";
+    obj(contentNum,"<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream");
+    offsets[imageNum]=len;
+    push(imageNum+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+pg.width+
+      " /Height "+pg.height+" /ColorSpace "+pg.img.colorSpace+
+      " /BitsPerComponent "+pg.img.bits+" /Filter "+pg.img.filter+
+      " /Length "+pg.img.data.length+" >>\nstream\n");
+    push(pg.img.data);push("\nendstream\nendobj\n");
+  });
+  const xref=len,total=3+pages.length*3;
+  push("xref\n0 "+total+"\n0000000000 65535 f \n");
+  for(let i=1;i<total;i++)push(String(offsets[i]).padStart(10,"0")+" 00000 n \n");
+  push("trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+  const out=new Uint8Array(len);let pos=0;
+  chunks.forEach(c=>{out.set(c,pos);pos+=c.length});
+  return out;
+}
+async function makePdfBlob(){
+  const[wMm,hMm]=pageMM(),mMm=effMargin();
+  const mmPt=72/25.4,pageWPt=wMm*mmPt,pageHPt=hMm*mmPt,mPt=mMm*mmPt;
+  const contentWPt=pageWPt-2*mPt,contentHPt=pageHPt-2*mPt;
+  const pxPerPt=Math.min(3,Math.max(1.6,1700/pageWPt));
+  const lines=wrapLines(paperParagraphs(),contentWPt,pxPerPt);
+  /* paginate */
+  const pagesLines=[];let cur=[],used=0;
+  lines.forEach(line=>{
+    const maxPt=Math.max(S.size,...line.items.map(it=>it.st.size));
+    line.hPt=maxPt*S.line;line.maxPt=maxPt;
+    const gap=line.paraEnd&&!line.lastPara?S.para*S.size:0;
+    if(cur.length&&used+line.hPt>contentHPt){pagesLines.push(cur);cur=[];used=0}
+    cur.push(line);used+=line.hPt+gap;
+  });
+  if(cur.length||!pagesLines.length)pagesLines.push(cur);
+  const pages=[];
+  for(let pi=0;pi<pagesLines.length;pi++){
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.round(pageWPt*pxPerPt);
+    canvas.height=Math.round(pageHPt*pxPerPt);
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.textBaseline="alphabetic";
+    const drawCentered=(text,yPt)=>{
+      ctx.font='400 '+(10.5*pxPerPt)+"px "+FONTS[S.font];
+      ctx.fillStyle="#555555";ctx.textAlign="center";
+      ctx.fillText(text,canvas.width/2,yPt*pxPerPt);ctx.textAlign="left";
+    };
+    if(S.header)drawCentered(S.header,Math.max(14,mPt*0.62));
+    const foot=[S.footer,S.pageNum?"第 "+(pi+1)+" 頁":""].filter(Boolean).join("　");
+    if(foot)drawCentered(foot,pageHPt-Math.max(10,mPt*0.42));
+    let yPt=mPt;
+    pagesLines[pi].forEach(line=>{
+      const baseline=yPt+line.maxPt*0.92+(line.hPt-line.maxPt*S.line)/2+
+        (S.line-1)*line.maxPt/2;
+      const lineW=line.items.reduce((a,it)=>a+it.wPt,0);
+      let xPt=mPt;
+      if(S.align==="center")xPt=mPt+Math.max(0,(contentWPt-lineW)/2);
+      if(S.align==="right")xPt=mPt+Math.max(0,contentWPt-lineW);
+      line.items.forEach(it=>{
+        ctx.font=runFont(it.st,pxPerPt);
+        ctx.fillStyle=it.st.color;
+        try{ctx.letterSpacing=(S.letter*pxPerPt)+"px"}catch(e){}
+        ctx.fillText(it.text,xPt*pxPerPt,baseline*pxPerPt);
+        if(it.st.underline){
+          ctx.fillRect(xPt*pxPerPt,(baseline+it.st.size*0.14)*pxPerPt,
+            it.wPt*pxPerPt,Math.max(1,it.st.size*0.055*pxPerPt));
+        }
+        xPt+=it.wPt;
+      });
+      yPt+=line.hPt+(line.paraEnd&&!line.lastPara?S.para*S.size:0);
+    });
+    pages.push({img:await canvasImageData(canvas),
+      width:canvas.width,height:canvas.height});
+  }
+  return new Blob([buildPdf(pages,pageWPt,pageHPt)],{type:"application/pdf"});
+}
+let pdfBusy=false;
+async function downloadPdf(){
+  if(pdfBusy)return;
+  const name=cleanPdfName($("pdfName").value);
+  if(!name){toast("先輸入檔名，再按下載",true);$("pdfName").focus();return}
+  lastPdfName=name;
+  try{localStorage.setItem("pr_pdf_name",name)}catch(e){}
+  pdfBusy=true;
+  const btn=$("pdfDownloadBtn");btn.disabled=true;btn.textContent="製作中…";
+  try{
+    const blob=await makePdfBlob();
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download=name+".pdf";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),6000);
+    closePdfDialog();
+    toast("已下載 "+name+".pdf");
+  }catch(e){
+    toast("PDF 製作失敗，改用列印試試",true);
+  }finally{
+    pdfBusy=false;btn.disabled=false;btn.textContent="下載";
+  }
+}
 function printDoc(){
   if(paper.classList.contains("is-empty")){
     toast("白紙還是空的，先貼上或輸入文字",true);
@@ -763,8 +1034,14 @@ function printDoc(){
 $("sizeDown2").onclick=()=>$("sizeDown").click();
 $("sizeUp2").onclick=()=>$("sizeUp").click();
 $("boldBtn2").onclick=()=>$("boldBtn").click();
-$("pdfBtn").onclick=printDoc;
-$("pdfBtn2").onclick=printDoc;
+$("pdfBtn").onclick=openPdfDialog;
+$("pdfBtn2").onclick=openPdfDialog;
+$("pdfDownloadBtn").onclick=downloadPdf;
+$("pdfCancelBtn").onclick=closePdfDialog;
+$("pdfPrintBtn").onclick=()=>{closePdfDialog();printDoc()};
+$("pdfName").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();downloadPdf()}
+});
 window.addEventListener("beforeprint",layout);
 
 /* ---------- PWA install ---------- */
