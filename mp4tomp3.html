@@ -377,7 +377,6 @@
       box-shadow: 0 6px 16px color-mix(in srgb, var(--md-primary) 30%, transparent);
       transform: rotate(-4deg);
       transition: transform 0.4s var(--ease-spring);
-      flex-shrink: 0;
     }
 
     .brand:hover .brand-badge {
@@ -450,18 +449,12 @@
       color: var(--md-on-surface);
       cursor: pointer;
       transition: transform 0.25s var(--ease-spring), background-color 0.2s;
-      flex-shrink: 0;
     }
 
-    .icon-pill-btn:hover:not(:disabled) {
+    .icon-pill-btn:hover {
       background: var(--md-primary-container);
       color: var(--md-on-primary-container);
       transform: scale(1.08);
-    }
-
-    .icon-pill-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
     }
 
     /* ==========================================================================
@@ -516,7 +509,7 @@
     .hero-desc {
       color: var(--md-on-surface-variant);
       font-size: 0.98rem;
-      max-width: 680px;
+      max-width: 640px;
     }
 
     /* Expressive Dropzone */
@@ -590,7 +583,6 @@
       text-decoration: none;
       transition: transform 0.3s var(--ease-spring), background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
       user-select: none;
-      white-space: nowrap;
     }
 
     .btn:active:not(:disabled) {
@@ -633,18 +625,6 @@
       border-color: var(--md-primary);
     }
 
-    .btn-danger-outlined {
-      background: transparent;
-      color: var(--md-error);
-      border: 1.5px solid color-mix(in srgb, var(--md-error) 55%, transparent);
-    }
-
-    .btn-danger-outlined:hover:not(:disabled) {
-      background: var(--md-error-container);
-      color: var(--md-on-error-container);
-      border-color: var(--md-error);
-    }
-
     .btn-success {
       background: var(--md-success);
       color: #FFFFFF;
@@ -652,8 +632,8 @@
     }
 
     .btn-sm {
-      padding: 8px 15px;
-      font-size: 0.83rem;
+      padding: 8px 16px;
+      font-size: 0.84rem;
     }
 
     /* ==========================================================================
@@ -669,7 +649,7 @@
 
     .settings-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 20px;
       align-items: end;
     }
@@ -678,7 +658,6 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      min-width: 0;
     }
 
     .control-label {
@@ -689,16 +668,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-    }
-
-    .dual-segment-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .dual-segment-row .segmented-group {
-      flex: 1 1 130px;
     }
 
     .segmented-group {
@@ -842,43 +811,31 @@
 
     .track-main-row {
       display: grid;
-      grid-template-columns: 108px minmax(0, 1fr) auto;
+      grid-template-columns: 104px 1fr auto;
       gap: 20px;
       align-items: center;
     }
 
-    /* Album Art Cover Box (Supports Click, Keyboard & Direct Image Drag-and-Drop) */
+    /* Album Art Cover Box */
     .cover-box {
       position: relative;
-      width: 108px;
-      height: 108px;
+      width: 104px;
+      height: 104px;
       border-radius: 22px;
       background: var(--md-secondary-container);
       color: var(--md-on-secondary-container);
       overflow: hidden;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      border: 2px dashed var(--md-outline);
-      transition: transform 0.35s var(--ease-spring), border-color 0.2s, box-shadow 0.2s;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--md-outline-variant);
+      transition: transform 0.35s var(--ease-spring), border-color 0.2s;
       flex-shrink: 0;
-      user-select: none;
     }
 
-    .cover-box.has-cover {
-      border-style: solid;
-      border-color: var(--md-primary);
-    }
-
-    .cover-box:hover,
-    .cover-box.drag-cover-active {
+    .cover-box:hover {
       transform: scale(1.04) rotate(-2deg);
-      border-style: solid;
       border-color: var(--md-primary);
-      box-shadow: 0 8px 20px color-mix(in srgb, var(--md-primary) 26%, transparent);
     }
 
     .cover-box img {
@@ -888,25 +845,17 @@
       display: block;
     }
 
-    .cover-empty-hint {
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-align: center;
-      line-height: 1.2;
-      padding: 0 6px;
-    }
-
     .cover-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.58);
+      background: rgba(0, 0, 0, 0.52);
       color: #FFFFFF;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       opacity: 0;
       transition: opacity 0.2s;
@@ -915,8 +864,7 @@
     }
 
     .cover-box:hover .cover-overlay,
-    .cover-box:focus-visible .cover-overlay,
-    .cover-box.drag-cover-active .cover-overlay {
+    .cover-box:focus-visible .cover-overlay {
       opacity: 1;
     }
 
@@ -931,7 +879,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .track-specs {
@@ -949,18 +897,6 @@
       background: var(--md-surface-container);
       padding: 2px 9px;
       border-radius: var(--radius-pill);
-    }
-
-    .cover-status-badge {
-      font-family: var(--font-sans);
-      font-weight: 700;
-      padding: 2px 9px;
-      border-radius: var(--radius-pill);
-      background: var(--md-tertiary-container);
-      color: var(--md-on-tertiary-container);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
     }
 
     .status-badge {
@@ -983,8 +919,7 @@
       background: var(--md-surface-container-low);
       padding: 6px 12px;
       border-radius: var(--radius-pill);
-      max-width: 460px;
-      width: 100%;
+      max-width: 440px;
     }
 
     .play-mini-btn {
@@ -1007,7 +942,6 @@
 
     .seek-bar {
       flex: 1;
-      min-width: 0;
       height: 6px;
       border-radius: var(--radius-pill);
       background: var(--md-surface-container-highest);
@@ -1019,9 +953,8 @@
       font-family: var(--font-mono);
       font-size: 0.74rem;
       color: var(--md-on-surface-variant);
-      min-width: 82px;
+      min-width: 78px;
       text-align: right;
-      flex-shrink: 0;
     }
 
     /* Track Card Right Actions */
@@ -1147,110 +1080,6 @@
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 18%, transparent);
     }
 
-    /* ==========================================================================
-       Expressive Video Frame Picker Modal
-       ========================================================================== */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.62);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 90;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-card {
-      background: var(--md-surface-container-low);
-      color: var(--md-on-surface);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: var(--radius-xl);
-      max-width: 640px;
-      width: 100%;
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
-      animation: modalPop 0.28s var(--ease-spring);
-    }
-
-    @keyframes modalPop {
-      from { opacity: 0; transform: scale(0.94) translateY(12px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .modal-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .video-stage {
-      width: 100%;
-      max-height: 340px;
-      background: #000000;
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 16px;
-      border: 1px solid var(--md-outline-variant);
-    }
-
-    .video-stage video {
-      width: 100%;
-      max-height: 340px;
-      display: block;
-      object-fit: contain;
-    }
-
-    .scrubber-controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .scrubber-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      color: var(--md-on-surface-variant);
-    }
-
-    .quick-jumps {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .modal-footer {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
     /* Empty State */
     .empty-state {
       text-align: center;
@@ -1304,27 +1133,18 @@
        ========================================================================== */
     @media (max-width: 760px) {
       .track-main-row {
-        grid-template-columns: 84px minmax(0, 1fr);
-        gap: 14px;
-      }
-      .cover-box {
-        width: 84px;
-        height: 84px;
-        border-radius: 18px;
+        grid-template-columns: 84px 1fr;
       }
       .track-actions {
         grid-column: 1 / -1;
         flex-direction: row;
-        justify-content: flex-end;
+        justify-content: space-between;
         align-items: center;
         border-top: 1px solid var(--md-outline-variant);
         padding-top: 12px;
       }
       .hero-card {
         padding: 22px 18px;
-      }
-      .track-card {
-        padding: 16px;
       }
     }
 
@@ -1349,7 +1169,7 @@
         </div>
         <div>
           <h1 class="brand-title">MP4 轉 MP3 音訊工坊</h1>
-          <p class="brand-subtitle">Material 3 Expressive · 純本地轉檔 · ID3v2 標籤與封面嵌入</p>
+          <p class="brand-subtitle">Material 3 Expressive · 純本地轉檔 · ID3v2 標籤編輯</p>
         </div>
       </div>
 
@@ -1377,13 +1197,13 @@
           </div>
           <h2 class="hero-title" id="heroHeading">將 MP4 影片極速萃取為高音質 MP3</h2>
           <p class="hero-desc">
-            支援單檔與多檔批次轉換，內建完整 <strong>ID3v2.3 音樂標籤與專輯封面編輯器</strong>，可自由上傳專輯圖片或從影片畫面精準擷取影格並直接嵌入 MP3 檔案。
+            支援單檔與多檔批次轉換，內建完整 <strong>ID3v2.3 音樂標籤與專輯封面編輯器</strong>，轉檔後自動嵌入歌曲資訊，手機與電腦播放器皆能完美顯示。
           </p>
         </div>
       </div>
 
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="點擊或拖放 MP4 影片檔案至此處開始轉換">
-        <input type="file" id="fileInput" class="sr-only" accept="video/mp4,video/*,audio/*" multiple />
+        <input type="file" id="fileInput" class="sr-only" multiple />
         <div class="dropzone-icon-wrap" aria-hidden="true">
           <span class="material-symbols-rounded">audio_file</span>
         </div>
@@ -1418,7 +1238,7 @@
           <span class="control-label">
             <span>採樣率與聲道</span>
           </span>
-          <div class="dual-segment-row">
+          <div style="display:flex;gap:8px;">
             <div class="segmented-group" role="group" aria-label="選擇採樣率">
               <button type="button" class="seg-btn" data-samplerate="44100" aria-pressed="true">44.1 kHz</button>
               <button type="button" class="seg-btn" data-samplerate="48000" aria-pressed="false">48 kHz</button>
@@ -1488,52 +1308,11 @@
         <div class="empty-state" id="emptyState">
           <span class="material-symbols-rounded" aria-hidden="true">library_music</span>
           <p style="font-weight:700;font-size:1.05rem;color:var(--md-on-surface);margin-bottom:4px;">尚未加入任何檔案</p>
-          <p style="font-size:0.88rem;">拖放或選取 MP4 檔案後，即可在此自訂歌名、歌手、上傳或擷取專輯封面並轉換為 MP3。</p>
+          <p style="font-size:0.88rem;">拖放或選取 MP4 檔案後，即可在此自訂歌名、歌手、專輯封面並轉換為 MP3。</p>
         </div>
       </div>
     </section>
   </main>
-
-  <!-- Video Frame Picker Modal for Accurate Frame Extraction -->
-  <div class="modal-backdrop" id="framePickerModal" role="dialog" aria-modal="true" aria-labelledby="framePickerTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title" id="framePickerTitle">
-          <span class="material-symbols-rounded" style="color:var(--md-primary);">movie_filter</span>
-          挑選影片畫面作為專輯封面
-        </h3>
-        <button type="button" class="icon-pill-btn" id="closeFrameModalBtn" aria-label="關閉視窗">
-          <span class="material-symbols-rounded" style="font-size:20px;">close</span>
-        </button>
-      </div>
-
-      <div class="video-stage">
-        <video id="framePickerVideo" muted playsinline preload="auto"></video>
-      </div>
-
-      <div class="scrubber-controls">
-        <div class="scrubber-meta">
-          <span>拖動時間軸選擇欲擷取的畫面</span>
-          <span id="framePickerTimeReadout">00:00.0 / 00:00.0</span>
-        </div>
-        <input type="range" id="framePickerSlider" class="m3-slider" min="0" max="100" step="0.05" value="0" />
-        <div class="quick-jumps">
-          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.05">開頭 (5%)</button>
-          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.25">前段 (25%)</button>
-          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.50">中段 (50%)</button>
-          <button type="button" class="btn btn-outlined btn-sm" data-jump-pct="0.75">後段 (75%)</button>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outlined btn-sm" id="cancelFrameModalBtn">取消</button>
-        <button type="button" class="btn btn-filled btn-sm" id="confirmCaptureFrameBtn">
-          <span class="material-symbols-rounded" style="font-size:18px;">photo_camera</span>
-          擷取並嵌入此畫面
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- Shared Datalist for Music Genres -->
   <datalist id="genreSuggestions">
@@ -1549,9 +1328,6 @@
     <option value="Soundtrack 原聲帶"></option>
   </datalist>
 
-  <!-- Hidden Shared Cover Image Input (Decoupled from Track Cards for Reliable Triggering) -->
-  <input type="file" id="globalCoverFileInput" class="sr-only" accept="image/*" />
-
   <!-- Hidden Shared Audio Element for Instant Track Preview -->
   <audio id="previewAudio" preload="metadata"></audio>
 
@@ -1559,7 +1335,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <footer class="footer">
-    所有音訊解碼（Web Audio API）、MP3 編碼（LAME）及 ID3v2.3 標籤與封面寫入皆於您的裝置本地執行，確保最高隱私與速度。
+    所有音訊解碼（Web Audio API）、MP3 編碼（LAME）及 ID3v2.3 標籤寫入皆於您的裝置本地執行，確保最高隱私與速度。
   </footer>
 
   <script>
@@ -1579,17 +1355,13 @@
           fadeIn: false,
           fadeOut: false
         },
-        playingId: null,
-        isBatchConverting: false,
-        pendingCoverTrackId: null,
-        framePickerTrackId: null
+        playingId: null
       };
 
       const dom = {
         html: document.documentElement,
         dropzone: document.getElementById('dropzone'),
         fileInput: document.getElementById('fileInput'),
-        globalCoverFileInput: document.getElementById('globalCoverFileInput'),
         trackList: document.getElementById('trackList'),
         emptyState: document.getElementById('emptyState'),
         queueCount: document.getElementById('queueCount'),
@@ -1605,15 +1377,7 @@
         modeIcon: document.getElementById('modeIcon'),
         previewAudio: document.getElementById('previewAudio'),
         toast: document.getElementById('toast'),
-        liveStatus: document.getElementById('liveStatus'),
-        // Frame picker modal elements
-        framePickerModal: document.getElementById('framePickerModal'),
-        framePickerVideo: document.getElementById('framePickerVideo'),
-        framePickerSlider: document.getElementById('framePickerSlider'),
-        framePickerTimeReadout: document.getElementById('framePickerTimeReadout'),
-        closeFrameModalBtn: document.getElementById('closeFrameModalBtn'),
-        cancelFrameModalBtn: document.getElementById('cancelFrameModalBtn'),
-        confirmCaptureFrameBtn: document.getElementById('confirmCaptureFrameBtn')
+        liveStatus: document.getElementById('liveStatus')
       };
 
       /* ========================================================================
@@ -1627,7 +1391,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           dom.toast.classList.remove('show');
-        }, 3000);
+        }, 2800);
       }
 
       function escapeHtml(str) {
@@ -1640,9 +1404,12 @@
       }
 
       function sanitizeFilename(name) {
-        const cleaned = String(name || 'audio')
-          .replace(/[\\/:*?"<>|]/g, '_')
+        let cleaned = String(name || 'audio')
+          .replace(/[\\/:*?"<>|\u0000-\u001F\u007F]/g, '_')
+          .replace(/[. ]+$/g, '')
           .trim();
+        if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(cleaned)) cleaned = '_' + cleaned;
+        if (cleaned.length > 120) cleaned = cleaned.slice(0, 120).replace(/[. ]+$/g, '');
         return cleaned || 'audio';
       }
 
@@ -1653,15 +1420,14 @@
         return `${(bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
       }
 
-      function formatDuration(sec, withTenths = false) {
-        if (!Number.isFinite(sec) || sec < 0) return withTenths ? '00:00.0' : '00:00';
-        const m = Math.floor(sec / 60);
+      function formatDuration(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '00:00';
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
         const s = Math.floor(sec % 60);
-        if (withTenths) {
-          const tenths = Math.floor((sec % 1) * 10);
-          return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${tenths}`;
-        }
-        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        const mm = String(m).padStart(2, '0');
+        const ss = String(s).padStart(2, '0');
+        return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
       }
 
       function stripExtension(filename) {
@@ -1670,20 +1436,6 @@
 
       function yieldToMain() {
         return new Promise(resolve => setTimeout(resolve, 0));
-      }
-
-      function isVideoFile(file) {
-        return Boolean(
-          file &&
-          (file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v|ogv)$/i.test(file.name))
-        );
-      }
-
-      function isImageFile(file) {
-        return Boolean(
-          file &&
-          (file.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name))
-        );
       }
 
       /* ========================================================================
@@ -1746,7 +1498,7 @@
       });
 
       /* ========================================================================
-         4. Pure JavaScript ID3v2.3 Binary Tag & APIC Album Art Writer
+         4. Pure JavaScript ID3v2.3 Binary Tag Writer (Unicode UTF-16LE + APIC)
          ======================================================================== */
       function encodeSynchsafe(size) {
         return new Uint8Array([
@@ -1775,6 +1527,7 @@
         for (let i = 0; i < 4; i++) {
           header[i] = frameId.charCodeAt(i);
         }
+        // ID3v2.3 uses standard 32-bit big-endian integer for individual frame sizes
         const view = new DataView(header.buffer);
         view.setUint32(4, payload.length, false);
         header[8] = 0x00;
@@ -1796,6 +1549,7 @@
         const trimmed = String(comment ?? '').trim();
         if (!trimmed) return null;
         const utf16Bytes = encodeUtf16LEWithBom(trimmed);
+        // Encoding (1) + Language 'eng' (3) + Short desc BOM+null (4) + Text bytes
         const payload = new Uint8Array(1 + 3 + 4 + utf16Bytes.length);
         payload[0] = 0x01;
         payload[1] = 0x65; // 'e'
@@ -1849,7 +1603,7 @@
         }
 
         if (totalFramesBytes === 0) {
-          return new Blob([mp3RawBytes], { type: 'audio/mpeg' });
+          return new Blob(Array.isArray(mp3RawBytes) ? mp3RawBytes : [mp3RawBytes], { type: 'audio/mpeg' });
         }
 
         const id3Header = new Uint8Array(10);
@@ -1861,80 +1615,19 @@
         id3Header[5] = 0x00; // Flags
         id3Header.set(encodeSynchsafe(totalFramesBytes), 6);
 
-        return new Blob([id3Header, ...frameChunks, mp3RawBytes], { type: 'audio/mpeg' });
+        return new Blob([id3Header, ...frameChunks, ...(Array.isArray(mp3RawBytes) ? mp3RawBytes : [mp3RawBytes])], { type: 'audio/mpeg' });
       }
 
       /* ========================================================================
-         5. Image Upload Normalization & Reliable Video Frame Capture
+         5. Image Processing & Automatic Video Thumbnail Extraction
          ======================================================================== */
-      async function normalizeImageFileToCover(file) {
+      async function normalizeImageToJpegCover(imageSource) {
         return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-              try {
-                const maxDim = 800;
-                let w = img.naturalWidth || img.width;
-                let h = img.naturalHeight || img.height;
-                if (!w || !h) {
-                  reject(new Error('圖片尺寸無效'));
-                  return;
-                }
-                if (w > maxDim || h > maxDim) {
-                  if (w >= h) {
-                    h = Math.round((h * maxDim) / w);
-                    w = maxDim;
-                  } else {
-                    w = Math.round((w * maxDim) / h);
-                    h = maxDim;
-                  }
-                }
-                const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                // Fill white background first so transparent PNG/WebP images don't turn black in JPEG
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(0, 0, w, h);
-                ctx.drawImage(img, 0, 0, w, h);
-
-                canvas.toBlob(async blob => {
-                  if (!blob) {
-                    reject(new Error('圖片編碼失敗'));
-                    return;
-                  }
-                  const buf = await blob.arrayBuffer();
-                  resolve({
-                    dataUrl: canvas.toDataURL('image/jpeg', 0.9),
-                    bytes: new Uint8Array(buf),
-                    mime: 'image/jpeg'
-                  });
-                }, 'image/jpeg', 0.9);
-              } catch (err) {
-                reject(err);
-              }
-            };
-            img.onerror = () => reject(new Error('無法解碼此圖片格式'));
-            img.src = reader.result;
-          };
-          reader.onerror = () => reject(new Error('無法讀取圖片檔案'));
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function captureCanvasFromVideoElement(videoEl) {
-        return new Promise(resolve => {
-          try {
-            const vw = videoEl.videoWidth;
-            const vh = videoEl.videoHeight;
-            if (!vw || !vh) {
-              resolve(null);
-              return;
-            }
+          const img = new Image();
+          img.onload = () => {
             const maxDim = 800;
-            let w = vw;
-            let h = vh;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
             if (w > maxDim || h > maxDim) {
               if (w >= h) {
                 h = Math.round((h * maxDim) / w);
@@ -1948,369 +1641,257 @@
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#111111';
+            ctx.fillStyle = '#ffffff'; // transparent PNG -> white, not black JPEG
             ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(videoEl, 0, 0, w, h);
-
+            ctx.drawImage(img, 0, 0, w, h);
             canvas.toBlob(async blob => {
-              if (!blob) {
-                resolve(null);
-                return;
-              }
+              if (!blob) return reject(new Error('圖片轉換失敗'));
               const buf = await blob.arrayBuffer();
               resolve({
-                dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+                dataUrl: canvas.toDataURL('image/jpeg', 0.88),
                 bytes: new Uint8Array(buf),
                 mime: 'image/jpeg'
               });
-            }, 'image/jpeg', 0.9);
-          } catch {
-            resolve(null);
-          }
+            }, 'image/jpeg', 0.88);
+          };
+          img.onerror = () => reject(new Error('無法讀取圖片檔案'));
+          img.src = imageSource;
         });
       }
 
-      async function extractVideoFrameCover(videoUrl, explicitTime = null) {
+      async function extractVideoFrameCover(videoUrl) {
         return new Promise(resolve => {
-          // Attach off-screen to DOM so Chromium/WebKit hardware decoders decode real pixels
-          const hiddenHost = document.createElement('div');
-          hiddenHost.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:16px;height:16px;opacity:0.001;pointer-events:none;overflow:hidden;';
           const video = document.createElement('video');
           video.muted = true;
           video.playsInline = true;
-          video.preload = 'auto';
-          hiddenHost.appendChild(video);
-          document.body.appendChild(hiddenHost);
+          video.preload = 'metadata';
 
-          let settled = false;
-          const finish = result => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            video.pause();
+          const cleanup = () => {
             video.removeAttribute('src');
             video.load();
-            hiddenHost.remove();
-            resolve(result);
           };
 
-          const timer = setTimeout(() => finish(null), 15000);
+          const timer = setTimeout(() => {
+            cleanup();
+            resolve(null);
+          }, 4500);
 
-          const grabDecodedFrame = () => {
-            const performDraw = async () => {
-              const cover = await captureCanvasFromVideoElement(video);
-              finish(cover);
-            };
-
-            if (typeof video.requestVideoFrameCallback === 'function') {
-              let fallback = setTimeout(performDraw, 300);
-              video.requestVideoFrameCallback(() => {
-                clearTimeout(fallback);
-                performDraw();
-              });
-            } else {
-              requestAnimationFrame(() => setTimeout(performDraw, 90));
-            }
-          };
-
-          video.addEventListener('loadeddata', () => {
+          video.onloadedmetadata = () => {
             if (!video.videoWidth || !video.videoHeight) {
-              finish(null);
+              clearTimeout(timer);
+              cleanup();
+              resolve(null);
               return;
             }
-            const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
-            let targetTime = 0;
-            if (explicitTime !== null && Number.isFinite(explicitTime)) {
-              targetTime = dur > 0 ? Math.min(Math.max(0, explicitTime), Math.max(0, dur - 0.05)) : Math.max(0, explicitTime);
-            } else if (dur > 0.25) {
-              targetTime = Math.min(2.0, Math.max(0.15, dur * 0.15));
-            }
+            const targetTime = Math.min(1.5, Math.max(0.1, (video.duration || 1) * 0.15));
+            video.currentTime = targetTime;
+          };
 
-            if (targetTime <= 0.02 || Math.abs(video.currentTime - targetTime) < 0.02) {
-              grabDecodedFrame();
-            } else {
-              video.addEventListener('seeked', grabDecodedFrame, { once: true });
-              try {
-                video.currentTime = targetTime;
-              } catch {
-                grabDecodedFrame();
+          video.onseeked = () => {
+            try {
+              const maxDim = 640;
+              let w = video.videoWidth;
+              let h = video.videoHeight;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
               }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(video, 0, 0, w, h);
+              canvas.toBlob(async blob => {
+                clearTimeout(timer);
+                cleanup();
+                if (!blob) return resolve(null);
+                const buf = await blob.arrayBuffer();
+                resolve({
+                  dataUrl: canvas.toDataURL('image/jpeg', 0.85),
+                  bytes: new Uint8Array(buf),
+                  mime: 'image/jpeg'
+                });
+              }, 'image/jpeg', 0.85);
+            } catch {
+              clearTimeout(timer);
+              cleanup();
+              resolve(null);
             }
-          }, { once: true });
+          };
 
-          video.addEventListener('error', () => finish(null), { once: true });
+          video.onerror = () => {
+            clearTimeout(timer);
+            cleanup();
+            resolve(null);
+          };
+
           video.src = videoUrl;
-          video.load();
         });
       }
 
-      async function applyCoverToTrack(track, coverObj, notifyMsg = '已更新專輯封面並嵌入 ID3 標籤') {
-        track.cover = coverObj;
-        updateTrackCoverUI(track);
-        if (track.status === 'done' && track.mp3RawBytes) {
-          finalizeTrackOutput(track);
-        }
-        if (notifyMsg) {
-          showToast(notifyMsg);
-        }
-      }
-
       /* ========================================================================
-         6. Interactive Video Frame Picker Modal
+         6. Client-Side Audio Decoding & LAME MP3 Encoding Pipeline
          ======================================================================== */
-      function openFramePickerModal(track) {
-        if (!track || !isVideoFile(track.file)) return;
-        state.framePickerTrackId = track.id;
-
-        const vid = dom.framePickerVideo;
-        vid.src = track.sourceUrl;
-        vid.load();
-
-        dom.framePickerSlider.value = '0';
-        dom.framePickerTimeReadout.textContent = '載入影片中...';
-        dom.framePickerModal.classList.add('open');
-
-        vid.onloadedmetadata = () => {
-          const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 0;
-          dom.framePickerSlider.max = dur > 0 ? dur.toFixed(2) : '0';
-          const initialTime = dur > 0.25 ? Math.min(2.0, dur * 0.15) : 0;
-          vid.currentTime = initialTime;
-          dom.framePickerSlider.value = initialTime.toFixed(2);
-          dom.framePickerTimeReadout.textContent = `${formatDuration(initialTime, true)} / ${formatDuration(dur, true)}`;
-        };
+      // Convert only one encoder block at a time: a 1-hour stereo file would
+      // otherwise need ~600MB of Int16 PCM on top of the decoded Float32 buffer.
+      function floatBlockTo16BitPCM(src, start, length, out) {
+        for (let i = 0; i < length; i++) {
+          const v = src[start + i];
+          const clamped = v > 1 ? 1 : (v < -1 ? -1 : v);
+          out[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7FFF;
+        }
+        return length === out.length ? out : out.subarray(0, length);
       }
 
-      function closeFramePickerModal() {
-        dom.framePickerModal.classList.remove('open');
-        dom.framePickerVideo.pause();
-        dom.framePickerVideo.removeAttribute('src');
-        dom.framePickerVideo.load();
-        state.framePickerTrackId = null;
-      }
-
-      dom.framePickerSlider.addEventListener('input', () => {
-        const vid = dom.framePickerVideo;
-        const val = Number(dom.framePickerSlider.value);
-        if (Number.isFinite(val)) {
-          vid.currentTime = val;
-          dom.framePickerTimeReadout.textContent = `${formatDuration(val, true)} / ${formatDuration(vid.duration || 0, true)}`;
+      let lameLoadPromise = null;
+      function ensureLame() {
+        if (window.lamejs) return Promise.resolve();
+        if (!lameLoadPromise) {
+          lameLoadPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/lamejs@1.2.1/lame.min.js';
+            script.onload = () => window.lamejs ? resolve() : reject(new Error('MP3 編碼引擎載入失敗'));
+            script.onerror = () => { lameLoadPromise = null; reject(new Error('MP3 編碼引擎 (lamejs) 載入失敗，請確認網路後重試')); };
+            document.head.appendChild(script);
+          });
         }
-      });
-
-      document.querySelectorAll('[data-jump-pct]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const vid = dom.framePickerVideo;
-          const dur = vid.duration || 0;
-          if (dur <= 0) return;
-          const target = dur * Number(btn.dataset.jumpPct);
-          vid.currentTime = target;
-          dom.framePickerSlider.value = target.toFixed(2);
-          dom.framePickerTimeReadout.textContent = `${formatDuration(target, true)} / ${formatDuration(dur, true)}`;
-        });
-      });
-
-      dom.confirmCaptureFrameBtn.addEventListener('click', async () => {
-        const track = state.tracks.find(t => t.id === state.framePickerTrackId);
-        if (!track) {
-          closeFramePickerModal();
-          return;
-        }
-        const vid = dom.framePickerVideo;
-        let cover = await captureCanvasFromVideoElement(vid);
-        if (!cover) {
-          cover = await extractVideoFrameCover(track.sourceUrl, vid.currentTime || 0);
-        }
-        if (cover) {
-          await applyCoverToTrack(track, cover, '已擷取所選影片畫面並嵌入專輯封面！');
-          closeFramePickerModal();
-        } else {
-          showToast('無法擷取此影格，請嘗試拖動時間軸至其他位置');
-        }
-      });
-
-      dom.closeFrameModalBtn.addEventListener('click', closeFramePickerModal);
-      dom.cancelFrameModalBtn.addEventListener('click', closeFramePickerModal);
-      dom.framePickerModal.addEventListener('click', e => {
-        if (e.target === dom.framePickerModal) {
-          closeFramePickerModal();
-        }
-      });
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && dom.framePickerModal.classList.contains('open')) {
-          closeFramePickerModal();
-        }
-      });
-
-      /* ========================================================================
-         7. Client-Side Audio Decoding & LAME MP3 Encoding Pipeline
-         ======================================================================== */
-      function floatTo16BitPCM(float32Array) {
-        const int16 = new Int16Array(float32Array.length);
-        for (let i = 0; i < float32Array.length; i++) {
-          const s = Math.max(-1, Math.min(1, float32Array[i]));
-          int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-        }
-        return int16;
+        return lameLoadPromise;
       }
 
       async function convertTrackToMp3(track) {
-        if (typeof window.lamejs === 'undefined') {
-          throw new Error('MP3 編碼引擎 (lamejs) 尚未載入，請確認網路連線後重新整理。');
-        }
-        if (track.status === 'decoding' || track.status === 'encoding') return;
-
-        const targetBitrate = state.settings.bitrate;
-        const targetRate = state.settings.sampleRate;
-        const targetChannels = state.settings.channels;
-
-        track.status = 'decoding';
-        track.progress = 8;
-        track.errorMsg = '';
-        updateTrackCardUI(track);
-        refreshGlobalControls();
-
-        // Step 1: Decode audio stream from MP4/media file via Web Audio API
-        const arrayBuffer = await track.file.arrayBuffer();
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const audioCtx = new AudioCtx();
-        let decodedBuffer;
+        if (track.converting) return;
+        track.converting = true;
+        track.cancelRequested = false;
+        // Snapshot settings: changing bitrate mid-batch must not mislabel output.
+        const settings = { ...state.settings };
+        track.convertedSettings = settings;
         try {
-          decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+          await ensureLame();
+          track.status = 'decoding';
+          track.progress = 8;
+          track.errorMsg = '';
+          updateTrackCardUI(track);
+          refreshGlobalControls();
+
+          const arrayBuffer = await track.file.arrayBuffer();
+          if (track.cancelRequested) throw new Error('__cancelled__');
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) throw new Error('此瀏覽器不支援 Web Audio 解碼');
+          const audioCtx = new AudioCtx();
+          let decodedBuffer;
+          try {
+            decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+          } catch {
+            throw new Error('無法解碼此檔案：可能沒有音軌、格式不支援或檔案損壞');
+          } finally {
+            await audioCtx.close().catch(() => {});
+          }
+          if (!decodedBuffer || decodedBuffer.length === 0) throw new Error('此檔案沒有可轉換的音訊內容');
+          if (track.cancelRequested) throw new Error('__cancelled__');
+
+          track.duration = decodedBuffer.duration;
+          track.progress = 22;
+          updateTrackCardUI(track);
+
+          // Skip the offline render entirely when nothing would change:
+          // it duplicates the whole decoded buffer in memory.
+          const needsRender = decodedBuffer.sampleRate !== settings.sampleRate
+            || decodedBuffer.numberOfChannels !== settings.channels
+            || settings.gain !== 1 || settings.fadeIn || settings.fadeOut;
+          let renderedBuffer = decodedBuffer;
+          if (needsRender) {
+            const targetLength = Math.max(1, Math.ceil(decodedBuffer.duration * settings.sampleRate));
+            const offlineCtx = new OfflineAudioContext(settings.channels, targetLength, settings.sampleRate);
+            const source = offlineCtx.createBufferSource();
+            source.buffer = decodedBuffer;
+            const gainNode = offlineCtx.createGain();
+            const dur = decodedBuffer.duration;
+            gainNode.gain.setValueAtTime(settings.gain, 0);
+            if (settings.fadeIn && dur > 2.2) {
+              gainNode.gain.setValueAtTime(0.001, 0);
+              gainNode.gain.linearRampToValueAtTime(settings.gain, 2.0);
+            }
+            if (settings.fadeOut && dur > 2.2) {
+              gainNode.gain.setValueAtTime(settings.gain, Math.max(0, dur - 2.0));
+              gainNode.gain.linearRampToValueAtTime(0.001, dur);
+            }
+            source.connect(gainNode);
+            gainNode.connect(offlineCtx.destination);
+            source.start(0);
+            renderedBuffer = await offlineCtx.startRendering();
+          }
+          if (track.cancelRequested) throw new Error('__cancelled__');
+
+          track.status = 'encoding';
+          track.progress = 35;
+          updateTrackCardUI(track);
+
+          const left = renderedBuffer.getChannelData(0);
+          const right = settings.channels === 2
+            ? renderedBuffer.getChannelData(renderedBuffer.numberOfChannels > 1 ? 1 : 0)
+            : null;
+          const encoder = new window.lamejs.Mp3Encoder(settings.channels, settings.sampleRate, settings.bitrate);
+          const mp3Chunks = [];
+          const blockSize = 1152;
+          const totalSamples = left.length;
+          const leftBlock = new Int16Array(blockSize);
+          const rightBlock = new Int16Array(blockSize);
+          let lastYield = performance.now();
+
+          for (let i = 0; i < totalSamples; i += blockSize) {
+            const len = Math.min(blockSize, totalSamples - i);
+            const l = floatBlockTo16BitPCM(left, i, len, leftBlock);
+            const mp3buf = right
+              ? encoder.encodeBuffer(l, floatBlockTo16BitPCM(right, i, len, rightBlock))
+              : encoder.encodeBuffer(l);
+            if (mp3buf.length > 0) mp3Chunks.push(new Uint8Array(mp3buf));
+            // Yield on a time budget, not a block count, so the UI (and the
+            // cancel button) stays responsive on slow phones too.
+            if (performance.now() - lastYield > 24) {
+              if (track.cancelRequested) throw new Error('__cancelled__');
+              track.progress = Math.min(95, Math.round(35 + (i / totalSamples) * 60));
+              updateTrackCardUI(track);
+              await yieldToMain();
+              lastYield = performance.now();
+            }
+          }
+          const endBuf = encoder.flush();
+          if (endBuf.length > 0) mp3Chunks.push(new Uint8Array(endBuf));
+
+          // Keep chunks as Blob parts; no extra full-size copy for tag rewrites.
+          track.mp3Chunks = mp3Chunks;
+          finalizeTrackOutput(track);
         } finally {
-          await audioCtx.close().catch(() => {});
+          track.converting = false;
+          refreshGlobalControls();
         }
-
-        track.duration = decodedBuffer.duration;
-        track.progress = 22;
-        updateTrackCardUI(track);
-
-        // Step 2: Resample, mix channels, and apply gain / fade via OfflineAudioContext
-        const targetLength = Math.max(1, Math.ceil(decodedBuffer.duration * targetRate));
-        const offlineCtx = new OfflineAudioContext(targetChannels, targetLength, targetRate);
-
-        const source = offlineCtx.createBufferSource();
-        source.buffer = decodedBuffer;
-
-        const gainNode = offlineCtx.createGain();
-        const baseGain = state.settings.gain;
-        const dur = decodedBuffer.duration;
-
-        gainNode.gain.setValueAtTime(baseGain, 0);
-
-        if (state.settings.fadeIn && dur > 2.2) {
-          gainNode.gain.setValueAtTime(0.001, 0);
-          gainNode.gain.linearRampToValueAtTime(baseGain, 2.0);
-        }
-        if (state.settings.fadeOut && dur > 2.2) {
-          gainNode.gain.setValueAtTime(baseGain, Math.max(0, dur - 2.0));
-          gainNode.gain.linearRampToValueAtTime(0.001, dur);
-        }
-
-        source.connect(gainNode);
-        gainNode.connect(offlineCtx.destination);
-        source.start(0);
-
-        const renderedBuffer = await offlineCtx.startRendering();
-
-        track.status = 'encoding';
-        track.progress = 35;
-        updateTrackCardUI(track);
-
-        // Step 3: Encode PCM to MP3 using lamejs in non-blocking chunks
-        const leftPCM = floatTo16BitPCM(renderedBuffer.getChannelData(0));
-        const rightPCM = targetChannels === 2
-          ? floatTo16BitPCM(renderedBuffer.getChannelData(renderedBuffer.numberOfChannels > 1 ? 1 : 0))
-          : null;
-
-        const encoder = new window.lamejs.Mp3Encoder(targetChannels, targetRate, targetBitrate);
-        const mp3Chunks = [];
-        const blockSize = 1152;
-        const totalSamples = leftPCM.length;
-        let blockCounter = 0;
-
-        for (let i = 0; i < totalSamples; i += blockSize) {
-          const leftChunk = leftPCM.subarray(i, i + blockSize);
-          let mp3buf;
-          if (targetChannels === 2) {
-            const rightChunk = rightPCM.subarray(i, i + blockSize);
-            mp3buf = encoder.encodeBuffer(leftChunk, rightChunk);
-          } else {
-            mp3buf = encoder.encodeBuffer(leftChunk);
-          }
-          if (mp3buf.length > 0) {
-            mp3Chunks.push(new Uint8Array(mp3buf));
-          }
-
-          blockCounter++;
-          if (blockCounter % 45 === 0) {
-            const ratio = i / totalSamples;
-            track.progress = Math.min(95, Math.round(35 + ratio * 60));
-            updateTrackCardUI(track);
-            await yieldToMain();
-          }
-        }
-
-        const endBuf = encoder.flush();
-        if (endBuf.length > 0) {
-          mp3Chunks.push(new Uint8Array(endBuf));
-        }
-
-        const totalMp3Len = mp3Chunks.reduce((acc, c) => acc + c.length, 0);
-        const mp3RawBytes = new Uint8Array(totalMp3Len);
-        let writeOffset = 0;
-        for (const chunk of mp3Chunks) {
-          mp3RawBytes.set(chunk, writeOffset);
-          writeOffset += chunk.length;
-        }
-
-        track.mp3RawBytes = mp3RawBytes;
-        track.convertedBitrate = targetBitrate;
-        finalizeTrackOutput(track);
       }
 
       function finalizeTrackOutput(track) {
-        if (!track.mp3RawBytes) return;
-        const wasPlayingThis = state.playingId === track.id && !dom.previewAudio.paused;
-        const prevTime = wasPlayingThis ? dom.previewAudio.currentTime : 0;
-
-        if (track.mp3Url) {
-          URL.revokeObjectURL(track.mp3Url);
-        }
-        const taggedBlob = buildTaggedMp3Blob(track.mp3RawBytes, track.tags, track.cover);
+        if (!track.mp3Chunks) return;
+        const rawParts = track.mp3Chunks;
+        const taggedBlob = buildTaggedMp3Blob(rawParts, track.tags, track.cover);
+        const oldUrl = track.mp3Url;
         track.mp3Blob = taggedBlob;
         track.mp3Url = URL.createObjectURL(taggedBlob);
+        // Revoking the URL that is currently playing kills preview playback.
+        if (oldUrl && !(state.playingId === track.id && dom.previewAudio.src === oldUrl)) {
+          URL.revokeObjectURL(oldUrl);
+        }
         track.status = 'done';
         track.progress = 100;
-
-        if (wasPlayingThis) {
-          dom.previewAudio.src = track.mp3Url;
-          dom.previewAudio.currentTime = prevTime;
-          dom.previewAudio.play().catch(() => {});
-        }
-
         updateTrackCardUI(track);
         refreshGlobalControls();
       }
 
       /* ========================================================================
-         8. File Ingestion & Queue Management
+         7. File Ingestion & Queue Management
          ======================================================================== */
-      function probeMediaDuration(track) {
-        const probe = document.createElement('audio');
-        probe.preload = 'metadata';
-        probe.onloadedmetadata = () => {
-          if (Number.isFinite(probe.duration) && probe.duration > 0) {
-            track.duration = probe.duration;
-            const timeEl = document.getElementById(`time-${track.id}`);
-            if (timeEl && state.playingId !== track.id) {
-              timeEl.textContent = `00:00 / ${formatDuration(track.duration)}`;
-            }
-          }
-          probe.removeAttribute('src');
-        };
-        probe.src = track.sourceUrl;
-      }
-
       async function addFiles(fileList) {
         const files = Array.from(fileList || []);
         if (!files.length) return;
@@ -2319,6 +1900,11 @@
         let addedCount = 0;
 
         for (const file of files) {
+          if (file.size === 0) { showToast(`略過空檔案：${file.name}`); continue; }
+          if (state.tracks.some(t => t.file.name === file.name && t.file.size === file.size && t.file.lastModified === file.lastModified)) {
+            showToast(`已在佇列中，略過重複檔案：${file.name}`); continue;
+          }
+          if (file.size > 300 * 1024 * 1024) showToast(`提醒：${file.name} 超過 300MB，手機瀏覽器可能因記憶體不足轉換失敗`);
           if (!file.type.startsWith('video/') && !file.type.startsWith('audio/') && !/\.(mp4|m4a|mov|webm|mkv|avi|wav|ogg|flac|aac)$/i.test(file.name)) {
             showToast(`略過不支援的檔案：${file.name}`);
             continue;
@@ -2336,8 +1922,10 @@
             status: 'idle',
             progress: 0,
             errorMsg: '',
-            convertedBitrate: null,
-            mp3RawBytes: null,
+            mp3Chunks: null,
+            converting: false,
+            cancelRequested: false,
+            convertedSettings: null,
             mp3Blob: null,
             mp3Url: null,
             cover: null,
@@ -2354,10 +1942,9 @@
 
           state.tracks.push(track);
           addedCount++;
-          probeMediaDuration(track);
 
-          // Automatically capture default video frame thumbnail in background
-          if (isVideoFile(file)) {
+          // Extract duration & default cover thumbnail asynchronously for video files
+          if (file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv)$/i.test(file.name)) {
             extractVideoFrameCover(sourceUrl).then(cover => {
               if (cover && !track.cover) {
                 track.cover = cover;
@@ -2370,19 +1957,12 @@
         if (addedCount > 0) {
           renderTrackList();
           refreshGlobalControls();
-          showToast(`已加入 ${addedCount} 個檔案，可編輯標籤、上傳或擷取封面並轉換`);
+          showToast(`已加入 ${addedCount} 個檔案，可編輯標籤或直接開始轉換`);
         }
       }
 
-      // Prevent browser from navigating away if files are dropped outside dropzones
-      window.addEventListener('dragover', e => {
-        e.preventDefault();
-      });
-      window.addEventListener('drop', e => {
-        e.preventDefault();
-      });
-
-      // Main Dropzone events
+      // Dropzone events
+      dom.fileInput.addEventListener('click', e => e.stopPropagation());
       dom.dropzone.addEventListener('click', () => dom.fileInput.click());
       dom.dropzone.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -2418,44 +1998,18 @@
         }
       });
 
-      // Global Cover File Input Handler
-      function triggerCoverUploadForTrack(trackId) {
-        state.pendingCoverTrackId = trackId;
-        dom.globalCoverFileInput.value = '';
-        dom.globalCoverFileInput.click();
-      }
-
-      dom.globalCoverFileInput.addEventListener('change', async e => {
-        const imgFile = e.target.files && e.target.files[0];
-        const trackId = state.pendingCoverTrackId;
-        state.pendingCoverTrackId = null;
-        if (!imgFile || !trackId) return;
-
-        const track = state.tracks.find(t => t.id === trackId);
-        if (!track) return;
-
-        try {
-          const normalized = await normalizeImageFileToCover(imgFile);
-          await applyCoverToTrack(track, normalized, '已上傳專輯封面並嵌入 ID3 標籤！');
-        } catch (err) {
-          showToast(err.message || '封面圖片處理失敗');
-        }
-        dom.globalCoverFileInput.value = '';
-      });
-
       /* ========================================================================
-         9. Rendering & Interactive Track Card Bindings
+         8. Rendering & Interactive Track Card Bindings
          ======================================================================== */
       function refreshGlobalControls() {
         const total = state.tracks.length;
-        const isWorking = state.isBatchConverting || state.tracks.some(t => t.status === 'decoding' || t.status === 'encoding');
         const hasPending = state.tracks.some(t => t.status === 'idle' || t.status === 'error');
         const hasDone = state.tracks.some(t => t.status === 'done');
 
         dom.queueCount.textContent = `${total} 個檔案`;
-        dom.convertAllBtn.disabled = isWorking || !hasPending;
-        dom.downloadZipBtn.disabled = isWorking || !hasDone;
-        dom.clearAllBtn.disabled = isWorking || total === 0;
+        dom.convertAllBtn.disabled = !hasPending || state.tracks.some(t => t.converting);
+        dom.downloadZipBtn.disabled = !hasDone;
+        dom.clearAllBtn.disabled = total === 0;
       }
 
       function renderTrackList() {
@@ -2466,24 +2020,22 @@
         }
 
         dom.trackList.innerHTML = state.tracks.map(track => {
-          const isVideo = isVideoFile(track.file);
-          const hasCover = Boolean(track.cover);
-          const isCurrentlyPlaying = state.playingId === track.id && !dom.previewAudio.paused;
-          const coverHtml = hasCover
+          const isVideo = track.file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv)$/i.test(track.file.name);
+          const coverHtml = track.cover
             ? `<img src="${track.cover.dataUrl}" alt="${escapeHtml(track.tags.title)} 專輯封面" />`
-            : `<span class="material-symbols-rounded" style="font-size:34px;">add_photo_alternate</span>
-               <span class="cover-empty-hint">上傳或拖放封面</span>`;
+            : `<span class="material-symbols-rounded" style="font-size:38px;">album</span>`;
 
           return `
             <article class="track-card" id="card-${track.id}">
               <div class="track-main-row">
-                <!-- Album Art Cover Uploader (Click, Keyboard, or Drag & Drop Image) -->
-                <div class="cover-box ${hasCover ? 'has-cover' : ''}" tabindex="0" role="button" data-action="pick-cover" data-id="${track.id}" title="點擊或拖放圖片以設定專輯封面" aria-label="設定 ${escapeHtml(track.tags.title)} 的專輯封面">
+                <!-- Album Art Cover Uploader -->
+                <div class="cover-box" tabindex="0" role="button" data-action="pick-cover" data-id="${track.id}" title="點擊或拖放圖片以設定專輯封面" aria-label="設定 ${escapeHtml(track.tags.title)} 的專輯封面">
                   ${coverHtml}
                   <div class="cover-overlay">
-                    <span class="material-symbols-rounded" style="font-size:20px;">upload_file</span>
-                    <span>上傳圖片</span>
+                    <span class="material-symbols-rounded" style="font-size:20px;">add_photo_alternate</span>
+                    <span>更換封面</span>
                   </div>
+                  <input type="file" class="sr-only" data-cover-input="${track.id}" />
                 </div>
 
                 <!-- File Info & Mini Preview Player -->
@@ -2494,19 +2046,15 @@
                     <span class="spec-badge" id="mp3size-${track.id}" style="${track.mp3Blob ? '' : 'display:none;'}">
                       MP3：${track.mp3Blob ? formatBytes(track.mp3Blob.size) : ''}
                     </span>
-                    <span class="cover-status-badge" id="coverbadge-${track.id}" style="${hasCover ? '' : 'display:none;'}">
-                      <span class="material-symbols-rounded" style="font-size:14px;">image</span>
-                      封面已就緒
-                    </span>
                     <span class="status-badge status-idle" id="status-${track.id}">等待轉換</span>
                   </div>
 
                   <div class="mini-player">
                     <button type="button" class="play-mini-btn" data-action="toggle-play" data-id="${track.id}" aria-label="試聽音訊">
-                      <span class="material-symbols-rounded" style="font-size:18px;" id="playicon-${track.id}">${isCurrentlyPlaying ? 'pause' : 'play_arrow'}</span>
+                      <span class="material-symbols-rounded" style="font-size:18px;" id="playicon-${track.id}">play_arrow</span>
                     </button>
                     <input type="range" class="seek-bar" id="seek-${track.id}" min="0" max="100" value="0" step="0.1" aria-label="音訊播放進度" />
-                    <span class="time-label" id="time-${track.id}">00:00 / ${formatDuration(track.duration)}</span>
+                    <span class="time-label" id="time-${track.id}">00:00 / 00:00</span>
                   </div>
                 </div>
 
@@ -2536,26 +2084,18 @@
                 <div class="tag-editor-header">
                   <div class="tag-editor-title">
                     <span class="material-symbols-rounded" style="font-size:19px;">sell</span>
-                    ID3v2.3 音樂標籤與封面編輯
+                    ID3v2.3 音樂標籤編輯
                   </div>
                   <div class="tag-tools">
-                    <button type="button" class="btn btn-outlined btn-sm" data-action="pick-cover" data-id="${track.id}">
-                      <span class="material-symbols-rounded" style="font-size:16px;">add_photo_alternate</span>
-                      上傳專輯圖片
-                    </button>
                     ${isVideo ? `
-                      <button type="button" class="btn btn-outlined btn-sm" data-action="open-frame-picker" data-id="${track.id}">
+                      <button type="button" class="btn btn-outlined btn-sm" data-action="grab-frame" data-id="${track.id}">
                         <span class="material-symbols-rounded" style="font-size:16px;">movie_filter</span>
-                        取影片畫面為封面
+                        擷取影片畫面為封面
                       </button>
                     ` : ''}
-                    <button type="button" class="btn btn-danger-outlined btn-sm" id="removecover-${track.id}" data-action="remove-cover" data-id="${track.id}" style="${hasCover ? '' : 'display:none;'}">
-                      <span class="material-symbols-rounded" style="font-size:16px;">hide_image</span>
-                      移除封面
-                    </button>
                     <button type="button" class="btn btn-tonal btn-sm" data-action="apply-all-tags" data-id="${track.id}" title="將此曲目的歌手、專輯、年份、曲風與封面套用至所有佇列檔案">
                       <span class="material-symbols-rounded" style="font-size:16px;">content_copy</span>
-                      套用資訊至全部
+                      套用專輯資訊至全部
                     </button>
                   </div>
                 </div>
@@ -2595,40 +2135,27 @@
           `;
         }).join('');
 
+        // Sync dynamic status & cover states for each rendered card
         for (const track of state.tracks) {
           updateTrackCardUI(track);
         }
       }
 
       function updateTrackCoverUI(track) {
-        const box = document.querySelector(`.cover-box[data-id="${track.id}"]`);
-        const badge = document.getElementById(`coverbadge-${track.id}`);
-        const removeBtn = document.getElementById(`removecover-${track.id}`);
+        const box = document.querySelector(`[data-action="pick-cover"][data-id="${track.id}"]`);
         if (!box) return;
-
+        const existingImg = box.querySelector('img');
+        const existingIcon = box.querySelector('.material-symbols-rounded:not(.cover-overlay *)');
         if (track.cover) {
-          box.classList.add('has-cover');
-          box.innerHTML = `
-            <img src="${track.cover.dataUrl}" alt="${escapeHtml(track.tags.title)} 專輯封面" />
-            <div class="cover-overlay">
-              <span class="material-symbols-rounded" style="font-size:20px;">upload_file</span>
-              <span>更換圖片</span>
-            </div>
-          `;
-          if (badge) badge.style.display = 'inline-flex';
-          if (removeBtn) removeBtn.style.display = 'inline-flex';
-        } else {
-          box.classList.remove('has-cover');
-          box.innerHTML = `
-            <span class="material-symbols-rounded" style="font-size:34px;">add_photo_alternate</span>
-            <span class="cover-empty-hint">上傳或拖放封面</span>
-            <div class="cover-overlay">
-              <span class="material-symbols-rounded" style="font-size:20px;">upload_file</span>
-              <span>上傳圖片</span>
-            </div>
-          `;
-          if (badge) badge.style.display = 'none';
-          if (removeBtn) removeBtn.style.display = 'none';
+          if (existingIcon) existingIcon.remove();
+          if (existingImg) {
+            existingImg.src = track.cover.dataUrl;
+          } else {
+            const img = document.createElement('img');
+            img.src = track.cover.dataUrl;
+            img.alt = `${track.tags.title} 專輯封面`;
+            box.insertBefore(img, box.firstChild);
+          }
         }
       }
 
@@ -2645,32 +2172,34 @@
           statusEl.classList.add('status-idle');
           statusEl.textContent = '等待轉換';
           progWrap.classList.remove('active');
-        } else if (track.status === 'decoding') {
+          actionsEl.innerHTML = `
+            <button type="button" class="btn btn-filled btn-sm" data-action="convert-one" data-id="${track.id}">
+              <span class="material-symbols-rounded" style="font-size:18px;">sync</span>
+              轉換 MP3
+            </button>
+            <button type="button" class="icon-pill-btn" data-action="remove" data-id="${track.id}" title="移除此項目" aria-label="移除 ${escapeHtml(track.file.name)}">
+              <span class="material-symbols-rounded" style="font-size:18px;">close</span>
+            </button>`;
+        } else if (track.status === 'decoding' || track.status === 'encoding') {
+          if (!actionsEl.querySelector('[data-action="cancel"]')) actionsEl.innerHTML = `
+            <button type="button" class="btn btn-outlined btn-sm" data-action="cancel" data-id="${track.id}">
+              <span class="material-symbols-rounded" style="font-size:18px;">stop_circle</span>
+              取消轉換
+            </button>`;
+          if (track.status === 'decoding') {
           statusEl.classList.add('status-working');
           statusEl.textContent = `解碼音軌中 (${track.progress}%)`;
           progWrap.classList.add('active');
           progFill.style.width = `${track.progress}%`;
-          actionsEl.innerHTML = `
-            <button type="button" class="btn btn-filled btn-sm" disabled>
-              <span class="material-symbols-rounded" style="font-size:18px;">hourglass_top</span>
-              解碼中...
-            </button>
-          `;
         } else if (track.status === 'encoding') {
           statusEl.classList.add('status-working');
           statusEl.textContent = `編碼 MP3 中 (${track.progress}%)`;
           progWrap.classList.add('active');
           progFill.style.width = `${track.progress}%`;
-          actionsEl.innerHTML = `
-            <button type="button" class="btn btn-filled btn-sm" disabled>
-              <span class="material-symbols-rounded" style="font-size:18px;">graphic_eq</span>
-              編碼中 ${track.progress}%
-            </button>
-          `;
+          }
         } else if (track.status === 'done') {
-          const usedBitrate = track.convertedBitrate || state.settings.bitrate;
           statusEl.classList.add('status-done');
-          statusEl.textContent = `轉換完成 · ${usedBitrate} kbps`;
+          statusEl.textContent = `轉換完成 · ${(track.convertedSettings || state.settings).bitrate} kbps`;
           progWrap.classList.remove('active');
           if (track.mp3Blob && mp3SizeEl) {
             mp3SizeEl.style.display = 'inline-block';
@@ -2707,7 +2236,7 @@
       }
 
       /* ========================================================================
-         10. Event Delegation for Track Cards, Tag Inputs & Cover Drag-and-Drop
+         9. Event Delegation for Track Cards, Tag Inputs & Cover Art
          ======================================================================== */
       dom.trackList.addEventListener('input', e => {
         const target = e.target;
@@ -2716,70 +2245,44 @@
           if (!track) return;
           track.tags[target.dataset.tag] = target.value;
 
-          if (track.status === 'done' && track.mp3RawBytes) {
-            finalizeTrackOutput(track);
+          // Re-embed ID3 tags without re-encoding, debounced so typing does
+          // not rebuild the blob (and revoke the preview URL) per keystroke.
+          if (track.status === 'done' && track.mp3Chunks) {
+            clearTimeout(track.tagTimer);
+            track.tagTimer = setTimeout(() => finalizeTrackOutput(track), 350);
           }
         } else if (target.matches('.seek-bar')) {
           const id = target.id.replace('seek-', '');
-          const track = state.tracks.find(t => t.id === id);
-          if (!track) return;
-
-          if (state.playingId !== id) {
-            togglePreviewPlayback(track, Number(target.value));
-          } else if (Number.isFinite(dom.previewAudio.duration) && dom.previewAudio.duration > 0) {
+          if (state.playingId === id && Number.isFinite(dom.previewAudio.duration)) {
             dom.previewAudio.currentTime = (Number(target.value) / 100) * dom.previewAudio.duration;
           }
         }
       });
 
-      // Drag and drop image directly onto cover-box
-      dom.trackList.addEventListener('dragover', e => {
-        const coverBox = e.target.closest('.cover-box');
-        if (coverBox) {
-          e.preventDefault();
-          e.stopPropagation();
-          coverBox.classList.add('drag-cover-active');
-        }
-      });
+      dom.trackList.addEventListener('change', async e => {
+        const target = e.target;
+        if (target.matches('[data-cover-input]')) {
+          const id = target.dataset.coverInput;
+          const track = state.tracks.find(t => t.id === id);
+          const imgFile = target.files && target.files[0];
+          if (!track || !imgFile) return;
 
-      dom.trackList.addEventListener('dragleave', e => {
-        const coverBox = e.target.closest('.cover-box');
-        if (coverBox) {
-          coverBox.classList.remove('drag-cover-active');
-        }
-      });
-
-      dom.trackList.addEventListener('drop', async e => {
-        const coverBox = e.target.closest('.cover-box');
-        if (!coverBox) return;
-        e.preventDefault();
-        e.stopPropagation();
-        coverBox.classList.remove('drag-cover-active');
-
-        const track = state.tracks.find(t => t.id === coverBox.dataset.id);
-        const droppedFiles = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
-        const imgFile = droppedFiles.find(isImageFile);
-        if (!track) return;
-
-        if (!imgFile) {
-          showToast('請拖放 JPG、PNG 或 WebP 圖片檔案作為專輯封面');
-          return;
-        }
-
-        try {
-          const normalized = await normalizeImageFileToCover(imgFile);
-          await applyCoverToTrack(track, normalized, '已拖放設定專輯封面並嵌入 ID3 標籤！');
-        } catch (err) {
-          showToast(err.message || '封面圖片處理失敗');
-        }
-      });
-
-      // Keyboard activation for cover-box
-      dom.trackList.addEventListener('keydown', e => {
-        const coverBox = e.target.closest('.cover-box');
-        if (coverBox && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          triggerCoverUploadForTrack(coverBox.dataset.id);
+          if (!imgFile.type.startsWith('image/')) { showToast('請選擇圖片檔案作為封面'); target.value = ''; return; }
+          const objUrl = URL.createObjectURL(imgFile);
+          try {
+            const normalized = await normalizeImageToJpegCover(objUrl);
+            track.cover = normalized;
+            updateTrackCoverUI(track);
+            if (track.status === 'done' && track.mp3Chunks) {
+              finalizeTrackOutput(track);
+            }
+            showToast('已更新專輯封面並嵌入 ID3 標籤');
+          } catch (err) {
+            showToast(err.message || '封面圖片處理失敗');
+          } finally {
+            URL.revokeObjectURL(objUrl);
+          }
+          target.value = '';
         }
       });
 
@@ -2793,16 +2296,21 @@
         if (!track) return;
 
         if (action === 'pick-cover') {
-          triggerCoverUploadForTrack(id);
-        } else if (action === 'open-frame-picker') {
-          openFramePickerModal(track);
-        } else if (action === 'remove-cover') {
-          track.cover = null;
-          updateTrackCoverUI(track);
-          if (track.status === 'done' && track.mp3RawBytes) {
-            finalizeTrackOutput(track);
+          if (e.target.matches('[data-cover-input]')) return;
+          const input = document.querySelector(`[data-cover-input="${id}"]`);
+          if (input) input.click();
+        } else if (action === 'grab-frame') {
+          const cover = await extractVideoFrameCover(track.sourceUrl);
+          if (cover) {
+            track.cover = cover;
+            updateTrackCoverUI(track);
+            if (track.status === 'done' && track.mp3Chunks) {
+              finalizeTrackOutput(track);
+            }
+            showToast('已從影片畫面擷取專輯封面');
+          } else {
+            showToast('無法從此檔案擷取視訊畫面');
           }
-          showToast('已移除專輯封面');
         } else if (action === 'apply-all-tags') {
           for (const other of state.tracks) {
             if (other.id === track.id) continue;
@@ -2812,35 +2320,49 @@
             other.tags.genre = track.tags.genre;
             other.tags.comment = track.tags.comment;
             if (track.cover) {
-              other.cover = {
-                dataUrl: track.cover.dataUrl,
-                bytes: new Uint8Array(track.cover.bytes),
-                mime: track.cover.mime
-              };
-            } else {
-              other.cover = null;
+              other.cover = { ...track.cover };
             }
-            if (other.status === 'done' && other.mp3RawBytes) {
+            if (other.status === 'done' && other.mp3Chunks) {
               finalizeTrackOutput(other);
             }
           }
-          renderTrackList();
+          for (const other of state.tracks) {
+            if (other.id === track.id) continue;
+            for (const key of ['artist', 'album', 'year', 'genre', 'comment']) {
+              const input = document.getElementById(`tag-${key}-${other.id}`);
+              if (input) input.value = other.tags[key];
+            }
+            updateTrackCoverUI(other);
+          }
           showToast('已將歌手、專輯、年份、曲風與封面套用至所有曲目');
+        } else if (action === 'cancel') {
+          track.cancelRequested = true;
+          showToast('正在取消轉換…');
         } else if (action === 'convert-one') {
+          if (track.converting) return;
           try {
             await convertTrackToMp3(track);
             showToast(`「${track.tags.title}」轉換完成！`);
           } catch (err) {
-            track.status = 'error';
-            track.errorMsg = err.message || '音訊解碼失敗';
-            updateTrackCardUI(track);
-            refreshGlobalControls();
-            showToast(`轉換失敗：${track.errorMsg}`);
+            if (err.message === '__cancelled__') {
+              track.status = track.mp3Chunks ? 'done' : 'idle';
+              track.progress = track.mp3Chunks ? 100 : 0;
+              updateTrackCardUI(track);
+              showToast('已取消轉換');
+            } else {
+              track.status = 'error';
+              track.errorMsg = err.message || '音訊解碼失敗';
+              updateTrackCardUI(track);
+              showToast(`轉換失敗：${track.errorMsg}`);
+            }
           }
         } else if (action === 'remove') {
-          if (track.status === 'decoding' || track.status === 'encoding') return;
+          track.cancelRequested = true;
+          clearTimeout(track.tagTimer);
           if (state.playingId === track.id) {
             dom.previewAudio.pause();
+            dom.previewAudio.removeAttribute('src');
+            dom.previewAudio.load();
             state.playingId = null;
           }
           if (track.sourceUrl) URL.revokeObjectURL(track.sourceUrl);
@@ -2854,12 +2376,13 @@
       });
 
       /* ========================================================================
-         11. Mini Audio Preview Player Logic
+         10. Mini Audio Preview Player Logic
          ======================================================================== */
-      function togglePreviewPlayback(track, initialSeekPct = null) {
-        if (state.playingId === track.id && initialSeekPct === null) {
+      function togglePreviewPlayback(track) {
+        if (state.playingId === track.id) {
           if (dom.previewAudio.paused) {
-            dom.previewAudio.play().then(() => updatePlayIcon(track.id, true)).catch(() => {});
+            dom.previewAudio.play();
+            updatePlayIcon(track.id, true);
           } else {
             dom.previewAudio.pause();
             updatePlayIcon(track.id, false);
@@ -2867,31 +2390,18 @@
           return;
         }
 
-        if (state.playingId && state.playingId !== track.id) {
+        if (state.playingId) {
           updatePlayIcon(state.playingId, false);
         }
 
         state.playingId = track.id;
+        // Play converted MP3 if available, otherwise play original source media
         dom.previewAudio.src = track.mp3Url || track.sourceUrl;
-
-        const startPlayback = () => {
-          if (initialSeekPct !== null && Number.isFinite(dom.previewAudio.duration) && dom.previewAudio.duration > 0) {
-            dom.previewAudio.currentTime = (initialSeekPct / 100) * dom.previewAudio.duration;
-          }
-          dom.previewAudio.play().then(() => {
-            updatePlayIcon(track.id, true);
-          }).catch(() => {
-            state.playingId = null;
-            updatePlayIcon(track.id, false);
-            showToast('瀏覽器無法直接預覽此媒體格式');
-          });
-        };
-
-        if (initialSeekPct !== null) {
-          dom.previewAudio.addEventListener('loadedmetadata', startPlayback, { once: true });
-        } else {
-          startPlayback();
-        }
+        dom.previewAudio.play().then(() => {
+          updatePlayIcon(track.id, true);
+        }).catch(() => {
+          showToast('瀏覽器無法直接預覽此媒體格式');
+        });
       }
 
       function updatePlayIcon(id, isPlaying) {
@@ -2921,28 +2431,32 @@
       });
 
       /* ========================================================================
-         12. Batch Convert, Batch ZIP Download & Clear All
+         11. Batch Convert, Batch ZIP Download & Clear All
          ======================================================================== */
       dom.convertAllBtn.addEventListener('click', async () => {
         const targets = state.tracks.filter(t => t.status === 'idle' || t.status === 'error');
-        if (!targets.length || state.isBatchConverting) return;
+        if (!targets.length) return;
 
-        state.isBatchConverting = true;
-        refreshGlobalControls();
+        dom.convertAllBtn.disabled = true;
         let successCount = 0;
 
         for (const track of targets) {
+          if (track.converting) continue;
           try {
             await convertTrackToMp3(track);
             successCount++;
           } catch (err) {
-            track.status = 'error';
-            track.errorMsg = err.message || '轉換失敗';
+            if (err.message === '__cancelled__') {
+              track.status = track.mp3Chunks ? 'done' : 'idle';
+              track.progress = track.mp3Chunks ? 100 : 0;
+            } else {
+              track.status = 'error';
+              track.errorMsg = err.message || '轉換失敗';
+            }
             updateTrackCardUI(track);
           }
         }
 
-        state.isBatchConverting = false;
         refreshGlobalControls();
         showToast(`批次轉換完成：成功 ${successCount} / ${targets.length} 個檔案`);
       });
@@ -2952,6 +2466,7 @@
         if (!completed.length) return;
 
         if (typeof window.JSZip === 'undefined') {
+          // Graceful fallback: trigger individual downloads
           for (const trk of completed) {
             const a = document.createElement('a');
             a.href = trk.mp3Url;
@@ -2979,7 +2494,7 @@
             zip.file(finalName, trk.mp3Blob);
           }
 
-          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
           const zipUrl = URL.createObjectURL(zipBlob);
           const a = document.createElement('a');
           a.href = zipUrl;
@@ -2987,17 +2502,19 @@
           a.click();
           setTimeout(() => URL.revokeObjectURL(zipUrl), 10000);
           showToast('ZIP 壓縮包已開始下載！');
-        } catch {
+        } catch (err) {
           showToast('打包 ZIP 時發生錯誤');
         } finally {
-          refreshGlobalControls();
+          dom.downloadZipBtn.disabled = false;
         }
       });
 
       dom.clearAllBtn.addEventListener('click', () => {
-        if (state.isBatchConverting) return;
         dom.previewAudio.pause();
+        dom.previewAudio.removeAttribute('src');
+        dom.previewAudio.load();
         state.playingId = null;
+        for (const t of state.tracks) { t.cancelRequested = true; clearTimeout(t.tagTimer); }
         for (const t of state.tracks) {
           if (t.sourceUrl) URL.revokeObjectURL(t.sourceUrl);
           if (t.mp3Url) URL.revokeObjectURL(t.mp3Url);
