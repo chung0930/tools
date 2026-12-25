@@ -108,6 +108,10 @@ select,input[type=text],input[type=number]{width:100%;min-height:48px;padding:9p
   font-family:inherit;color:var(--on-surface);background:var(--surface);
   border:2px solid var(--outline-variant);border-radius:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.size-presets{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.size-presets .chip{flex:0 0 auto;min-height:44px;padding:6px 14px}
+#customPaperRow{display:none;margin-top:12px}
+#customPaperRow.show{display:grid}
 .big-pdf{width:100%;min-height:64px;font-size:22px;border-radius:26px 26px 26px 10px}
 .saved{font-size:15px;color:var(--on-surface-variant);text-align:center;margin-top:10px;min-height:22px}
 body:not(.mode-pro) #installBtn span{display:none}
@@ -225,7 +229,8 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
         <div class="size-val"><span id="sizeVal">20</span><small>點（pt）</small></div>
         <button class="btn btn-tonal" id="sizeUp" aria-label="字變大">A＋</button>
       </div>
-      <input type="range" id="sizeRange" min="12" max="72" step="1" value="20" aria-label="字大小滑桿">
+      <input type="range" id="sizeRange" min="8" max="120" step="1" value="20" aria-label="字大小滑桿">
+      <div class="size-presets" id="sizePresets" aria-label="常用字級"></div>
       <div class="label">粗細與對齊</div>
       <div class="chips">
         <button class="chip" id="boldBtn" aria-pressed="false"><b>粗體</b></button>
@@ -274,16 +279,49 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
       <div class="grid2">
         <div><div class="label">紙張</div>
           <select id="paperSel" aria-label="紙張大小">
-            <option value="A4">A4（210×297）</option>
-            <option value="A5">A5（148×210）</option>
-            <option value="B5">B5（182×257）</option>
-            <option value="Letter">Letter（216×279）</option>
+            <optgroup label="常用">
+              <option value="A4">A4（210×297）</option>
+              <option value="A5">A5（148×210）</option>
+              <option value="B5">B5（182×257）</option>
+              <option value="Letter">Letter（216×279）</option>
+            </optgroup>
+            <optgroup label="A 系列">
+              <option value="A3">A3（297×420）</option>
+              <option value="A6">A6（105×148）</option>
+              <option value="A7">A7（74×105）</option>
+            </optgroup>
+            <optgroup label="B 系列">
+              <option value="B4">B4（257×364）</option>
+              <option value="B6">B6（128×182）</option>
+            </optgroup>
+            <optgroup label="美規">
+              <option value="Legal">Legal（216×356）</option>
+              <option value="Tabloid">Tabloid（279×432）</option>
+              <option value="Executive">Executive（184×267）</option>
+              <option value="Statement">Statement（140×216）</option>
+            </optgroup>
+            <optgroup label="照片／明信片／信封">
+              <option value="Photo4x6">照片 4×6（102×152）</option>
+              <option value="Photo5x7">照片 5×7（127×178）</option>
+              <option value="Photo8x10">照片 8×10（203×254）</option>
+              <option value="Postcard">明信片（100×148）</option>
+              <option value="EnvelopeDL">信封 DL（110×220）</option>
+              <option value="C5">信封 C5（162×229）</option>
+              <option value="C4">信封 C4（229×324）</option>
+            </optgroup>
+            <option value="Custom">自訂尺寸…</option>
           </select></div>
         <div><div class="label">方向</div>
           <select id="orientSel" aria-label="方向">
             <option value="portrait">直式</option>
             <option value="landscape">橫式</option>
           </select></div>
+      </div>
+      <div class="grid2" id="customPaperRow">
+        <div><div class="label">自訂寬（mm）</div>
+          <input type="number" id="customW" min="50" max="500" step="1" value="210" aria-label="自訂紙寬 mm"></div>
+        <div><div class="label">自訂高（mm）</div>
+          <input type="number" id="customH" min="50" max="500" step="1" value="297" aria-label="自訂紙高 mm"></div>
       </div>
       <div class="label">邊界 <span id="marginVal">12</span> mm（四邊相同）</div>
       <input type="range" id="marginRange" min="8" max="35" step="1" value="12" aria-label="邊界">
@@ -341,7 +379,13 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
 "use strict";
 const $=id=>document.getElementById(id);
 const paper=$("paper"),stage=$("stage"),scaler=$("scaler");
-const PAPERS={A4:[210,297],A5:[148,210],B5:[182,257],Letter:[215.9,279.4]};
+const PAPERS={A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],A7:[74,105],
+  B4:[257,364],B5:[182,257],B6:[128,182],
+  Letter:[215.9,279.4],Legal:[215.9,355.6],Tabloid:[279.4,431.8],
+  Executive:[184.2,266.7],Statement:[139.7,215.9],
+  Photo4x6:[101.6,152.4],Photo5x7:[127,177.8],Photo8x10:[203.2,254],
+  Postcard:[100,148],EnvelopeDL:[110,220],C5:[162,229],C4:[229,324]};
+const SIZE_PRESETS=[10,12,14,16,18,20,24,28,32,36,42,48,60,72,96,120];
 const FONTS={
   sans:'"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif',
   kai:'"DFKai-SB","BiauKai","KaiTi","標楷體",serif',
@@ -350,7 +394,7 @@ const FONTS={
 const COLORS=[["黑色","#111111"],["深藍","#1a3fae"],["紅色","#c62828"],["綠色","#1b7a43"],
   ["紫色","#6750a4"],["咖啡","#6d4c2f"],["灰色","#555555"]];
 const S={mode:"auser",size:20,bold:false,color:"#111111",align:"left",line:1.6,
-  paper:"A4",orient:"portrait",margin:12,font:"sans",letter:0,para:0.55,
+  paper:"A4",customW:210,customH:297,orient:"portrait",margin:12,font:"sans",letter:0,para:0.55,
   header:"",footer:"",pageNum:false,guide:true};
 
 /* ---------- mode: URL param > cookie > auser ---------- */
@@ -379,10 +423,17 @@ function toast(msg,warn){const t=$("toast");t.textContent=msg;t.classList.add("s
     setTimeout(()=>h.classList.remove("warn"),2600)}}
 
 /* ---------- paper geometry: fixed mm/pt, preview only scales ---------- */
-function pageMM(){let[w,h]=PAPERS[S.paper];if(S.orient==="landscape")[w,h]=[h,w];return[w,h]}
+function pageMM(){let[w,h]=S.paper==="Custom"
+  ?[Math.max(50,Math.min(500,+S.customW||210)),Math.max(50,Math.min(500,+S.customH||297))]
+  :(PAPERS[S.paper]||PAPERS.A4);
+  if(S.orient==="landscape")[w,h]=[h,w];return[w,h]}
+function effMargin(){const[w,h]=pageMM();
+  return Math.max(0,Math.min(S.margin,Math.floor(Math.min(w,h)/2)-5))}
+function paperLabel(){const[w,h]=pageMM();
+  return (S.paper==="Custom"?"自訂 ":S.paper+" ")+Math.round(w)+"×"+Math.round(h)+"mm"}
 function cssStr(s){return '"'+String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/[\n\r]/g," ")+'"'}
 function layout(){
-  const[w,h]=pageMM(),m=S.margin;
+  const[w,h]=pageMM(),m=effMargin();
   paper.style.width=w+"mm";
   paper.style.minHeight=h+"mm";
   paper.style.padding=m+"mm";
@@ -395,7 +446,7 @@ function layout(){
   paper.style.fontWeight=S.bold?"700":"400";
   paper.style.color=S.color;
   paper.style.setProperty("--para-gap",S.para+"em");
-  $("paperHint").textContent=S.paper+(S.orient==="landscape"?" 橫式":"");
+  $("paperHint").textContent=paperLabel()+(S.orient==="landscape"?" 橫式":"");
   /* print: @page owns the margins so every printed page has identical margins;
      paper padding is removed in print (see print CSS) */
   let css="@page{size:"+w+"mm "+h+"mm;margin:"+m+"mm;";
@@ -425,13 +476,13 @@ function fitPaper(){
   paper.style.transform="translateX(-50%) scale("+scale+")";
   scaler.style.width=(paperPx*scale)+"px";
   scaler.style.height=(paper.offsetHeight*scale)+"px";
-  $("zoomInfo").textContent="預覽 "+Math.round(scale*100)+"%（排版固定 "+S.paper+"）";
+  $("zoomInfo").textContent="預覽 "+Math.round(scale*100)+"%（排版固定 "+paperLabel()+"）";
   drawGuides(scale);
 }
 function drawGuides(scale){
   scaler.querySelectorAll(".page-guide").forEach(g=>g.remove());
   if(!S.guide)return;
-  const[w,h]=pageMM(),m=S.margin;
+  const[w,h]=pageMM(),m=effMargin();
   const contentH=(h-2*m)*96/25.4, top=m*96/25.4;
   const total=paper.offsetHeight;
   for(let y=top+contentH,n=2;y<total-4;y+=contentH,n++){
@@ -444,7 +495,7 @@ function drawGuides(scale){
 function updateInfo(){
   const text=paper.innerText.replace(/\u00a0/g," ").trim();
   const chars=text.replace(/\s/g,"").length;
-  const[w,h]=pageMM(),m=S.margin;
+  const[w,h]=pageMM(),m=effMargin();
   const contentH=(h-2*m)*96/25.4;
   const used=Math.max(0,paper.offsetHeight-2*m*96/25.4);
   const pages=Math.max(1,Math.ceil(used/contentH-0.02));
@@ -485,6 +536,10 @@ function changed(){snapshot();autosave();fitPaper();updateInfo();
 paper.addEventListener("input",changed);
 $("undoBtn").onclick=()=>{if(!undoStack.length){toast("沒有可以復原的了");return}
   redoStack.push(paper.innerHTML);paper.innerHTML=undoStack.pop();
+  if(S.paper!=="Custom"&&!PAPERS[S.paper])S.paper="A4";
+  S.size=Math.max(8,Math.min(120,Math.round(+S.size||20)));
+  S.customW=Math.max(50,Math.min(500,Math.round(+S.customW||210)));
+  S.customH=Math.max(50,Math.min(500,Math.round(+S.customH||297)));
   lastSnap=paper.innerHTML;autosave();fitPaper();updateInfo();toast("已復原")};
 
 /* ---------- paste: plain text only, paragraphs kept ---------- */
@@ -562,8 +617,20 @@ function selectionPt(){
   const px=node?parseFloat(getComputedStyle(node).fontSize):NaN;
   return isNaN(px)?S.size:Math.round(px*72/96);
 }
-function setSize(v){S.size=Math.max(12,Math.min(72,Math.round(v)));
-  $("sizeVal").textContent=S.size;$("sizeRange").value=S.size;layout();autosave()}
+function syncSizePresets(){const box=$("sizePresets");
+  box.querySelectorAll(".chip").forEach(x=>{
+    const on=+x.dataset.size===S.size;x.setAttribute("aria-pressed",on);
+    if(on)box.scrollLeft=Math.max(0,x.offsetLeft-box.offsetLeft-12)})}
+function setSize(v){S.size=Math.max(8,Math.min(120,Math.round(v)));
+  $("sizeVal").textContent=S.size;$("sizeRange").value=S.size;syncSizePresets();syncSizePresets();layout();autosave()}
+SIZE_PRESETS.forEach(pt=>{
+  const b=document.createElement("button");b.className="chip";b.dataset.size=pt;
+  b.textContent=pt;b.setAttribute("aria-pressed",pt===S.size);
+  b.setAttribute("aria-label","字級 "+pt+" 點");
+  b.onclick=()=>{if(hasSelection()||(savedRange&&!savedRange.collapsed))
+    applySizeToSelection(pt);else setSize(pt)};
+  $("sizePresets").appendChild(b);
+});
 $("sizeUp").onclick=()=>{if(hasSelection()||(savedRange&&!savedRange.collapsed))
   applySizeToSelection(Math.min(120,selectionPt()+2));else setSize(S.size+2)};
 $("sizeDown").onclick=()=>{if(hasSelection()||(savedRange&&!savedRange.collapsed))
@@ -635,7 +702,12 @@ $("clearFmtBtn").onclick=()=>{snapshot();
 $("fontSel").onchange=e=>{S.font=e.target.value;layout();autosave()};
 $("letterRange").oninput=e=>{S.letter=+e.target.value;$("letterVal").textContent=S.letter;layout();autosave()};
 $("paraRange").oninput=e=>{S.para=+e.target.value;$("paraVal").textContent=S.para.toFixed(2);layout();autosave()};
-$("paperSel").onchange=e=>{S.paper=e.target.value;layout();autosave()};
+$("paperSel").onchange=e=>{S.paper=e.target.value;
+  $("customPaperRow").classList.toggle("show",S.paper==="Custom");layout();autosave()};
+$("customW").onchange=e=>{S.customW=Math.max(50,Math.min(500,Math.round(+e.target.value||210)));
+  e.target.value=S.customW;layout();autosave()};
+$("customH").onchange=e=>{S.customH=Math.max(50,Math.min(500,Math.round(+e.target.value||297)));
+  e.target.value=S.customH;layout();autosave()};
 $("orientSel").onchange=e=>{S.orient=e.target.value;layout();autosave()};
 $("marginRange").oninput=e=>{S.margin=+e.target.value;$("marginVal").textContent=S.margin;layout();autosave()};
 $("headerText").oninput=e=>{S.header=e.target.value;layout();autosave()};
@@ -747,6 +819,8 @@ function sanitize(html){
   sw.querySelectorAll(".swatch").forEach((x,i)=>
     x.setAttribute("aria-pressed",COLORS[i][1]===S.color));
   $("fontSel").value=S.font;$("paperSel").value=S.paper;$("orientSel").value=S.orient;
+  $("customW").value=S.customW;$("customH").value=S.customH;
+  $("customPaperRow").classList.toggle("show",S.paper==="Custom");
   $("marginRange").value=S.margin;$("marginVal").textContent=S.margin;
   $("letterRange").value=S.letter;$("letterVal").textContent=S.letter;
   $("paraRange").value=S.para;$("paraVal").textContent=(+S.para).toFixed(2);
