@@ -1812,18 +1812,20 @@
             const gainNode = offlineCtx.createGain();
             const dur = decodedBuffer.duration;
             gainNode.gain.setValueAtTime(settings.gain, 0);
-            if (settings.fadeIn && dur > 2.2) {
+            const fadeLen = Math.min(2.0, Math.max(0.1, dur / 2 - 0.1));
+            if (settings.fadeIn && dur > 0.5) {
               gainNode.gain.setValueAtTime(0.001, 0);
-              gainNode.gain.linearRampToValueAtTime(settings.gain, 2.0);
+              gainNode.gain.linearRampToValueAtTime(settings.gain, fadeLen);
             }
-            if (settings.fadeOut && dur > 2.2) {
-              gainNode.gain.setValueAtTime(settings.gain, Math.max(0, dur - 2.0));
+            if (settings.fadeOut && dur > 0.5) {
+              gainNode.gain.setValueAtTime(settings.gain, Math.max(fadeLen, dur - fadeLen));
               gainNode.gain.linearRampToValueAtTime(0.001, dur);
             }
             source.connect(gainNode);
             gainNode.connect(offlineCtx.destination);
             source.start(0);
             renderedBuffer = await offlineCtx.startRendering();
+            decodedBuffer = null; // release the decoded copy before encoding
           }
           if (track.cancelRequested) throw new Error('__cancelled__');
 
@@ -1842,9 +1844,15 @@
           const leftBlock = new Int16Array(blockSize);
           const rightBlock = new Int16Array(blockSize);
           let lastYield = performance.now();
+          let clipped = 0;
 
           for (let i = 0; i < totalSamples; i += blockSize) {
             const len = Math.min(blockSize, totalSamples - i);
+            if (settings.gain > 1) {
+              for (let j = i; j < i + len; j++) {
+                if (Math.abs(left[j]) > 1 || (right && Math.abs(right[j]) > 1)) clipped++;
+              }
+            }
             const l = floatBlockTo16BitPCM(left, i, len, leftBlock);
             const mp3buf = right
               ? encoder.encodeBuffer(l, floatBlockTo16BitPCM(right, i, len, rightBlock))
@@ -1865,7 +1873,9 @@
 
           // Keep chunks as Blob parts; no extra full-size copy for tag rewrites.
           track.mp3Chunks = mp3Chunks;
+          track.clippedSamples = clipped;
           finalizeTrackOutput(track);
+          if (clipped > 0) showToast(`警告：「${track.tags.title}」增益過高，${clipped} 個取樣削波（可能破音），建議降低音量增益重轉`);
         } finally {
           track.converting = false;
           refreshGlobalControls();
