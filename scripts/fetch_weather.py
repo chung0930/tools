@@ -14,7 +14,7 @@
 苗栗 18 鄉鎮沿用原手選座標。
 免責：多模型合併僅供參考，實際天氣以中央氣象署官方預報為準。
 """
-import builtins, functools, gzip, hashlib, json, os, random, statistics, sys, threading, time, urllib.request, urllib.parse, urllib.error
+import builtins, functools, gzip, hashlib, json, os, random, re, statistics, sys, threading, time, urllib.request, urllib.parse, urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 print = functools.partial(builtins.print, flush=True)  # 進度即時輸出，不被緩衝
 from datetime import datetime, timezone, timedelta
@@ -597,6 +597,70 @@ def log_error(source, e, attempt=None, label=""):
     parts.append(f"reason={reason!r}")
     print(" ".join(parts))
     return kind, status
+# --- 原始 payload fixture：每輪抓到就存一份供回放除錯（A53 本機 .fetch-cache/，不進 repo）---
+# 遮罩原則：授權碼值、Authorization/api_key 等欄位、網址裡的 key 參數一律不落盤；
+# headers 本身不存。存檔失敗只警告、不熔斷（fixture 是除錯輔助，不是資料本身）。
+FIXTURE_DIR = os.path.join(".fetch-cache", "fixtures")
+FIXTURE_KEEP = 24  # 每來源保留最新 24 份，舊的自動刪，避免 A53 磁碟被原始 payload 塞滿
+_FIXTURE_SEQ = [0]
+_FIXTURE_LOCK = threading.Lock()
+_SENSITIVE_KEY = re.compile(r"authorization|api[_-]?key|access[_-]?token|secret|password", re.I)
+_SENSITIVE_QS = re.compile(r"([?&](?:authorization|api[_-]?key|key|token)=)[^&\s\"']+", re.I)
+def _redact_str(s):
+    key = os.environ.get("CWA_API_KEY", "").strip()
+    if key:
+        s = s.replace(key, "***")
+    return _SENSITIVE_QS.sub(r"\1***", s)
+def redact_payload(data):
+    """遞迴遮罩：敏感欄位值換 ***、字串裡的授權碼值與 key 網址參數遮掉，其餘原樣保留。"""
+    if isinstance(data, dict):
+        return {k: ("***" if _SENSITIVE_KEY.search(str(k)) else redact_payload(v))
+                for k, v in data.items()}
+    if isinstance(data, list):
+        return [redact_payload(v) for v in data]
+    if isinstance(data, str):
+        return _redact_str(data)
+    return data
+def _sanitize_url(url):
+    """fixture 只記不帶 key 的網址：敏感 query 參數整組拿掉，其餘保留供辨認資料集。"""
+    try:
+        p = urllib.parse.urlsplit(str(url))
+        qs = [(k, v) for k, v in urllib.parse.parse_qsl(p.query)
+              if not _SENSITIVE_KEY.search(k) and k.lower() not in ("key", "token")]
+        return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path,
+                                        urllib.parse.urlencode(qs), ""))
+    except Exception:
+        return _redact_str(str(url))
+def save_fixture(source, url, payload):
+    """存一份遮罩後的原始 payload，回傳路徑；失敗回 None（不影響抓取本身）。"""
+    try:
+        os.makedirs(FIXTURE_DIR, exist_ok=True)
+        now = datetime.now(timezone(timedelta(hours=8)))
+        with _FIXTURE_LOCK:
+            _FIXTURE_SEQ[0] += 1
+            seq = _FIXTURE_SEQ[0]
+        name = f"{source}-{now:%Y%m%d-%H%M%S}-{now.microsecond:06d}-{seq:03d}.json"
+        path = os.path.join(FIXTURE_DIR, name)
+        doc = {"source": source, "url": _sanitize_url(url),
+               "fetched_at": now.isoformat(timespec="seconds"),
+               "payload": redact_payload(payload)}
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False)
+            f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+        # 輪替：同來源只留最新 FIXTURE_KEEP 份
+        olds = sorted((os.path.join(FIXTURE_DIR, n) for n in os.listdir(FIXTURE_DIR)
+                       if n.startswith(source + "-") and n.endswith(".json")),
+                      key=lambda p: os.path.getmtime(p))
+        for old in olds[:-FIXTURE_KEEP]:
+            try: os.remove(old)
+            except OSError: pass
+        return path
+    except Exception as e:
+        print(f"WARN fixture save fail source={source} kind={type(e).__name__}")
+        return None
+
 def get(url, timeout=20, headers=None):
     """單次嘗試、零重試。任何 error（429/401/403/HTTPError/TypeError/網路/逾時/
     解析）立刻熔斷整輪：不再發請求、不寫檔、不推送，保護帳號不被封。"""
@@ -612,6 +676,7 @@ def get(url, timeout=20, headers=None):
         if not isinstance(data, (dict, list)):
             raise TypeError(f"unexpected payload type {type(data).__name__}")
         LIMITER.on_success(source)
+        save_fixture(source, url, data)  # 每輪原始 payload 存 fixture（遮授權碼、不寫 key 網址）
         return data
     except CircuitOpen:
         raise
@@ -867,8 +932,43 @@ def _first_val(vals):
         return next((v0[k] for k in v0 if k.lower() not in ("measures",)), None)
     return v0
 
+def _parse_alert_end(value):
+    s = str(value or "").strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(s[:19] if fmt.endswith("%S") else s[:16], fmt).replace(
+                tzinfo=timezone(timedelta(hours=8)))
+        except ValueError:
+            continue
+    return None
+def filter_alerts_by_end(alerts, now=None, confirmed=True, last_confirmed_at=None):
+    """更新端依 end 自行過濾已到期警特報，並帶狀態一起出檔：
+    state=confirmed 表示這輪真的跟官方確認過（空陣列＝真的無警特報）；
+    state=unknown 表示沿用舊資料沒確認（過期照濾，但不能呈現成無警特報）。
+    end 缺失/解析不了不濾掉（無法證明已到期），計入 unknown_end_count。"""
+    now = now or datetime.now(timezone(timedelta(hours=8)))
+    kept, expired, unknown_end = [], 0, 0
+    for a in alerts or []:
+        if not isinstance(a, dict):
+            continue
+        end = _parse_alert_end(a.get("end"))
+        if end is None:
+            unknown_end += 1; kept.append(a)
+        elif end <= now:
+            expired += 1
+        else:
+            kept.append(a)
+    checked = now.isoformat(timespec="seconds")
+    status = {"state": "confirmed" if confirmed else "unknown",
+              "checked_at": checked,
+              "last_confirmed_at": checked if confirmed else last_confirmed_at,
+              "active_count": len(kept), "expired_count": expired,
+              "unknown_end_count": unknown_end}
+    return kept, status
+
 def parse_cwa_alerts(d):
-    """W-C0033-001 -> [{county,phenomena,significance,start,end}]，欄位大小寫容錯。"""
+    """W-C0033-001 -> [{county,county_code,phenomena,significance,start,end}]，
+    欄位大小寫容錯；行政區代碼（locationCode/geocode 等）有就保留，不丟。"""
     out = []
     if not isinstance(d, dict):
         raise TypeError(f"CWA alerts payload type {type(d).__name__}")
@@ -877,6 +977,10 @@ def parse_cwa_alerts(d):
     for loc in locs:
         if not isinstance(loc, dict): continue
         county = loc.get("locationName") or loc.get("LocationName") or ""
+        county_code = next((str(loc[k]) for k in
+                            ("locationCode", "LocationCode", "geocode", "Geocode",
+                             "areaCode", "AreaCode", "countyCode", "CountyCode")
+                            if loc.get(k) not in (None, "")), "")
         hc = loc.get("hazardConditions") or loc.get("HazardConditions") or {}
         for hz in hc.get("hazards") or hc.get("Hazards") or []:
             info = hz.get("info") or hz.get("Info") or {}
@@ -884,9 +988,12 @@ def parse_cwa_alerts(d):
             phen = info.get("phenomena") or info.get("Phenomena") or ""
             sig = info.get("significance") or info.get("Significance") or ""
             if not phen: continue
-            out.append({"county": county, "phenomena": str(phen), "significance": str(sig),
-                        "start": str(vt.get("startTime") or vt.get("StartTime") or "")[:16],
-                        "end": str(vt.get("endTime") or vt.get("EndTime") or "")[:16]})
+            item = {"county": county, "phenomena": str(phen), "significance": str(sig),
+                    "start": str(vt.get("startTime") or vt.get("StartTime") or "")[:16],
+                    "end": str(vt.get("endTime") or vt.get("EndTime") or "")[:16]}
+            if county_code:
+                item["county_code"] = county_code  # 行政區代碼保留，身份判斷不只靠縣市名
+            out.append(item)
     return out
 
 def fetch_cwa_alerts():
@@ -1133,10 +1240,16 @@ def priority_main():
     has_key = bool(os.environ.get("CWA_API_KEY", "").strip())
     # CWA/週預報/警特報：新鮮快取直接用；過期只抓苗栗一縣（警特報本來就 1 次）
     cwa_all = _cached_or_none("cwa") or {}  # 只用新鮮快取，真抓留給完整段，不重複打
-    # 沒 key（本機）或抓失敗時保留上一版警特報，不把 A53 推的真警特報洗掉
+    # 沒 key（本機）或抓失敗時保留上一版警特報，不把 A53 推的真警特報洗掉；
+    # 依 end 過濾已到期並帶狀態：快取新鮮=已確認，沿用舊版=現況未知
     alerts = _cached_or_none("cwa-alerts")
     if alerts is None:
-        alerts = old_doc.get("alerts") or []  # 保留上一版，完整段再真抓
+        _old_status = old_doc.get("alerts_status") or {}
+        alerts, alerts_status = filter_alerts_by_end(
+            old_doc.get("alerts") or [], confirmed=False,
+            last_confirmed_at=_old_status.get("last_confirmed_at") or old_doc.get("updated_at"))
+    else:
+        alerts, alerts_status = filter_alerts_by_end(alerts, confirmed=True)
     weekly_all = _cached_or_none("cwa-weekly") or {}
     # 頭份每輪單點真抓（加權2.4，72輪/天=173）保持新鮮，全台快取12小時省額度；
     # 429/冷卻中零硬打，墊舊快取（不限新鮮度）或上一版頭份資料，其他來源照常。
@@ -1156,7 +1269,7 @@ def priority_main():
             now_iso = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
             out = dict(old_doc)
             out.update({"updated_at": now_iso, "format": 2, "towns": towns,
-                        "alerts": alerts or [], "phase": "priority",
+                        "alerts": alerts or [], "alerts_status": alerts_status, "phase": "priority",
                         "priority_town": county + name, "priority_updated_at": now_iso})
             tmp = "weather-data.json.tmp"
             with open(tmp, "w", encoding="utf-8") as f:
@@ -1193,7 +1306,7 @@ def priority_main():
     now_iso = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
     out = dict(old_doc)
     out.update({"updated_at": now_iso, "format": 2, "times": times, "towns": towns,
-                "alerts": alerts or [], "phase": "priority",
+                "alerts": alerts or [], "alerts_status": alerts_status, "phase": "priority",
                 "priority_town": county + name, "priority_updated_at": now_iso})
     out.pop("partial_failures", None); out.pop("fallback_towns", None)
     tmp = "weather-data.json.tmp"
@@ -1222,12 +1335,23 @@ def main():
     cwa_all = safe('cwa', lambda: cached('cwa', fetch_cwa_all) if os.environ.get('CWA_API_KEY','').strip() else fetch_cwa_all(), {})
     has_key = bool(os.environ.get('CWA_API_KEY','').strip())
     # 沒 key 或抓失敗保留上一版警特報；有 key 且抓成功回空陣列才是真的解除
-    _old_alerts = []
+    _old_alerts, _old_doc = [], {}
     try:
-        _old_alerts = json.load(open("weather-data.json", encoding="utf-8")).get("alerts") or []
+        _old_doc = json.load(open("weather-data.json", encoding="utf-8"))
+        _old_alerts = _old_doc.get("alerts") or []
     except Exception:
         pass
-    alerts = safe('cwa-alerts', lambda: cached('cwa-alerts', fetch_cwa_alerts), _old_alerts) if has_key else _old_alerts
+    if has_key:
+        # 真抓/新鮮快取成功才算已確認；依 end 濾掉已到期，狀態一起出檔
+        alerts, alerts_status = filter_alerts_by_end(
+            safe('cwa-alerts', lambda: cached('cwa-alerts', fetch_cwa_alerts), _old_alerts),
+            confirmed=True)
+    else:
+        # 沒 key 沿用上一版：過期照濾，但標現況未知，不裝成無警特報
+        _old_status = _old_doc.get("alerts_status") or {}
+        alerts, alerts_status = filter_alerts_by_end(
+            _old_alerts, confirmed=False,
+            last_confirmed_at=_old_status.get("last_confirmed_at") or _old_doc.get("updated_at"))
     weekly_all = safe('cwa-weekly', lambda: cached('cwa-weekly', fetch_cwa_weekly_all) if has_key else fetch_cwa_weekly_all(), {})
     om_all = safe('open-meteo', lambda: cached('open-meteo', fetch_om_all), None)
     print("OM done", round(time.time() - t0, 1), "s, ok", sum(1 for d in om_all if d), "/", len(TOWNS))
@@ -1323,7 +1447,7 @@ def main():
     out = {"updated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
            "source": ("Open-Meteo（ECMWF/GFS/JMA）＋ MET Norway ＋ 中央氣象署鄉鎮預報，多來源中位數合併"
                       if cwa_all else "Open-Meteo（ECMWF/GFS/JMA）＋ MET Norway，多來源中位數合併"),
-           "format": 2, "times": times, "towns": towns, "alerts": alerts or [],
+           "format": 2, "times": times, "towns": towns, "alerts": alerts or [], "alerts_status": alerts_status,
            "phase": "full", "priority_town": PRIORITY_TOWN[0] + PRIORITY_TOWN[1]}
     if failed:
         out["partial_failures"] = failed
