@@ -4,18 +4,24 @@
 <title>三人討論聊天室</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='28' fill='%2306c755'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E聊%3C/text%3E%3C/svg%3E">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#8ca9cf;color:#111;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#8ca9cf;color:#111}
 @media(prefers-color-scheme:dark){body{background:#141d28;color:#e8eef4}.card{background:#1d2733!important}input,select{background:#141d28;color:#e8eef4;border-color:#33465c!important}}
+/* 聊天室直接嵌在這個固定網址裡，不跳去臨時網址：
+   重新整理還是這個網址，自動讀 chat-url.json 拿最新通道。 */
+#room{position:fixed;inset:0;width:100%;height:100dvh;border:0;display:none;background:#8ca9cf}
+#room.open{display:block}
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+#gate.hide{display:none}
 .card{background:#fff;border-radius:20px;padding:24px;width:min(360px,100%);box-shadow:0 8px 30px rgba(0,0,0,.18)}
 h1{font-size:20px;margin:0 0 6px}#st{font-size:14px;opacity:.75;margin:0 0 16px;line-height:1.5}
 form{display:none;flex-direction:column;gap:10px}form.open{display:flex}
 select,input{font-size:16px;padding:12px;border:1px solid #ccc;border-radius:12px;width:100%}
 button{font-size:16px;padding:12px;border:0;border-radius:12px;background:#06c755;color:#fff;font-weight:700;cursor:pointer}
-button.sub{background:transparent;color:inherit;font-weight:400;font-size:14px;padding:6px}
 #err{color:#c00;font-size:13px;min-height:1em}
-a{color:#06c755}
 </style></head><body>
-<div class="card">
+<iframe id="room" title="三人討論聊天室" allow="clipboard-write"></iframe>
+<div id="gate"><div class="card">
 <h1>三人討論聊天室</h1>
 <p id="st">連線中…</p>
 <form id="lf">
@@ -24,11 +30,11 @@ a{color:#06c755}
 <button>登入</button>
 <span id="err"></span>
 </form>
-<button class="sub" id="switch" style="display:none">換帳號登入</button>
-</div>
+</div></div>
 <script>
-const st=document.getElementById('st'),lf=document.getElementById('lf');
-let latestUrl='';
+const st=document.getElementById('st'),lf=document.getElementById('lf'),
+      gate=document.getElementById('gate'),room=document.getElementById('room');
+let latestUrl='',embeddedUrl='',checking=false,fails=0;
 try{const m=location.hash.match(/[#&]t=([A-Za-z0-9_\-]+)/);
   if(m){localStorage.setItem('chat_token',m[1]);history.replaceState(null,'',location.pathname)}
 }catch(e){}
@@ -40,48 +46,87 @@ async function fetchLatest(){
   if(!/^https:\/\/[a-z0-9\-]+\.tunnelmole\.net$/.test(d.url||''))throw new Error('bad url');
   return d.url;
 }
-async function go(){
-  const t=token();
-  location.replace(latestUrl+'/'+(t?'#t='+encodeURIComponent(t):''));
+async function alive(url){
+  try{const h=await fetch(url+'/api/v1/health',{cache:'no-store'});
+      return h.ok}catch(e){return false}
 }
+function embed(url){
+  embeddedUrl=url;
+  const t=token();
+  room.src=url+'/'+(t?'#t='+encodeURIComponent(t):'');
+  room.classList.add('open');gate.classList.add('hide');
+}
+room.addEventListener('load',()=>{
+  /* 通道換址重嵌後，把父頁存的草稿還給聊天室，不用重打 */
+  let draft='';try{draft=localStorage.getItem('chat_draft')||''}catch(e){}
+  if(draft&&embeddedUrl)
+    try{room.contentWindow.postMessage({type:'chat-restore-draft',draft},embeddedUrl)}catch(e){}
+});
+window.addEventListener('message',e=>{
+  if(!embeddedUrl||e.origin!==embeddedUrl)return;
+  const d=e.data||{};
+  if(d.type==='chat-token'&&typeof d.token==='string'&&/^[A-Za-z0-9_\-]+$/.test(d.token)){
+    try{localStorage.setItem('chat_token',d.token)}catch(_){}}
+  else if(d.type==='chat-logout'){
+    try{localStorage.removeItem('chat_token')}catch(_){}
+    room.classList.remove('open');gate.classList.remove('hide');
+    lf.classList.add('open');st.textContent='已登出，登入一次就好。';}
+  else if(d.type==='chat-draft'&&typeof d.draft==='string'){
+    try{d.draft?localStorage.setItem('chat_draft',d.draft)
+                :localStorage.removeItem('chat_draft')}catch(_){}}
+});
 async function main(attempt){
   attempt=attempt||0;
   try{
     latestUrl=await fetchLatest();
-    const h=await fetch(latestUrl+'/api/v1/health',{cache:'no-store'});
-    if(!h.ok)throw new Error('health '+h.status);
+    if(!await alive(latestUrl))throw new Error('health');
   }catch(e){
     st.textContent='聊天室剛換網址或正在重啟，等一下自動重試…（第 '+(attempt+1)+' 次）';
-    setTimeout(()=>main(attempt+1),5000);
-    return;
+    setTimeout(()=>main(attempt+1),5000);return;
   }
   const t=token();
   if(t){
     try{
       const r=await fetch(latestUrl+'/api/me',{headers:{Authorization:'Bearer '+t},cache:'no-store'});
-      if(r.ok){st.textContent='已登入，進入聊天室…';go();return}
+      if(r.ok){embed(latestUrl);return}
       if(r.status===401){try{localStorage.removeItem('chat_token')}catch(e){}}
     }catch(e){st.textContent='連不上聊天室，等一下自動重試…';setTimeout(()=>main(attempt+1),5000);return}
   }
   st.textContent='登入一次就好，之後從這個網址進來不用再打密碼。';
   lf.classList.add('open');
-  document.getElementById('switch').style.display='none';
 }
 lf.onsubmit=async e=>{
   e.preventDefault();
   const err=document.getElementById('err');err.textContent='';
   try{
+    if(!latestUrl||!await alive(latestUrl))latestUrl=await fetchLatest();
     const r=await fetch(latestUrl+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({user:document.getElementById('lu').value,password:document.getElementById('lp').value})});
     if(!r.ok){err.textContent='帳號或密碼錯誤';return}
     const d=await r.json();
     if(d.token){try{localStorage.setItem('chat_token',d.token)}catch(e){}}
-    st.textContent='登入成功，進入聊天室…';go();
+    embed(latestUrl);
   }catch(e){err.textContent='連不上聊天室，請稍後再試'}
 };
-document.getElementById('switch').onclick=()=>{
-  try{localStorage.removeItem('chat_token')}catch(e){}
-  lf.classList.add('open');
-};
+/* 掛著的時候通道換址：定期讀 chat-url.json，變了就自動重嵌新網址，
+   人不用重新整理、不用換網址、不用重打密碼。連續失敗也主動找新網址。 */
+async function watch(){
+  if(checking||document.hidden)return;checking=true;
+  try{
+    const url=await fetchLatest();
+    if(url!==latestUrl){
+      latestUrl=url;
+      if(await alive(url)&&token()){embed(url);fails=0;return}
+    }
+    if(embeddedUrl&&!await alive(embeddedUrl)){
+      if(++fails>=2&&url!==embeddedUrl&&await alive(url)&&token()){embed(url);fails=0}
+    }else fails=0;
+  }catch(e){/* Pages 還沒更新完，下一輪再看 */}
+  finally{checking=false}
+}
+setInterval(watch,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch()});
+window.addEventListener('online',watch);
+window.addEventListener('focus',watch);
 main();
 </script></body></html>
