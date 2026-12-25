@@ -34,7 +34,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:var(--ui-font);background:var(--surface);color:var(--on-surface);
-  font-size:16px;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+  font-size:14.5px;line-height:1.45;padding-bottom:env(safe-area-inset-bottom)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     radial-gradient(560px 380px at 108% -6%,var(--tertiary-container) 0,transparent 62%),
@@ -45,23 +45,23 @@ svg.ic{width:26px;height:26px;flex:0 0 auto;fill:currentColor}
 
 /* ---------- header ---------- */
 header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  padding:6px 14px;padding-top:calc(6px + env(safe-area-inset-top));
+  padding:4px 12px;padding-top:calc(4px + env(safe-area-inset-top));
   background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(14px);
   border-bottom:1px solid var(--outline-variant)}
 .logo{display:flex;align-items:center;gap:12px;min-width:0}
-.logo-badge{width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;color:var(--on-primary);
+.logo-badge{width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;color:var(--on-primary);
   background:var(--primary);border-radius:18px 18px 18px 6px;transition:border-radius .45s var(--spring)}
 .logo-badge svg{width:22px;height:22px}
-h1{font-size:20px;margin:0;letter-spacing:.02em;white-space:nowrap}
-.subtitle{font-size:12.5px;color:var(--on-surface-variant);white-space:nowrap}
+h1{font-size:17px;margin:0;letter-spacing:.02em;white-space:nowrap}
+.subtitle{font-size:11.5px;color:var(--on-surface-variant);white-space:nowrap}
 .spacer{flex:1}
 .segmented{display:flex;background:var(--surface-container-high);border:1px solid var(--outline);
   border-radius:999px;padding:4px;gap:4px}
-.segmented button{min-height:42px;padding:6px 18px;border-radius:999px;font-size:16.5px;font-weight:700;white-space:nowrap;
+.segmented button{min-height:38px;padding:5px 15px;border-radius:999px;font-size:14.5px;font-weight:700;white-space:nowrap;
   color:var(--on-surface-variant);transition:all .35s var(--spring)}
 .segmented button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);transform:scale(1.03)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;white-space:nowrap;
-  padding:10px 20px;border-radius:999px;font-size:17px;font-weight:700;
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;white-space:nowrap;
+  padding:8px 16px;border-radius:999px;font-size:15px;font-weight:700;
   transition:transform .3s var(--spring),background .2s,box-shadow .2s}
 .btn:active{transform:scale(.96)}
 .btn-tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
@@ -72,39 +72,39 @@ h1{font-size:20px;margin:0;letter-spacing:.02em;white-space:nowrap}
 /* ---------- layout ---------- */
 main{display:grid;grid-template-columns:400px 1fr;gap:20px;max-width:1500px;margin:0 auto;padding:20px}
 .panel{display:flex;flex-direction:column;gap:16px;min-width:0}
-.card{background:var(--surface-container);border-radius:var(--radius);padding:20px;
+.card{opacity:1;background:var(--surface-container);border-radius:var(--radius);padding:20px;
   animation:rise .5s var(--spring) both}
 .card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 .step-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
-.step-num{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;font-size:18px;font-weight:800;
+.step-num{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;font-size:15px;font-weight:800;
   background:var(--primary-container);color:var(--on-primary-container);border-radius:14px 14px 14px 5px}
-.step-head h2{margin:0;font-size:20px}
+.step-head h2{margin:0;font-size:17px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1}
-.hint{min-height:52px;display:flex;align-items:center;margin:12px 0 0;padding:8px 14px;border-radius:16px;
-  background:var(--surface-container-high);color:var(--on-surface-variant);font-size:15px;line-height:1.45}
+.hint{min-height:52px;display:block;text-align:left;margin:12px 0 0;padding:8px 14px;border-radius:16px;
+  background:var(--surface-container-high);color:var(--on-surface-variant);font-size:13.5px;line-height:1.45}
 .hint.warn{background:var(--tertiary-container);color:var(--on-tertiary-container);font-weight:700}
-.label{font-size:15.5px;font-weight:700;color:var(--on-surface-variant);margin:16px 0 8px}
+.label{font-size:14px;font-weight:700;color:var(--on-surface-variant);margin:16px 0 8px}
 .label:first-of-type{margin-top:0}
 .size-ctl{display:flex;align-items:center;gap:10px}
-.size-ctl .btn{min-width:68px;font-size:21px;padding:10px 8px}
-.size-val{flex:1;text-align:center;font-size:20px;font-weight:800}
-.size-val small{display:block;font-size:14px;font-weight:600;color:var(--on-surface-variant)}
+.size-ctl .btn{min-width:60px;font-size:18px;padding:10px 8px}
+.size-val{flex:1;text-align:center;font-size:17px;font-weight:800}
+.size-val small{display:block;font-size:12.5px;font-weight:600;color:var(--on-surface-variant)}
 input[type=range]{width:100%;height:44px;accent-color:var(--primary);cursor:pointer}
 .chips{display:flex;gap:9px;flex-wrap:wrap}
 .chip{min-height:48px;padding:8px 16px;border-radius:999px;border:2px solid var(--outline);white-space:nowrap;
-  font-size:16.5px;font-weight:700;color:var(--on-surface-variant);transition:all .3s var(--spring);
+  font-size:14.5px;font-weight:700;color:var(--on-surface-variant);transition:all .3s var(--spring);
   display:inline-flex;align-items:center;gap:8px}
 .chip[aria-pressed="true"]{background:var(--secondary-container);color:var(--on-secondary-container);
   border-color:transparent;transform:scale(1.04)}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
-.swatch{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14.5px;font-weight:700;
+.swatch{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;
   color:var(--on-surface-variant);padding:6px 4px;border-radius:18px;transition:transform .3s var(--spring)}
 .swatch i{width:48px;height:48px;border-radius:50%;border:3px solid var(--outline-variant);display:block}
 .swatch[aria-pressed="true"]{transform:scale(1.1);color:var(--on-surface)}
 .swatch[aria-pressed="true"] i{border-color:var(--primary);box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--primary)}
-select,input[type=text],input[type=number]{width:100%;min-height:48px;padding:9px 14px;font-size:16.5px;
+select,input[type=text],input[type=number]{width:100%;min-height:44px;padding:8px 12px;font-size:14.5px;
   font-family:inherit;color:var(--on-surface);background:var(--surface);
   border:2px solid var(--outline-variant);border-radius:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -112,23 +112,23 @@ select,input[type=text],input[type=number]{width:100%;min-height:48px;padding:9p
 .size-presets .chip{flex:0 0 auto;min-height:44px;padding:6px 14px}
 #customPaperRow{display:none;margin-top:12px}
 #customPaperRow.show{display:grid}
-.big-pdf{width:100%;min-height:64px;font-size:22px;border-radius:26px 26px 26px 10px}
-.saved{font-size:15px;color:var(--on-surface-variant);text-align:center;margin-top:10px;min-height:22px}
-body:not(.mode-pro) #installBtn span{display:none}
-body:not(.mode-pro) #installBtn{padding:8px 12px;min-height:42px}
+.big-pdf{width:100%;min-height:56px;font-size:18px;border-radius:26px 26px 26px 10px}
+.saved{font-size:13.5px;color:var(--on-surface-variant);text-align:center;margin-top:10px;min-height:22px}
+body:not(.mode-pro) #installBtn{padding:8px 14px;min-height:42px}
 .pro-only{display:none}
 body.mode-pro .pro-only{display:block}
 body.mode-pro .card{padding:16px}
-body.mode-pro{font-size:16px}
-body.mode-pro .btn{min-height:48px;font-size:16.5px}
-body.mode-pro .chip{min-height:44px;font-size:16px}
-body.mode-pro .big-pdf{min-height:64px;font-size:22px}
-body.mode-pro .hint{min-height:44px;font-size:15px}
+body.mode-pro{font-size:14.5px}
+body.mode-pro .btn{min-height:44px;font-size:14.5px}
+body.mode-pro .chip{min-height:42px;font-size:14px}
+body.mode-pro .big-pdf{min-height:56px;font-size:18px}
+body.mode-pro .hint{min-height:40px;font-size:13.5px}
+body.mode-pro .simple-only{display:none}
 
 /* ---------- stage / paper ---------- */
 .stage-wrap{min-width:0}
 .stage-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.stage-bar .info{font-size:16px;color:var(--on-surface-variant);font-weight:600}
+.stage-bar .info{font-size:14px;color:var(--on-surface-variant);font-weight:600}
 .stage{position:relative;overflow:hidden;border-radius:var(--radius);
   background:color-mix(in srgb,var(--surface-container-high) 70%,transparent);
   padding:22px 10px}
@@ -146,15 +146,22 @@ body.mode-pro .hint{min-height:44px;font-size:15px}
 .page-guide span{position:absolute;right:6px;top:-24px;font-size:13px;font-weight:700;color:#6750a4;
   background:#eaddff;padding:1px 9px;border-radius:999px;font-family:var(--ui-font)}
 
-/* ---------- bottom bar (phone) ---------- */
-.bottom-bar{display:none}
+/* ---------- bottom bar: PDF always reachable ---------- */
+.bottom-bar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:40;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);
+  border-top:1px solid var(--outline-variant)}
+.bottom-bar .btn-filled{flex:1;min-height:52px;font-size:17px;border-radius:22px 22px 22px 8px}
+.bottom-bar .btn-tonal{min-height:52px}
+.mobile-only{display:none}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 dialog{border:0;border-radius:32px 32px 32px 12px;padding:26px;max-width:min(92vw,480px);
   background:var(--surface-container);color:var(--on-surface);box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(20,10,40,.45);backdrop-filter:blur(3px)}
-dialog h2{margin:0 0 12px;font-size:24px}
-dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
+dialog h2{margin:0 0 12px;font-size:20px}
+dialog ol{margin:0 0 18px;padding-left:24px;font-size:15px;line-height:1.7}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,90px);
-  z-index:60;background:#322f35;color:#f5eff7;padding:15px 26px;border-radius:999px;font-size:18px;font-weight:700;
+  z-index:60;background:#322f35;color:#f5eff7;padding:12px 22px;border-radius:999px;font-size:15px;font-weight:700;
   box-shadow:var(--shadow);transition:transform .45s var(--spring),opacity .3s;max-width:92vw;text-align:center;
   opacity:0;visibility:hidden;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
@@ -164,17 +171,18 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
   main{grid-template-columns:1fr;padding:14px 14px 118px}
   .panel{order:1}.stage-wrap{order:2}
   header{flex-wrap:nowrap;gap:8px;padding-left:12px;padding-right:12px}
-  h1{font-size:17px}.subtitle{display:none}
+  h1{font-size:15.5px}.subtitle{display:none}
   .logo{gap:8px}.logo-badge{width:34px;height:34px;border-radius:15px 15px 15px 5px}
-  .segmented button{padding:6px 12px;font-size:15.5px;min-height:40px}
-  #installBtn span{display:none}
+  .segmented button{padding:5px 11px;font-size:14px;min-height:38px}
   #installBtn{padding:8px 12px;min-height:42px}
   .bottom-bar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:40;
     padding:12px 14px calc(12px + env(safe-area-inset-bottom));
     background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);
     border-top:1px solid var(--outline-variant)}
-  .bottom-bar .btn-filled{flex:1;min-height:58px;font-size:20px;border-radius:22px 22px 22px 8px}
-  .bottom-bar .btn-tonal{min-height:58px}
+  .bottom-bar .btn-filled{flex:1;min-height:52px;font-size:15px;padding:8px 6px;border-radius:22px 22px 22px 8px}
+  .bottom-bar{gap:7px;padding-left:10px;padding-right:10px}
+  .bottom-bar .btn-tonal{min-height:52px;padding:8px 10px}
+  .mobile-only{display:inline-flex}
   .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 }
 @media(min-width:1021px) and (max-width:1280px){main{grid-template-columns:340px 1fr}}
@@ -197,7 +205,7 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
     <button id="modePro" aria-pressed="false">進階</button>
   </div>
   <button class="btn btn-tonal" id="installBtn" aria-label="安裝 App 到這台裝置" title="安裝 App">
-    <svg class="ic" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><span>安裝 App</span>
+    <svg class="ic" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><span>安裝</span>
   </button>
 </header>
 
@@ -248,13 +256,13 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
         <button class="chip" data-line="1.6" aria-pressed="true">適中</button>
         <button class="chip" data-line="1.95" aria-pressed="false">寬</button>
       </div>
-      <p class="hint" id="selHint">像 Google 文件：圈選一段文字，再按上面的工具，只改那一段；沒有圈選時，會改全部文字。</p>
+      <p class="hint" id="selHint">先在白紙放文字，也可以先調好樣子。圈選一段只改那一段；游標在白紙上，粗體／顏色改之後打的字。</p>
 
       <div class="pro-only">
-        <div class="label">選取文字大小（pt）</div>
+        <div class="label">圈選文字大小（pt，改了就套用）</div>
         <div class="row">
           <input type="number" id="selSize" min="8" max="120" value="28" aria-label="選取文字大小">
-          <button class="btn btn-tonal" id="selSizeBtn">套用到選取</button>
+          <button class="btn btn-tonal" id="selSizeBtn">套用到圈選</button>
         </div>
         <div class="label">字型</div>
         <select id="fontSel" aria-label="字型">
@@ -342,6 +350,14 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
       <button class="btn btn-filled big-pdf" id="pdfBtn">
         <svg class="ic" viewBox="0 0 24 24" style="width:32px;height:32px"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
         存成 PDF／列印</button>
+      <div class="simple-only">
+        <div class="label">紙張</div>
+        <div class="chips" id="simplePaper">
+          <button class="chip" data-paper="A4" aria-pressed="true">A4</button>
+          <button class="chip" data-paper="A5" aria-pressed="false">A5</button>
+          <button class="chip" data-paper="Photo4x6" aria-pressed="false">照片 4×6</button>
+        </div>
+      </div>
       <p class="hint">按下後，在跳出的視窗選「另存為 PDF」；紙張選 <b id="paperHint">A4</b>、邊界選「無」或「預設」都可以，版面不會變。</p>
       <div class="saved" id="savedInfo"></div>
     </section>
@@ -365,6 +381,9 @@ dialog ol{margin:0 0 18px;padding-left:26px;font-size:18px;line-height:1.7}
 
 <div class="bottom-bar">
   <button class="btn btn-tonal" id="pasteBtn2">貼上</button>
+  <button class="btn btn-tonal mobile-only" id="sizeDown2" aria-label="字變小">A－</button>
+  <button class="btn btn-tonal mobile-only" id="sizeUp2" aria-label="字變大">A＋</button>
+  <button class="btn btn-tonal mobile-only" id="boldBtn2" aria-label="粗體"><b>粗體</b></button>
   <button class="btn btn-filled" id="pdfBtn2">存成 PDF／列印</button>
 </div>
 
@@ -395,7 +414,7 @@ const COLORS=[["黑色","#111111"],["深藍","#1a3fae"],["紅色","#c62828"],["�
   ["紫色","#6750a4"],["咖啡","#6d4c2f"],["灰色","#555555"]];
 const S={mode:"auser",size:20,bold:false,color:"#111111",align:"left",line:1.6,
   paper:"A4",customW:210,customH:297,orient:"portrait",margin:12,font:"sans",letter:0,para:0.55,
-  header:"",footer:"",pageNum:false,guide:true};
+  header:"",footer:"",pageNum:false,guide:true,v:2,marginManual:false};
 
 /* ---------- mode: URL param > cookie > auser ---------- */
 function cookieGet(k){const m=document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]*)"));return m?decodeURIComponent(m[1]):null}
@@ -446,6 +465,7 @@ function layout(){
   paper.style.fontWeight=S.bold?"700":"400";
   paper.style.color=S.color;
   paper.style.setProperty("--para-gap",S.para+"em");
+  document.querySelectorAll("#simplePaper .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.paper===S.paper));
   $("paperHint").textContent=paperLabel()+(S.orient==="landscape"?" 橫式":"");
   /* print: @page owns the margins so every printed page has identical margins;
      paper padding is removed in print (see print CSS) */
@@ -485,7 +505,8 @@ function drawGuides(scale){
   const[w,h]=pageMM(),m=effMargin();
   const contentH=(h-2*m)*96/25.4, top=m*96/25.4;
   const total=paper.offsetHeight;
-  for(let y=top+contentH,n=2;y<total-4;y+=contentH,n++){
+  const contentBottom=total-m*96/25.4;
+  for(let y=top+contentH,n=2;y<contentBottom-8;y+=contentH,n++){
     const g=document.createElement("div");g.className="page-guide";
     g.style.top=(y*scale)+"px";g.style.width=(w*96/25.4*scale)+"px";
     g.style.left="50%";g.style.transform="translateX(-50%)";
@@ -514,7 +535,7 @@ function selectionInPaper(){
   return r;
 }
 function hasSelection(){const r=selectionInPaper();return r&&!r.collapsed}
-document.querySelectorAll("#panel button").forEach(b=>
+document.querySelectorAll("#panel button,.bottom-bar button").forEach(b=>
   b.addEventListener("mousedown",e=>{if(hasSelection())e.preventDefault()}));
 
 /* ---------- history / autosave ---------- */
@@ -591,7 +612,7 @@ document.addEventListener("selectionchange",()=>{
   const h=$("selHint");
   if(r&&!r.collapsed)h.textContent="已圈選 "+r.toString().length+" 個字：按工具只改這一段。";
   else if(r)h.textContent="游標在白紙上：按粗體／顏色，會改之後打的字；圈選一段可以只改那一段。";
-  else h.textContent="像 Google 文件：圈選一段文字，再按上面的工具，只改那一段；沒有圈選時，會改全部文字。";
+  else h.textContent="先點白紙打字或圈選一段，再按工具；圈選只改那一段，游標處改之後打的字。";
 });
 function restoreSelection(){
   if(!savedRange||savedRange.collapsed)return false;
@@ -692,6 +713,7 @@ $("selSizeBtn").onclick=()=>{
     span.appendChild(r.extractContents());r.insertNode(span)}
   getSelection().removeAllRanges();changed();toast("圈選文字改成 "+pt+" 點了");
 };
+$("selSize").onchange=()=>$("selSizeBtn").click();
 $("clearFmtBtn").onclick=()=>{snapshot();
   paper.innerHTML=paper.innerText.split(/\n{2,}/).filter(Boolean)
     .map(p=>"<p>"+p.split("\n").map(esc).join("<br>")+"</p>").join("");
@@ -702,6 +724,9 @@ $("clearFmtBtn").onclick=()=>{snapshot();
 $("fontSel").onchange=e=>{S.font=e.target.value;layout();autosave()};
 $("letterRange").oninput=e=>{S.letter=+e.target.value;$("letterVal").textContent=S.letter;layout();autosave()};
 $("paraRange").oninput=e=>{S.para=+e.target.value;$("paraVal").textContent=S.para.toFixed(2);layout();autosave()};
+document.querySelectorAll("#simplePaper .chip").forEach(b=>b.onclick=()=>{
+  S.paper=b.dataset.paper;$("paperSel").value=S.paper;
+  $("customPaperRow").classList.remove("show");layout();autosave()});
 $("paperSel").onchange=e=>{S.paper=e.target.value;
   $("customPaperRow").classList.toggle("show",S.paper==="Custom");layout();autosave()};
 $("customW").onchange=e=>{S.customW=Math.max(50,Math.min(500,Math.round(+e.target.value||210)));
@@ -709,7 +734,7 @@ $("customW").onchange=e=>{S.customW=Math.max(50,Math.min(500,Math.round(+e.targe
 $("customH").onchange=e=>{S.customH=Math.max(50,Math.min(500,Math.round(+e.target.value||297)));
   e.target.value=S.customH;layout();autosave()};
 $("orientSel").onchange=e=>{S.orient=e.target.value;layout();autosave()};
-$("marginRange").oninput=e=>{S.margin=+e.target.value;$("marginVal").textContent=S.margin;layout();autosave()};
+$("marginRange").oninput=e=>{S.margin=+e.target.value;S.marginManual=true;$("marginVal").textContent=S.margin;layout();autosave()};
 $("headerText").oninput=e=>{S.header=e.target.value;layout();autosave()};
 $("footerText").oninput=e=>{S.footer=e.target.value;layout();autosave()};
 $("pageNumBtn").onclick=e=>{S.pageNum=!S.pageNum;
@@ -735,6 +760,9 @@ function printDoc(){
   layout();
   setTimeout(()=>window.print(),60);
 }
+$("sizeDown2").onclick=()=>$("sizeDown").click();
+$("sizeUp2").onclick=()=>$("sizeUp").click();
+$("boldBtn2").onclick=()=>$("boldBtn").click();
 $("pdfBtn").onclick=printDoc;
 $("pdfBtn2").onclick=printDoc;
 window.addEventListener("beforeprint",layout);
@@ -743,7 +771,7 @@ window.addEventListener("beforeprint",layout);
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{
   e.preventDefault();installPrompt=e;
-  $("installBtn").querySelector("span").textContent="安裝 App";
+  $("installBtn").querySelector("span").textContent="安裝";
 });
 window.addEventListener("appinstalled",()=>{
   installPrompt=null;toast("安裝好了，之後從桌面圖示打開");
@@ -804,7 +832,9 @@ function sanitize(html){
 (function init(){
   try{
     const saved=JSON.parse(localStorage.getItem("pr_settings")||"null");
-    if(saved)Object.assign(S,saved);
+    if(saved){Object.assign(S,saved);
+      if(!saved.v&&!saved.marginManual&&saved.margin===18)S.margin=12;
+      S.v=2}
     const draft=localStorage.getItem("pr_draft");
     if(draft)paper.innerHTML=sanitize(draft);
   }catch(e){}
