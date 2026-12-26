@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>SBTI × MBTI AI 自適應人格解析系統（240 題題庫）</title>
+    <title>SBTI × MBTI AI 自適應人格解析系統（成人 440 題題庫）</title>
 
     <!-- Chart.js（附離線原生 SVG 雷達圖備援） -->
     <script>
@@ -2853,7 +2853,7 @@ E?old|2|old|T|以前吵架後，{T}會願意和好。
         }
 
         function updateNavStates(activeView) {
-            const map = { welcome: 'welcome', quiz: 'quiz', loading: 'quiz', encyclopedia: 'encyclopedia', result: 'encyclopedia', 'lab-hub': 'love', 'lab-setup': 'love', 'lab-quiz': 'love', 'lab-result': 'love' };
+            const map = { welcome: 'welcome', quiz: 'quiz', loading: 'quiz', encyclopedia: 'encyclopedia', result: 'quiz', 'lab-hub': 'love', 'lab-setup': 'love', 'lab-quiz': 'love', 'lab-result': 'love' };
             const currentKey = map[activeView] || 'welcome';
 
             ['welcome', 'quiz', 'encyclopedia', 'love'].forEach(key => {
@@ -3803,7 +3803,7 @@ E?old|2|old|T|以前吵架後，{T}會願意和好。
                 return { id: prefix + i, dim, facet: +facet, dir: +dir, ctx: ctxRaw[0], sub: ctxRaw.length > 1 ? ctxRaw : null, a: Math.min(1.75, (AI_A[+a] || 1.25) * purity), purity, text, module: 'core', type: type || 'daily' };
             });
         }
-        // 成人題庫 240 題：日常題 160 + 情境題 80（每維 60、每子面向 12、正反各半）
+        // 成人題庫 440 題：日常 160 + 情境 80 + 情境 120 + 情境 80
         const AI_ADULT_BANK = aiParseBank(`EI|0|1|S|3|在聚會裡，我通常會主動找還不熟的人聊天。
 EI|0|1|W|2|開會冷場時，我常是先開口打破沉默的人。
 EI|0|1|R|2|認識新朋友時，我喜歡先傳訊息或先約見面。
@@ -4243,8 +4243,8 @@ JP|3|-1|R1|約會你喜歡到了再看想去哪。
 JP|4|1|C1|做創作專案你照計畫分段完成。
 JP|4|-1|C1|做創作專案你靈感來了就一口氣做。
 JP|4|1|D1|突發狀況打亂計畫你很快重新排定順序。
-JP|4|-1|D1|突發狀況打亂計畫你順勢改變目標也無妨。`, 'AF2', 'scenario'));
-        // 國中題庫 240 題：原 32 + 日常 48 + 校園情境 40 + 國中日常 80 + 國中情境 40
+JP|4|-1|D1|突發狀況打亂計畫你順勢改變目標也無妨。`, 'AF2-', 'scenario'));
+        // 國中題庫 400 題：原 32 + 日常 48 + 校園情境 40 + 國中日常 80 + 情境 40 + 情境 80 + 情境 80
         const AI_STUDENT_FACET_MAP = [2, 2, 0, 0, 4, 4, 1, 3, 0, 4, 3, 1, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 3, 3, 2, 2, 0, 0, 1, 1, 3, 4];
         const AI_STUDENT_BANK = STUDENT_QUESTIONS.map((q, i) => ({
             id: 'S' + i, dim: q.dim, facet: AI_STUDENT_FACET_MAP[i] ?? (i % 5), dir: q.dir,
@@ -4616,7 +4616,7 @@ JP|3|-1|S1|跟朋友約你喜歡當天再決定。
 JP|4|1|C1|做手作或畫畫你照步驟慢慢完成。
 JP|4|-1|C1|做手作或畫畫你想到哪做到哪。
 JP|4|1|D2|計畫被打亂你馬上想新的安排。
-JP|4|-1|D2|計畫被打亂你順其自然也沒關係。`, 'SF2', 'scenario'));
+JP|4|-1|D2|計畫被打亂你順其自然也沒關係。`, 'SF2-', 'scenario'));
         const AI_MODULE_RAW = `AT|0|1|G|3|做完決定後，我很少反覆懷疑自己選錯了。
 AT|0|1|W|2|被批評時，我能平靜看待，不太會一直放在心上。
 AT|0|1|S|2|在人多的場合，我不太擔心別人怎麼看我。
@@ -6106,7 +6106,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
                         if (q.dim === dim && q.ctx === ctx && userAnswers[i] !== null && userAnswers[i] !== undefined)
                             vals.push(q.dir * userAnswers[i] / 3);
                     });
-                    if (vals.length >= 2) ctxMap[ctx][dim] = { score: Math.round((vals.reduce((a, b) => a + b, 0) + (pcts[dim].first - 50) * 2 / 100) / (vals.length + 1) * 100), n: vals.length };
+                    if (vals.length >= 1) ctxMap[ctx][dim] = { score: Math.round((vals.reduce((a, b) => a + b, 0) + (pcts[dim].first - 50) * 2 / 100) / (vals.length + 1) * 100), n: vals.length };
                 });
             });
             // 作答品質
@@ -6177,7 +6177,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
                 posts, pcts, typeCode, typeProbs, facets, ctxMap, quality,
                 supportEvidence, counterEvidence, at, cog,
                 answeredCore: aiAnsweredCore(), answeredTotal: answers.length,
-                confidence: aiOverallConfidence(posts)
+                confidence: aiOverallConfidence(posts) * (0.5 + 0.5 * quality.score / 100), confidenceRaw: aiOverallConfidence(posts)
             };
         }
         function aiNarrative(a) {
@@ -6234,7 +6234,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
             const block = aiEl('ai-result-block'); if (!block) return;
             block.hidden = false;
             const tag = aiEl('res-mode-tag');
-            if (tag) tag.innerText = `${quizConfig.audience === 'student' ? 'AI 學生版' : 'AI 自適應版'}・${a.answeredTotal} 題・信心 ${Math.round(a.confidence * 100)}%`;
+            if (tag) tag.innerText = `${quizConfig.audience === 'student' ? 'AI 學生版' : 'AI 自適應版'}・${a.answeredTotal} 題・四維平均信心 ${Math.round(a.confidence * 100)}%${a.quality.score < 85 ? '（已依作答品質調降，保守看）' : ''}`;
             const narrative = aiNarrative(a);
             window.lastAiSummary = `${a.typeCode}${a.at ? '-' + a.at.label[0] : ''}（機率約 ${Math.round(a.typeProbs[0].prob * 100)}%，第二候選 ${a.typeProbs[1].code}）\n${narrative}`;
             const dimRows = AI_DIMS.map(dim => {
@@ -6253,7 +6253,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
                     <div class="ai-card"><h3>類型機率 Top 3</h3>${top3}
                         <p class="lab-sub">四維後驗機率相乘；接近中線時第二候選機率會很高，屬正常。</p></div>
                     <div class="ai-card"><h3>四維判定信心</h3>${dimRows}
-                        ${quizConfig.secQuality !== false ? `<p class="lab-sub">作答品質 ${a.quality.score}/100。${aiEsc(a.quality.note)}</p>` : ''}</div>
+                        ${quizConfig.secQuality !== false ? `<p class="lab-sub">${aiEsc(a.quality.note)}</p>` : ''}</div>
                 </div>`;
             if (quizConfig.report !== 'simple') {
                 const facetHtml = AI_DIMS.map(dim => `
@@ -6266,7 +6266,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
                 // 情境地圖
                 const ctxRows = Object.entries(a.ctxMap).filter(([, v]) => Object.keys(v).length)
                     .map(([ctx, v]) => `<div class="ai-dim-row"><b>${AI_CTX[ctx]}</b>${AI_DIMS.map(d => `<span>${d[0]}/${d[1]} ${v[d] ? (v[d].score > 0 ? '+' : '') + v[d].score : '—'}</span>`).join('')}</div>`).join('');
-                if (ctxRows && quizConfig.secCtx !== false) html += `<div class="ai-card"><h3>情境地圖（同一人在不同場合的傾向）</h3>${ctxRows}<p class="lab-sub">正值偏第一極（E/S/T/J）、負值偏第二極。落差大代表你會看場合切換。</p></div>`;
+                if (ctxRows && quizConfig.secCtx !== false) html += `<div class="ai-card"><h3>情境地圖（同一人在不同場合的傾向）</h3>${ctxRows}<p class="lab-sub">正值偏第一極（E/S/T/J）、負值偏第二極。落差大代表你會看場合切換；只有 1 題的情境已往整體傾向收縮，僅供參考。</p></div>`;
                 const ev = list => list.map(e => `<li>「${aiEsc(e.q.text)}」<small>（${AI_CTX[e.q.ctx]}・${e.q.dim[0]}/${e.q.dim[1]}・${aiEsc(AI_FACETS[e.q.dim][e.q.facet].join('/'))}）</small></li>`).join('');
                 if (quizConfig.secEvidence !== false) html += `<div class="ai-grid">
                     <div class="ai-card"><h3>為什麼判 ${a.typeCode}（影響最大的答案）</h3><ul class="ai-evidence">${ev(a.supportEvidence)}</ul></div>
@@ -6376,7 +6376,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
         const AI_BACKUP_KEY = 'psyche_ai_state_backup';
         function aiQuestionById() {
             const map = {};
-            [ ...AI_ADULT_BANK, ...AI_STUDENT_BANK, ...AI_SENIOR_BANK, ...AI_ELEM_BANK, ...AI_AT_BANK, ...AI_COG_BANK, ...AI_CHECK_BANK, ...AI_WELL_BANK, ...AI_VAL_BANK].forEach(q => { map[q.id] = q; });
+            [ ...AI_ADULT_BANK, ...AI_STUDENT_BANK, ...AI_SENIOR_BANK, ...AI_ELEM_BANK, ...AI_AT_BANK, ...AI_COG_BANK, ...AI_CHECK_BANK, ...AI_WELL_BANK, ...AI_VAL_BANK].forEach(q => { map[q.id] = q; const legacy = q.id.match(/^(AF2|SF2)-(\d+)$/); if (legacy) map[legacy[1] + legacy[2]] = q; });
             SBTI_QUESTIONS.forEach((q, i) => { map['C-sbti-' + i] = { ...q, id: 'C-sbti-' + i, module: 'core', type: 'daily', ctx: 'G', facet: 0, a: 1.25 }; });
             PRO_QUESTIONS.forEach((q, i) => { map['C-pro-' + i] = { ...q, id: 'C-pro-' + i, module: 'core', type: 'daily', ctx: 'G', facet: 0, a: 1.25 }; });
             STUDENT_QUESTIONS.forEach((q, i) => { map['C-student-' + i] = { ...q, id: 'C-student-' + i, module: 'core', type: 'daily', ctx: 'L', facet: AI_STUDENT_FACET_MAP[i] ?? 0, a: 1.15 }; });
