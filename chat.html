@@ -2,6 +2,12 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>三人討論聊天室</title>
+<meta name="theme-color" content="#06c755">
+<link rel="manifest" href="chat.webmanifest">
+<link rel="apple-touch-icon" href="chat-icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="聊天室">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='28' fill='%2306c755'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E聊%3C/text%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
@@ -19,6 +25,16 @@ form{display:none;flex-direction:column;gap:10px}form.open{display:flex}
 select,input{font-size:16px;padding:12px;border:1px solid #ccc;border-radius:12px;width:100%}
 button{font-size:16px;padding:12px;border:0;border-radius:12px;background:#06c755;color:#fff;font-weight:700;cursor:pointer}
 #err{color:#c00;font-size:13px;min-height:1em}
+#qrbtn{background:#eef7f0;color:#0a7a3d;border:1.5px solid #06c755}
+#installbtn{display:none;margin-top:10px;width:100%}
+#qrbox{display:none;text-align:center}
+#qrbox svg{width:min(64vw,240px);height:auto}
+#qrshort{font-size:26px;font-weight:800;letter-spacing:.25em;margin:6px 0}
+#qrmsg{font-size:14px;line-height:1.6}
+.qrbtns{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.qrbtns button{flex:1}
+#qrcancel{background:#f2f3f5;color:#111}
+@media(prefers-color-scheme:dark){#qrbtn{background:#123324;color:#7ee2a0}#qrcancel{background:#2a3644;color:#e8eef4}}
 </style></head><body>
 <iframe id="room" title="三人討論聊天室" allow="clipboard-write"></iframe>
 <div id="gate"><div class="card">
@@ -28,8 +44,13 @@ button{font-size:16px;padding:12px;border:0;border-radius:12px;background:#06c75
 <select id="lu"><option>鍾</option><option>豬皮</option><option>橘</option><option>高保</option><option>超重低音</option></select>
 <input id="lp" type="password" placeholder="密碼" autocomplete="current-password">
 <button>登入</button>
+<button type="button" id="qrbtn">掃碼登入（用已登入裝置掃）</button>
 <span id="err"></span>
 </form>
+<div id="qrbox"><div id="qrimg"></div><div id="qrshort"></div><p id="qrmsg"></p>
+<div class="qrbtns"><button type="button" id="qrok" style="display:none">確認登入</button>
+<button type="button" id="qrcancel">取消</button></div></div>
+<button type="button" id="installbtn">安裝到桌面</button>
 </div></div>
 <script>
 const st=document.getElementById('st'),lf=document.getElementById('lf'),
@@ -88,7 +109,11 @@ async function main(attempt){
   if(t){
     try{
       const r=await fetch(latestUrl+'/api/me',{headers:{Authorization:'Bearer '+t},cache:'no-store'});
-      if(r.ok){embed(latestUrl);return}
+      if(r.ok){
+        let pending=null;try{pending=JSON.parse(sessionStorage.getItem('pending_qr')||'null')}catch(e){}
+        if(pending){try{sessionStorage.removeItem('pending_qr')}catch(e){}
+          qrShowConfirm(pending.id,pending.confirm);return}
+        embed(latestUrl);return}
       if(r.status===401){try{localStorage.removeItem('chat_token')}catch(e){}}
     }catch(e){st.textContent='連不上聊天室，等一下自動重試…';setTimeout(()=>main(attempt+1),5000);return}
   }
@@ -105,6 +130,9 @@ lf.onsubmit=async e=>{
     if(!r.ok){err.textContent='帳號或密碼錯誤';return}
     const d=await r.json();
     if(d.token){try{localStorage.setItem('chat_token',d.token)}catch(e){}}
+    let pending=null;try{pending=JSON.parse(sessionStorage.getItem('pending_qr')||'null')}catch(e){}
+    if(pending){try{sessionStorage.removeItem('pending_qr')}catch(e){}
+      qrShowConfirm(pending.id,pending.confirm);return}
     embed(latestUrl);
   }catch(e){err.textContent='連不上聊天室，請稍後再試'}
 };
@@ -128,5 +156,121 @@ setInterval(watch,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch()});
 window.addEventListener('online',watch);
 window.addEventListener('focus',watch);
+
+/* ===== PWA 安裝 ===== */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('chat-sw.js',{scope:'./chat.html'}).catch(()=>{});
+}
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredInstall=e;
+  document.getElementById('installbtn').style.display='block';
+});
+document.getElementById('installbtn').onclick=async()=>{
+  if(!deferredInstall)return;deferredInstall.prompt();
+  try{await deferredInstall.userChoice}catch(e){}
+  deferredInstall=null;document.getElementById('installbtn').style.display='none';
+};
+/* ===== 掃碼登入：新裝置產生 QR / 已登入裝置掃碼確認 ===== */
+const qrbox=document.getElementById('qrbox');
+let qrTimer=null,qrConfirmData=null;
+function qrStop(){if(qrTimer){clearInterval(qrTimer);qrTimer=null}}
+function qrHide(){qrStop();qrbox.style.display='none';qrConfirmData=null}
+document.getElementById('qrcancel').onclick=async()=>{
+  if(qrConfirmData&&latestUrl){
+    try{await fetch(latestUrl+'/api/qr/confirm',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},
+      body:JSON.stringify({id:qrConfirmData.id,confirm:qrConfirmData.confirm,approve:false})})}catch(e){}
+    st.textContent='已拒絕該裝置登入';
+  }
+  qrHide();
+  if(token()&&latestUrl)embed(latestUrl);else lf.classList.add('open');
+};
+document.getElementById('qrok').onclick=async()=>{
+  if(!qrConfirmData||!latestUrl)return;
+  try{
+    const r=await fetch(latestUrl+'/api/qr/confirm',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},
+      body:JSON.stringify({id:qrConfirmData.id,confirm:qrConfirmData.confirm,approve:true})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){st.textContent='已確認，另一台裝置登入成功';qrHide();embed(latestUrl)}
+    else document.getElementById('qrmsg').textContent='確認失敗：'+(d.error||r.status);
+  }catch(e){document.getElementById('qrmsg').textContent='連不上，請再按一次確認'}
+};
+async function qrShowConfirm(id,confirm){
+  qrConfirmData={id,confirm};
+  lf.classList.remove('open');gate.classList.remove('hide');room.classList.remove('open');
+  qrbox.style.display='block';
+  document.getElementById('qrimg').innerHTML='';
+  document.getElementById('qrshort').textContent='';
+  document.getElementById('qrok').style.display='';
+  document.getElementById('qrcancel').textContent='拒絕';
+  document.getElementById('qrmsg').textContent='讀取確認資訊中…';
+  st.textContent='確認其他裝置登入？';
+  try{
+    if(!latestUrl)latestUrl=await fetchLatest();
+    const r=await fetch(latestUrl+'/api/qr/info?id='+encodeURIComponent(id)
+      +'&confirm='+encodeURIComponent(confirm),
+      {headers:{Authorization:'Bearer '+token()},cache:'no-store'});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){document.getElementById('qrmsg').textContent='這個 QR '+(d.error||'無效')+'，請在新裝置重新產生。';
+      document.getElementById('qrok').style.display='none';return}
+    document.getElementById('qrshort').textContent=d.short_code;
+    document.getElementById('qrmsg').textContent=
+      '請核對新裝置畫面短碼相同。剩餘 '+d.expires_in+' 秒，確認後 QR 立即失效。';
+  }catch(e){document.getElementById('qrmsg').textContent='連不上，請重新掃碼'}
+}
+document.getElementById('qrbtn').onclick=async()=>{
+  lf.classList.remove('open');qrbox.style.display='block';
+  document.getElementById('qrimg').innerHTML='';
+  document.getElementById('qrshort').textContent='';
+  document.getElementById('qrok').style.display='none';
+  document.getElementById('qrcancel').textContent='取消';
+  document.getElementById('qrmsg').textContent='產生 QR 中…';
+  let d;
+  try{
+    if(!latestUrl||!await alive(latestUrl))latestUrl=await fetchLatest();
+    const r=await fetch(latestUrl+'/api/qr/start',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:'{}'});
+    d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||r.status);
+  }catch(e){document.getElementById('qrmsg').textContent='產生失敗：'+e.message;return}
+  document.getElementById('qrimg').innerHTML=d.qr_svg||'';
+  document.getElementById('qrshort').textContent=d.short_code;
+  let left=d.expires_in||120;
+  const tick=()=>{
+    document.getElementById('qrmsg').textContent=
+      '用已登入的裝置掃這個 QR，並在那台按確認。核對短碼相同 · 剩餘 '+left+' 秒';
+    if(left--<=0){qrStop();document.getElementById('qrmsg').textContent='QR 已過期，請取消後重新產生（舊碼已失效）'}
+  };
+  tick();const countdown=setInterval(()=>{if(qrbox.style.display==='none'){clearInterval(countdown);return}tick()},1000);
+  qrTimer=setInterval(async()=>{
+    try{
+      const r=await fetch(latestUrl+'/api/qr/poll',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:d.id,poll:d.poll})});
+      const p=await r.json().catch(()=>({}));
+      if(p.status==='approved'&&p.token){
+        qrStop();clearInterval(countdown);
+        try{localStorage.setItem('chat_token',p.token)}catch(e){}
+        document.getElementById('qrmsg').textContent='登入成功：'+p.user;
+        qrHide();embed(latestUrl);
+      }else if(p.status==='rejected'||r.status===403){
+        qrStop();clearInterval(countdown);
+        document.getElementById('qrmsg').textContent='已被已登入裝置拒絕，請重新產生 QR';
+      }else if(r.status===410){
+        qrStop();clearInterval(countdown);
+        document.getElementById('qrmsg').textContent='QR 已過期或已使用，請重新產生';
+      }
+    }catch(e){}
+  },2000);
+};
+/* 掃碼進來 #q=id.confirm：已登入直接確認；未登入先登入，登入後再確認 */
+try{
+  const qm=location.hash.match(/[#&]q=([A-Za-z0-9_\-]+)\.([A-Za-z0-9_\-]+)/);
+  if(qm){sessionStorage.setItem('pending_qr',JSON.stringify({id:qm[1],confirm:qm[2]}));
+    history.replaceState(null,'',location.pathname)}
+}catch(e){}
+
 main();
 </script></body></html>
