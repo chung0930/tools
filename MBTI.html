@@ -587,7 +587,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                             </h1>
 
                             <p class="text-on-surface-variant text-base md:text-lg max-w-[65ch]">
-                                成人 440 題、國中 400 題、高中 320 題題庫，AI 依你的答案即時選下一題：明確的面向少問，接近中線或前後矛盾的自動追問。題數、情境、作答方式、報告詳細度全部由你選，並搭載 20 子面向、情境地圖、身份軸 A／T 與八維實測。
+                                成人 440 題、國中 400 題、高中 320 題選題池，AI 依你的答案即時選下一題（一次最多答 160 題，不用答完全部，避免換句話說的重複題湊數）：明確的面向少問，接近中線或前後矛盾的自動追問。題數、情境、作答方式、報告詳細度全部由你選，並搭載 20 子面向、情境地圖、身份軸 A／T 與八維實測。
                             </p>
                         </div>
 
@@ -595,7 +595,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                             <div class="bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30">
                                 <svg class="w-5 h-5 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                                 <div class="font-bold text-sm text-on-surface">AI 自適應選題</div>
-                                <div class="text-xs text-on-surface-variant">成人 440・國中 400・高中 320 題庫</div>
+                                <div class="text-xs text-on-surface-variant">成人 440・國中 400・高中 320 選題池</div>
                             </div>
                             <div class="bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30">
                                 <svg class="w-5 h-5 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -647,7 +647,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                                     <span id="mode-summary-title">AI 自適應版</span>
                                 </div>
                                 <p id="mode-summary-desc" class="text-xs text-on-surface-variant leading-relaxed">
-                                    AI 邊答邊估計，信心夠了就提前結束；也可以自己指定題數到全題庫。
+                                    AI 邊答邊估計，信心夠了就提前結束；也可以自己指定題數（最多 160 題，避免重複湊數）。
                                 </p>
                             </div>
 
@@ -3132,7 +3132,9 @@ E?old|2|old|T|以前吵架後，{T}會願意和好。
                 const alt = typeCode.slice(0, i) + (typeCode[i] === d[0] ? d[1] : d[0]) + typeCode.slice(i + 1);
                 return `${d[0]}/${d[1]} 接近中線，也可參考 ${alt}`;
             });
-            const text = [parts.join('；'), window.lastQualityNote].filter(Boolean).join('。');
+            // AI 結果卡已顯示作答品質，這裡不重複；經典版才在這裡顯示。先去掉尾句號避免「。。」
+            const qualityPart = window.lastAiAnalysis ? '' : String(window.lastQualityNote || '').replace(/。+$/, '');
+            const text = [parts.join('；'), qualityPart].filter(Boolean).join('。');
             return (text ? text + '。' : '各維度都有一定傾向。') + 'MBTI 各維度是連續分布，百分比是本次作答傾向，不是常模百分位。';
         }
 
@@ -5222,8 +5224,12 @@ JP|4|-1|S|1|備審資料先上傳一版再說，之後想到更好的經歷再�
 JP|4|-1|N|1|線上報名先填再說，漏了什麼系統會提醒，邊填邊補就好。
 JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡。`, 'SH', 'scenario');
         const aiBank = () => quizConfig.identity === 'elem' ? AI_ELEM_BANK : quizConfig.identity === 'senior' && quizConfig.audience === 'student' ? AI_SENIOR_BANK : quizConfig.audience === 'student' ? AI_STUDENT_BANK : AI_ADULT_BANK;
+        // 題庫是選題池、不是要答完的清單：一次最多 160 題。
+        // 400 題全答必然把同子面向、同情境換句話說的題目全問一遍，是湊數不是更準。
+        const AI_MAX_CORE = 160;
         const aiCoreTarget = () => quizConfig.length === 'auto' ? Infinity
-            : quizConfig.length === 'custom' ? quizConfig.custom : +quizConfig.length;
+            : Math.min(AI_MAX_CORE, aiBank().length,
+                quizConfig.length === 'custom' ? quizConfig.custom : +quizConfig.length);
         const aiModuleCount = () => (quizConfig.engine === 'ai' && quizConfig.audience === 'adult')
             ? (quizConfig.at ? AI_AT_BANK.length : 0) + (quizConfig.cog ? AI_COG_BANK.length : 0) + (quizConfig.well ? AI_WELL_BANK.length : 0) + (quizConfig.val ? AI_VAL_BANK.length : 0) + (quizConfig.attentionCheck ? 2 : 0) : 0;
         function aiSaveConfig() { try { localStorage.setItem('psyche_ai_config', JSON.stringify(quizConfig)); } catch (e) {} }
@@ -5285,7 +5291,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
             if (i >= 0) quizConfig.excludeCtx.splice(i, 1); else quizConfig.excludeCtx.push(ctx);
             aiSaveConfig(); aiRenderSetup();
         }
-        function aiCustomChanged(v) { quizConfig.custom = +v; quizConfig.length = 'custom'; aiSaveConfig(); aiRenderSetup(); }
+        function aiCustomChanged(v) { quizConfig.custom = Math.min(AI_MAX_CORE, +v); quizConfig.length = 'custom'; aiSaveConfig(); aiRenderSetup(); }
 
         function aiChip(key, value, label, sub) {
             const on = String(quizConfig[key]) === String(value);
@@ -5298,9 +5304,11 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
             const box = aiEl('ai-setup-controls'); if (!box) return;
             const isAi = quizConfig.engine === 'ai', isStudent = quizConfig.audience === 'student';
             const bankSize = aiBank().length;
+            if (quizConfig.length !== 'auto' && quizConfig.length !== 'custom' && +quizConfig.length > AI_MAX_CORE) quizConfig.length = String(AI_MAX_CORE);
+            if (quizConfig.custom > AI_MAX_CORE) quizConfig.custom = AI_MAX_CORE;
             const lengths = isStudent
-                ? [['auto', 'AI 自動', '約 24–80 題'], ['20', '20 題', '快速'], ['32', '32 題', '標準'], ['48', '48 題', '深度'], ['80', '80 題', '進階'], ['120', '120 題', '專家'], ['160', '160 題', '超深度'], ['240', '240 題', '專家'], ['320', '320 題', bankSize === 320 ? '全題庫' : '超深度'], ['400', '400 題', '全題庫']].filter(([v]) => v === 'auto' || +v <= bankSize)
-                : [['auto', 'AI 自動', '約 28–80 題'], ['24', '24 題', '快速'], ['48', '48 題', '標準'], ['72', '72 題', '進階'], ['96', '96 題', '深度'], ['160', '160 題', '專家'], ['240', '240 題', '超深度'], ['360', '360 題', '超深度'], ['440', '440 題', '全題庫']];
+                ? [['auto', 'AI 自動', '約 24–80 題'], ['20', '20 題', '快速'], ['32', '32 題', '標準'], ['48', '48 題', '深度'], ['80', '80 題', '進階'], ['120', '120 題', '專家'], ['160', '160 題', '超深度上限']].filter(([v]) => v === 'auto' || +v <= bankSize)
+                : [['auto', 'AI 自動', '約 28–80 題'], ['24', '24 題', '快速'], ['48', '48 題', '標準'], ['72', '72 題', '進階'], ['96', '96 題', '深度'], ['160', '160 題', '專家上限']];
             const coreEst = quizConfig.length === 'auto' ? (isStudent ? '24–80' : '28–80')
                 : quizConfig.length === 'custom' ? quizConfig.custom : quizConfig.length;
             const totalEst = isAi ? `${coreEst}${aiModuleCount() ? ' + ' + aiModuleCount() : ''}` : (quizConfig.classic === 'sbti20' ? 20 : quizConfig.classic === 'student32' ? 32 : 60);
@@ -5310,16 +5318,16 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
             box.innerHTML = `
             <div class="space-y-1.5">
                 <span class="block text-xs font-bold text-on-surface-variant">選擇測驗方式（題目與選項都由你決定）</span>
-                <button type="button" class="morph-btn w-full py-2.5 px-3 font-bold text-sm text-on-surface bg-surface-container" aria-pressed="${isAi && !isStudent}" onclick="selectMode('ai-adult')">AI 自適應版（成人）<span class="block text-[11px] opacity-80 font-normal">440 題題庫 • 日常＋情境＋細分場景 • 依答案即時選下一題</span></button>
+                <button type="button" class="morph-btn w-full py-2.5 px-3 font-bold text-sm text-on-surface bg-surface-container" aria-pressed="${isAi && !isStudent}" onclick="selectMode('ai-adult')">AI 自適應版（成人）<span class="block text-[11px] opacity-80 font-normal">440 題選題池 • 日常＋情境＋細分場景 • 依答案即時選下一題</span></button>
                 <div class="grid grid-cols-2 gap-2 p-1.5 bg-surface-container rounded-2xl">
-                    <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${isAi && isStudent}" onclick="selectMode('ai-student')">AI 學生版<span class="block text-[11px] opacity-80 font-normal">國中 400・高中 320・國小 160 題庫</span></button>
+                    <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${isAi && isStudent}" onclick="selectMode('ai-student')">AI 學生版<span class="block text-[11px] opacity-80 font-normal">國中 400・高中 320・國小 160 選題池</span></button>
                     <button type="button" class="morph-btn py-2.5 px-3 font-bold text-sm text-on-surface" aria-pressed="${!isAi}" onclick="selectMode('classic')">經典固定版<span class="block text-[11px] opacity-80 font-normal">原 20 / 32 / 60 題</span></button>
                 </div>
             </div>
             ${isAi ? `
-            ${aiGroup('題數（越多，子面向與情境地圖越完整）', lengths.map(([v, l, s]) => aiChip('length', v, l, s)).join(''))}
-            <label class="block text-xs text-on-surface-variant">自訂題數：<b>${Math.min(quizConfig.custom, bankSize)}</b> 題
-                <input type="range" min="16" max="${bankSize}" step="4" value="${Math.min(quizConfig.custom, bankSize)}" class="w-full" aria-label="自訂題數" oninput="aiCustomChanged(this.value)"></label>
+            ${aiGroup('題數（最多 160，避免重複湊數）', lengths.map(([v, l, s]) => aiChip('length', v, l, s)).join(''))}
+            <label class="block text-xs text-on-surface-variant">自訂題數：<b>${Math.min(quizConfig.custom, bankSize, AI_MAX_CORE)}</b> 題
+                <input type="range" min="16" max="${Math.min(bankSize, AI_MAX_CORE)}" step="4" value="${Math.min(quizConfig.custom, bankSize, AI_MAX_CORE)}" class="w-full" aria-label="自訂題數" oninput="aiCustomChanged(this.value)"></label>
             ${aiGroup('測驗目的（影響情境比重與報告重點）', Object.entries(AI_PURPOSE).map(([v, p]) => aiChip('purpose', v, p.label)).join(''))}
             ${aiGroup('想多問的情境（可多選，不選＝均衡；共 12 種）',
                 Object.entries(AI_CTX).map(([v, l]) => `<button type="button" class="lab-chip" aria-pressed="${quizConfig.contexts.includes(v)}" onclick="aiToggleCtx('${v}')">${l}</button>`).join(''))}
@@ -5500,10 +5508,16 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
             });
             return out;
         }
+        const aiGramCache = new Map();
+        function aiGrams(s) {
+            let g = aiGramCache.get(s);
+            if (!g) { g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); aiGramCache.set(s, g); }
+            return g;
+        }
         function aiTextSimilarity(a, b) {
-            const grams = s => { const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); return g; };
-            const ga = grams(a), gb = grams(b); let inter = 0;
-            ga.forEach(g => { if (gb.has(g)) inter++; });
+            const ga = aiGrams(a), gb = aiGrams(b); let inter = 0;
+            const [small, big] = ga.size <= gb.size ? [ga, gb] : [gb, ga];
+            small.forEach(g => { if (big.has(g)) inter++; });
             return inter / Math.max(1, Math.min(ga.size, gb.size));
         }
         function aiContextWeight(ctx, q) {
@@ -5537,7 +5551,7 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
                 dimCounts[q.dim] = (dimCounts[q.dim] || 0) + 1;
                 const k = q.dim + q.dir; dirCounts[k] = (dirCounts[k] || 0) + 1;
             });
-            const recentTexts = activeQuestions.slice(-4).map(q => q.text);
+            const shownCore = activeQuestions.filter(q => q.module === 'core');
             const recentSubs = activeQuestions.slice(-6).map(q => q.sub).filter(Boolean);
             let exposure = {};
             try { exposure = JSON.parse(localStorage.getItem('psyche_ai_exposure') || '{}'); } catch (e) {}
@@ -5564,8 +5578,23 @@ JP|4|-1|M1|2|看到喜歡的東西先買下來，預算之後再想辦法平衡�
                 const needVerify = inconsistency[q.dim] >= 2 && !aiVerifyDone[q.dim]
                     && (quizConfig.aiLevel !== 'gentle' || inconsistency[q.dim] >= 3);
                 if (needVerify) { verifyW = 2.6; reason = 'verify'; }
-                let simPenalty = 1;
-                recentTexts.forEach(t => { if (aiTextSimilarity(t, q.text) > 0.42) simPenalty = Math.min(simPenalty, 0.3); });
+                // 防重複：跟這次已出現的全部核心題比，不只最近幾題。
+                // 題庫後段有同情境換句話說的題（同方向、反方向都有），
+                // 只擋最近 4 題的話，長版答到後面會瘋狂遇到「這題剛才問過」。
+                // 相似度 >= 0.5 近乎禁用（只在沒別的題可選時才會被迫用到，不會卡死）。
+                let maxSim = 0, sameFacetSub = false;
+                for (const shown of shownCore) {
+                    if (shown.dim !== q.dim) continue;
+                    if (q.sub && shown.facet === q.facet && shown.sub === q.sub) sameFacetSub = true;
+                    const sim = aiTextSimilarity(shown.text, q.text);
+                    if (sim > maxSim) { maxSim = sim; if (maxSim >= 0.6) break; }
+                }
+                let simPenalty = maxSim >= 0.5 ? 0.001 : maxSim >= 0.42 ? 0.02
+                    : maxSim >= 0.35 ? 0.12 : maxSim >= 0.28 ? 0.45 : 1;
+                if (sameFacetSub) simPenalty *= 0.25;
+                // 同一子面向已問很多題就遞減，長版把題目攤到不同面向/情境，不在同一格打轉
+                const facetSeen = facetCounts[q.dim + q.facet] || 0;
+                if (facetSeen >= 3) simPenalty *= 1 / (1 + (facetSeen - 2) * 0.35);
                 if (lastQ && lastQ.dim === q.dim && lastQ.facet === q.facet) simPenalty *= 0.55;
                 // 曝光控制：重測時少用看過很多次的題；細分場景多樣性：同場景連續出現降權
                 const exposurePenalty = 1 / (1 + (exposure[q.id] || 0) * 0.4);
