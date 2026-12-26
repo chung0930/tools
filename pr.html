@@ -104,6 +104,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--primary);cursor:poin
 .swatch i{width:48px;height:48px;border-radius:50%;border:3px solid var(--outline-variant);display:block}
 .swatch[aria-pressed="true"]{transform:scale(1.1);color:var(--on-surface)}
 .swatch[aria-pressed="true"] i{border-color:var(--primary);box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--primary)}
+textarea{width:100%;min-height:150px;padding:12px 14px;font-size:15px;line-height:1.55;
+  font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--on-surface);
+  background:var(--surface);border:2px solid var(--outline-variant);border-radius:16px;resize:vertical}
+.md-tools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.md-tools .chip{min-height:40px;padding:5px 12px;font-size:13.5px}
 select,input[type=text],input[type=number]{width:100%;min-height:44px;padding:8px 12px;font-size:14.5px;
   font-family:inherit;color:var(--on-surface);background:var(--surface);
   border:2px solid var(--outline-variant);border-radius:16px}
@@ -230,10 +235,36 @@ dialog .dlg-btns .btn{flex:1;min-height:52px;font-size:16px}
       </div>
       <div class="row" style="margin-top:10px">
         <button class="btn btn-outlined" id="clearBtn">全部清除</button>
-        <button class="btn btn-outlined pro-only" id="importBtn" style="display:none">匯入 .txt</button>
+        <button class="btn btn-outlined pro-only" id="importBtn" style="display:none">匯入 .txt／.md</button>
       </div>
-      <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+      <input type="file" id="fileInput" accept=".txt,.md,text/plain,text/markdown" hidden>
       <p class="hint" id="pasteHint">也可以直接點右邊（手機在下方）的白紙打字，或長按白紙貼上。</p>
+    </section>
+
+    <section class="card">
+      <div class="step-head"><span class="step-num">MD</span><h2>Markdown 文字框</h2></div>
+      <textarea id="mdInput" rows="7" spellcheck="false" aria-label="Markdown 文字框"
+        placeholder="# 大標題&#10;打 **粗體**、*斜體*、- 清單，&#10;白紙會即時變成排版效果。"></textarea>
+      <div class="md-tools" id="mdTools">
+        <button class="chip" data-md="h1">標題</button>
+        <button class="chip" data-md="bold"><b>粗體</b></button>
+        <button class="chip" data-md="italic"><i>斜體</i></button>
+        <button class="chip" data-md="strike"><s>刪除線</s></button>
+        <button class="chip" data-md="list">• 清單</button>
+        <button class="chip" data-md="ol">1. 編號</button>
+        <button class="chip" data-md="task">☑ 待辦</button>
+        <button class="chip" data-md="quote">引用</button>
+        <button class="chip" data-md="code">程式碼</button>
+        <button class="chip" data-md="link">連結</button>
+        <button class="chip" data-md="table">表格</button>
+        <button class="chip" data-md="hr">分隔線</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-tonal" id="mdExampleBtn">放範例</button>
+        <button class="btn btn-outlined" id="mdDownloadBtn">下載 .md</button>
+        <button class="btn btn-outlined" id="mdClearBtn">清除 MD</button>
+      </div>
+      <p class="hint">在這裡打 Markdown，白紙即時顯示效果，下載 PDF 也是這個排版。套用會取代白紙原內容（按「復原」可拿回）；字大小、紙張照下面設定。</p>
     </section>
 
     <section class="card">
@@ -582,7 +613,7 @@ function autosave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{
 },350)}
 function changed(){snapshot();autosave();fitPaper();updateInfo();
   requestAnimationFrame(()=>{fitPaper();updateInfo()})}
-paper.addEventListener("input",changed);
+paper.addEventListener("input",()=>{mdActive=false;changed()});
 $("undoBtn").onclick=()=>{if(!undoStack.length){toast("沒有可以復原的了");return}
   redoStack.push(paper.innerHTML);paper.innerHTML=undoStack.pop();
   if(S.paper!=="Custom"&&!PAPERS[S.paper])S.paper="A4";
@@ -606,6 +637,130 @@ function insertPlainText(text){
   changed();
 }
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+/* ---------- Markdown 文字框:打 MD,白紙即時變排版,PDF 同效果 ----------
+   只產生白紙/PDF 管線都懂的標籤(p/span/b/i/s/br),不引外部函式庫。 */
+let mdActive=false,mdTimer=0;
+function mdInline(src){
+  const codes=[];
+  let t=String(src).replace(/`([^`]+)`/g,(m,c)=>{
+    codes.push(c);return "\u0001"+(codes.length-1)+"\u0002"});
+  t=esc(t);
+  t=t.replace(/!\[([^\]]*)\]\([^)\s]+\)/g,"[圖片：$1]");
+  t=t.replace(/\[([^\]]+)\]\((https?:[^)\s]+|mailto:[^)\s]+)\)/g,
+    '<span style="color:#1a3fae;text-decoration:underline">$1</span>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+     .replace(/__([^_]+)__/g,"<b>$1</b>")
+     .replace(/~~([^~]+)~~/g,"<s>$1</s>")
+     .replace(/\*([^*\n]+)\*/g,"<i>$1</i>")
+     .replace(/(^|[^\w])_([^_\n]+)_(?=[^\w]|$)/g,"$1<i>$2</i>");
+  t=t.replace(/\u0001(\d+)\u0002/g,(m,i)=>
+    '<span style="font-family:monospace;background-color:#ece6f0;color:#4a148c">'+
+    esc(codes[+i])+"</span>");
+  return t;
+}
+function mdToHtml(src){
+  const lines=String(src).replace(/\r\n?/g,"\n").split("\n");
+  const out=[];let para=[],inCode=false,codeBuf=[];
+  const flushPara=()=>{if(para.length){
+    out.push("<p>"+para.map(mdInline).join("<br>")+"</p>");para=[]}};
+  const flushCode=()=>{out.push("<p>"+codeBuf.map(l=>
+    '<span style="font-family:monospace;background-color:#f3edf7">'+
+    esc(l||" ")+"</span>").join("<br>")+"</p>");codeBuf=[]};
+  const H=[2,1.65,1.4,1.2,1.05,1];
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(/^\s*```/.test(line)){flushPara();
+      if(inCode){flushCode();inCode=false}else inCode=true;continue}
+    if(inCode){codeBuf.push(line);continue}
+    if(!line.trim()){flushPara();continue}
+    /* 表格:本行有 |,下一行是 |---| 分隔 */
+    if(line.includes("|")&&i+1<lines.length&&
+       /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1])&&lines[i+1].includes("-")){
+      flushPara();
+      const cells=r=>r.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      out.push("<p><b>"+cells(line).map(mdInline).join("　|　")+"</b><br>"+
+        '<span style="color:#938f99">'+"─".repeat(24)+"</span>");
+      i++;
+      while(i+1<lines.length&&lines[i+1].includes("|")&&lines[i+1].trim()){
+        i++;out.push("<br>"+cells(lines[i]).map(mdInline).join("　|　"))}
+      out[out.length-1]+="</p>";continue;
+    }
+    const h=line.match(/^(#{1,6})\s+(.*)$/);
+    if(h){flushPara();const lv=h[1].length;
+      out.push('<p><span style="font-size:'+H[lv-1]+'em;font-weight:700">'+
+        mdInline(h[2].replace(/\s+#+\s*$/,""))+"</span></p>");continue}
+    if(i+1<lines.length&&/^=+\s*$/.test(lines[i+1])&&!para.length){
+      out.push('<p><span style="font-size:2em;font-weight:700">'+
+        mdInline(line.trim())+"</span></p>");i++;continue}
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flushPara();
+      out.push('<p><span style="color:#938f99">'+"─".repeat(24)+"</span></p>");
+      continue}
+    const q=line.match(/^\s*(>+)\s?(.*)$/);
+    if(q){flushPara();
+      out.push('<p><span style="color:#6750a4">│ </span><i>'+
+        mdInline(q[2])+"</i></p>");continue}
+    const li=line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+    if(li){flushPara();
+      const indent="　".repeat(Math.min(4,Math.floor(li[1].length/2)));
+      let mark=/\d/.test(li[2])?li[2].replace(")", ".")+" ":"• ",body=li[3];
+      const task=body.match(/^\[( |x|X)\]\s+(.*)$/);
+      if(task){mark=(task[1]===" "?"☐ ":"☑ ");body=task[2]}
+      out.push("<p>"+indent+mark+mdInline(body)+"</p>");continue}
+    para.push(line.trim());
+  }
+  if(inCode)flushCode();
+  flushPara();
+  return out.join("");
+}
+function applyMd(){
+  const src=$("mdInput").value;
+  try{localStorage.setItem("pr_md",src)}catch(e){}
+  if(!src.trim())return;
+  const html=mdToHtml(src);
+  if(mdActive){paper.innerHTML=html;lastSnap=html;autosave();fitPaper();updateInfo()}
+  else{paper.innerHTML=html;changed();mdActive=true}
+}
+$("mdInput").addEventListener("input",()=>{
+  clearTimeout(mdTimer);mdTimer=setTimeout(applyMd,250)});
+function insertMd(kind){
+  const ta=$("mdInput"),a=ta.selectionStart,b=ta.selectionEnd;
+  const sel=ta.value.slice(a,b);
+  const wrap=(pre,post,ph)=>{const body=sel||ph;
+    ta.setRangeText(pre+body+post,a,b,"end")};
+  const lineStart=ta.value.lastIndexOf("\n",a-1)+1;
+  const prefix=pre=>{ta.setRangeText(pre,lineStart,lineStart,"end");
+    ta.selectionStart=ta.selectionEnd=a+pre.length+(sel?sel.length:0)};
+  if(kind==="h1")prefix("# ");
+  else if(kind==="bold")wrap("**","**","粗體文字");
+  else if(kind==="italic")wrap("*","*","斜體文字");
+  else if(kind==="strike")wrap("~~","~~","刪除文字");
+  else if(kind==="code")wrap("`","`","code");
+  else if(kind==="link")wrap("[","](https://)","連結文字");
+  else if(kind==="list")prefix("- ");
+  else if(kind==="ol")prefix("1. ");
+  else if(kind==="task")prefix("- [ ] ");
+  else if(kind==="quote")prefix("> ");
+  else if(kind==="hr")ta.setRangeText("\n---\n",a,b,"end");
+  else if(kind==="table")ta.setRangeText(
+    "\n| 項目 | 數量 |\n| --- | --- |\n| 蘋果 | 3 |\n| 香蕉 | 5 |\n",a,b,"end");
+  ta.focus();applyMd();
+}
+document.querySelectorAll("#mdTools .chip").forEach(btn=>
+  btn.onclick=()=>insertMd(btn.dataset.md));
+$("mdExampleBtn").onclick=()=>{
+  $("mdInput").value="# 開會通知\n\n明天 **早上 9 點** 在會議室，\n請帶 *筆記本* 和 ~~舊資料~~ 新資料。\n\n## 要帶的東西\n- 身分證\n- [ ] 印章\n- [x] 通知單\n\n1. 先報到\n2. 再開會\n\n> 遲到請先打電話\n\n---\n聯絡：`0912-345-678`";
+  applyMd();toast("範例放好了，白紙就是 MD 效果")};
+$("mdClearBtn").onclick=()=>{$("mdInput").value="";
+  try{localStorage.removeItem("pr_md")}catch(e){}
+  mdActive=false;toast("MD 文字框清除了，白紙內容還在")};
+$("mdDownloadBtn").onclick=()=>{
+  if(!$("mdInput").value.trim()){toast("MD 文字框是空的",true);return}
+  const blob=new Blob([$("mdInput").value],{type:"text/markdown;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=(document.title||"文件")+".md";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+
 paper.addEventListener("paste",e=>{
   e.preventDefault();
   const t=(e.clipboardData||window.clipboardData).getData("text/plain");
@@ -772,7 +927,8 @@ $("guideBtn").onclick=e=>{S.guide=!S.guide;
   e.currentTarget.setAttribute("aria-pressed",S.guide);fitPaper();autosave()};
 $("importBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;
-  f.text().then(t=>{insertPlainText(t);toast("匯入了 "+f.name)});e.target.value=""};
+  f.text().then(t=>{if(/\.md$/i.test(f.name)){$("mdInput").value=t;applyMd()}
+    else insertPlainText(t);toast("匯入了 "+f.name)});e.target.value=""};
 $("exportTxtBtn").onclick=()=>{
   const blob=new Blob([paper.innerText],{type:"text/plain;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
@@ -829,8 +985,13 @@ function paperParagraphs(){
       if(tag==="B"||tag==="STRONG")next.bold=true;
       if(tag==="I"||tag==="EM")next.italic=true;
       if(tag==="U")next.underline=true;
+      if(tag==="S"||tag==="STRIKE")next.strike=true;
       if(n.style){
         if(n.style.fontSize&&/pt$/.test(n.style.fontSize))next.size=parseFloat(n.style.fontSize);
+        if(n.style.fontSize&&/em$/.test(n.style.fontSize))next.size=st.size*parseFloat(n.style.fontSize);
+        if(/monospace/.test(n.style.fontFamily||""))next.mono=true;
+        if(n.style.backgroundColor)next.bg=n.style.backgroundColor;
+        if(n.style.fontStyle==="italic")next.italic=true;
         if(n.style.color)next.color=n.style.color;
         if(n.style.fontWeight)next.bold=/bold|[6-9]00/.test(n.style.fontWeight);
         if(/underline/.test(n.style.textDecoration||""))next.underline=true;
@@ -873,7 +1034,7 @@ function paperParagraphs(){
 const measureCtx=document.createElement("canvas").getContext("2d");
 function runFont(st,pxPerPt){
   return (st.italic?"italic ":"")+(st.bold?"700 ":"400 ")+
-    (st.size*pxPerPt)+"px "+FONTS[S.font];
+    (st.size*pxPerPt)+"px "+(st.mono?"ui-monospace,Menlo,Consolas,monospace":FONTS[S.font]);
 }
 function tokenWidth(text,st,pxPerPt){
   measureCtx.font=runFont(st,pxPerPt);
@@ -1033,10 +1194,17 @@ async function makePdfBlob(){
       if(S.align==="center")xPt=mPt+Math.max(0,(contentWPt-lineW)/2);
       if(S.align==="right")xPt=mPt+Math.max(0,contentWPt-lineW);
       line.items.forEach(it=>{
+        if(it.st.bg){ctx.fillStyle=it.st.bg;
+          ctx.fillRect(xPt*pxPerPt,(baseline-it.st.size*0.85)*pxPerPt,
+            it.wPt*pxPerPt,it.st.size*1.15*pxPerPt)}
         ctx.font=runFont(it.st,pxPerPt);
         ctx.fillStyle=it.st.color;
         try{ctx.letterSpacing=(S.letter*pxPerPt)+"px"}catch(e){}
         ctx.fillText(it.text,xPt*pxPerPt,baseline*pxPerPt);
+        if(it.st.strike){
+          ctx.fillRect(xPt*pxPerPt,(baseline-it.st.size*0.32)*pxPerPt,
+            it.wPt*pxPerPt,Math.max(1,it.st.size*0.055*pxPerPt));
+        }
         if(it.st.underline){
           ctx.fillRect(xPt*pxPerPt,(baseline+it.st.size*0.14)*pxPerPt,
             it.wPt*pxPerPt,Math.max(1,it.st.size*0.055*pxPerPt));
@@ -1134,7 +1302,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
 /* ---------- restore + init ---------- */
 function sanitize(html){
   const doc=new DOMParser().parseFromString(html||"","text/html");
-  const ok=new Set(["P","BR","B","STRONG","I","EM","U","SPAN","DIV"]);
+  const ok=new Set(["P","BR","B","STRONG","I","EM","U","S","SPAN","DIV"]);
   (function walk(node){
     [...node.childNodes].forEach(n=>{
       if(n.nodeType===1){
@@ -1145,8 +1313,11 @@ function sanitize(html){
           const keep=[];
           n.style.color&&keep.push("color:"+n.style.color);
           n.style.fontWeight&&keep.push("font-weight:"+n.style.fontWeight);
-          n.style.fontSize&&/^\d+(\.\d+)?pt$/.test(n.style.fontSize)&&
+          n.style.fontSize&&/^\d+(\.\d+)?(pt|em)$/.test(n.style.fontSize)&&
             keep.push("font-size:"+n.style.fontSize);
+          n.style.backgroundColor&&keep.push("background-color:"+n.style.backgroundColor);
+          /monospace/.test(n.style.fontFamily||"")&&keep.push("font-family:monospace");
+          n.style.fontStyle==="italic"&&keep.push("font-style:italic");
           n.style.textDecoration&&keep.push("text-decoration:"+n.style.textDecoration);
           keep.length?n.setAttribute("style",keep.join(";")):n.removeAttribute("style");
         }
@@ -1162,6 +1333,8 @@ function sanitize(html){
     if(saved){Object.assign(S,saved);
       if(!saved.v&&!saved.marginManual&&saved.margin===18)S.margin=12;
       S.v=2}
+    const mdSaved=localStorage.getItem("pr_md");
+    if(mdSaved)$("mdInput").value=mdSaved;
     const draft=localStorage.getItem("pr_draft");
     if(draft)paper.innerHTML=sanitize(draft);
   }catch(e){}
