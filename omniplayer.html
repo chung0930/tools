@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>OmniPlayer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#f4f1fa;
+    --surface:#fffdfd;
+    --surface-2:#efe9f7;
+    --surface-3:#e7def3;
+    --ink:#2b2438;
+    --ink-2:#655d78;
+    --primary:#6d5ba8;
+    --primary-ink:#ffffff;
+    --primary-soft:#e3dbf5;
+    --mint:#cdeadd;
+    --mint-ink:#1e4d3a;
+    --peach:#fbe3cf;
+    --peach-ink:#6b3d16;
+    --rose:#f8dce4;
+    --rose-ink:#6d2438;
+    --sky:#d7e6f7;
+    --sky-ink:#274b73;
+    --line:#ddd3ec;
+    --player-bg:#17131f;
+    --shadow:0 18px 44px rgba(84,64,140,.16);
+    --radius:30px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#16131d;
+      --surface:#221d2e;
+      --surface-2:#2a2438;
+      --surface-3:#332b45;
+      --ink:#f0ebf8;
+      --ink-2:#b8aecb;
+      --primary:#c9bdf2;
+      --primary-ink:#2c2145;
+      --primary-soft:#3a3157;
+      --mint:#234437;
+      --mint-ink:#b9e6d2;
+      --peach:#4a3421;
+      --peach-ink:#f5d3ae;
+      --rose:#4a2833;
+      --rose-ink:#f3c3d0;
+      --sky:#263c55;
+      --sky-ink:#c2dbf5;
+      --line:#3d3454;
+      --player-bg:#0d0a13;
+      --shadow:0 18px 44px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  :focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+
+  .wrap{max-width:980px;margin:0 auto;padding:22px 16px 56px}
+
+  /* ---------- heading ---------- */
+  .head{position:relative;padding:10px 4px 20px}
+  .head h1{
+    margin:0;font-size:clamp(30px,7vw,46px);font-weight:900;
+    letter-spacing:.01em;line-height:1.18;
+  }
+  .head h1 .hl{
+    background:var(--mint);color:var(--mint-ink);
+    padding:0 .28em;border-radius:999px 999px 999px 14px;
+    box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  }
+  .head p{margin:10px 0 0;color:var(--ink-2);font-size:15.5px;max-width:36em}
+  .head p code{
+    font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;
+    background:var(--primary-soft);border-radius:8px;padding:.08em .4em;
+  }
+
+  /* ---------- player ---------- */
+  .stage{position:relative}
+  .blob{
+    position:absolute;inset:-14px -8px auto auto;width:190px;height:190px;
+    background:var(--peach);z-index:0;pointer-events:none;
+    border-radius:58% 42% 55% 45%/48% 56% 44% 52%;
+  }
+  .player-card{
+    position:relative;z-index:1;background:var(--player-bg);
+    border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  }
+  .player-head{
+    display:flex;align-items:center;gap:10px;
+    padding:14px 18px 12px;color:#f0ebf8;
+  }
+  .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#9adbbd}
+  .dot.idle{background:#6f6584}
+  .dot.err{background:#f2a3b5}
+  #nowTitle{
+    margin:0;font-size:16px;font-weight:700;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  #nowKind{
+    margin-left:auto;flex:none;font-size:12px;font-weight:700;
+    background:rgba(255,255,255,.14);border-radius:999px;padding:3px 11px;
+  }
+  .screen{position:relative;background:#000}
+  video{display:block;width:100%;aspect-ratio:16/9;max-height:72vh;background:#000}
+  video.audio{aspect-ratio:auto;height:132px}
+  .empty{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:12px;
+    color:#cfc6e2;text-align:center;padding:24px;
+    background:radial-gradient(120% 130% at 50% 0%,#2c2440 0%,#120e1a 70%);
+  }
+  .empty[hidden]{display:none}
+  .empty .ring{
+    width:84px;height:84px;border-radius:50%;
+    background:var(--primary-soft);color:var(--primary);
+    display:grid;place-items:center;
+    border-radius:46% 54% 52% 48%/54% 46% 54% 46%;
+  }
+  @media (prefers-color-scheme: dark){.empty .ring{color:var(--primary)}}
+  .empty p{margin:0;font-size:15px}
+  .empty small{color:#9a8fb5;font-size:13px}
+
+  .notice{
+    display:none;margin:14px 0 0;padding:13px 18px;border-radius:20px;
+    font-size:14.5px;font-weight:500;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .notice.show{display:flex}
+  .notice.warn{background:var(--peach);color:var(--peach-ink)}
+  .notice.error{background:var(--rose);color:var(--rose-ink)}
+  .notice.info{background:var(--sky);color:var(--sky-ink)}
+  .notice button{
+    margin-left:auto;border:0;border-radius:999px;min-height:40px;
+    padding:8px 18px;font-weight:700;background:var(--surface);color:var(--ink);
+  }
+
+  /* ---------- controls ---------- */
+  .panel{
+    margin-top:22px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);
+  }
+  .field{margin-bottom:16px}
+  .field label{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:15px;margin-bottom:8px}
+  .field label .opt{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+  .field input{
+    width:100%;min-height:56px;border:2px solid var(--line);border-radius:20px;
+    background:var(--surface-2);color:var(--ink);
+    padding:13px 18px;font-size:15.5px;
+  }
+  .field input::placeholder{color:var(--ink-2);opacity:.75}
+  .field input:focus{border-color:var(--primary);outline:none;background:var(--surface)}
+  .hint{margin:7px 2px 0;font-size:13px;color:var(--ink-2)}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .btn{
+    border:0;border-radius:999px;min-height:54px;padding:13px 24px;
+    font-size:16px;font-weight:700;display:inline-flex;align-items:center;gap:9px;
+    transition:transform .15s ease,filter .15s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn svg{flex:none}
+  .btn-play{background:var(--primary);color:var(--primary-ink);padding-inline:32px}
+  .btn-play:hover{filter:brightness(1.07)}
+  .btn-share{background:var(--mint);color:var(--mint-ink)}
+  .btn-time{background:var(--peach);color:var(--peach-ink)}
+  .btn-share:hover,.btn-time:hover{filter:brightness(1.04)}
+
+  .sharebox{margin-top:18px}
+  .sharebox label{font-size:13px;font-weight:700;color:var(--ink-2);display:block;margin-bottom:7px}
+  .sharebox input{
+    width:100%;min-height:48px;border:1.5px dashed var(--line);border-radius:16px;
+    background:transparent;color:var(--ink-2);padding:11px 15px;
+    font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;
+  }
+
+  /* ---------- params ---------- */
+  .params{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .params h2{margin:0 0 4px;font-size:21px;font-weight:900}
+  .params .sub{margin:0 0 16px;color:var(--ink-2);font-size:14px}
+  .example{
+    background:var(--surface-2);border-radius:18px;padding:14px 17px;margin-bottom:18px;
+    font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;
+    word-break:break-all;line-height:1.7;
+  }
+  .example b{color:var(--primary)}
+  .plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  @media (min-width:720px){.plist{grid-template-columns:1fr 1fr}}
+  .plist li{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--surface-2);border-radius:18px;padding:12px 15px;
+  }
+  .plist code{
+    flex:none;font-family:"JetBrains Mono",ui-monospace,monospace;
+    font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 12px;margin-top:1px;
+  }
+  .plist li:nth-child(4n+1) code{background:var(--primary-soft);color:var(--ink)}
+  .plist li:nth-child(4n+2) code{background:var(--mint);color:var(--mint-ink)}
+  .plist li:nth-child(4n+3) code{background:var(--peach);color:var(--peach-ink)}
+  .plist li:nth-child(4n)   code{background:var(--sky);color:var(--sky-ink)}
+  .plist span{font-size:14px;color:var(--ink-2)}
+  .plist span b{color:var(--ink);font-weight:700}
+  .foot{margin:18px 2px 0;font-size:13.5px;color:var(--ink-2)}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);z-index:50;
+    background:var(--ink);color:var(--bg);font-weight:700;font-size:14.5px;
+    border-radius:999px;padding:13px 24px;opacity:0;pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease;max-width:calc(100vw - 32px);
+    text-align:center;box-shadow:var(--shadow);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 48px}
+    .panel,.params{padding:18px 16px;border-radius:26px}
+    .actions .btn{flex:1 1 auto;justify-content:center}
+    .btn-play{flex-basis:100%}
+    .blob{width:130px;height:130px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="head">
+    <h1>貼上連結，<span class="hl">直接播放</span></h1>
+    <p>mp4、webm、mp3 與 HLS（.m3u8）都能播。連結也能寫進網址：<code>?url=影片連結&amp;t=1:30</code>，開頁就從那一秒開始播。</p>
+  </header>
+
+  <section class="stage" aria-label="播放器">
+    <div class="blob" aria-hidden="true"></div>
+    <div class="player-card">
+      <div class="player-head">
+        <span class="dot idle" id="statusDot" aria-hidden="true"></span>
+        <p id="nowTitle">還沒有影片</p>
+        <span id="nowKind">待機</span>
+      </div>
+      <div class="screen">
+        <video id="player" controls playsinline preload="metadata"></video>
+        <div class="empty" id="emptyState">
+          <div class="ring" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+          </div>
+          <p>在下面貼上影片連結，按播放</p>
+          <small>或用 ?url= 帶參數的連結開啟這一頁</small>
+        </div>
+      </div>
+    </div>
+    <div class="notice" id="notice" role="status"></div>
+  </section>
+
+  <section class="panel" aria-label="播放設定">
+    <div class="field">
+      <label for="urlInput">影片連結</label>
+      <input id="urlInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://example.com/video.mp4">
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="serverInput">OmniPlayer 伺服器 <span class="opt">選填，填了改走後端代理／轉碼</span></label>
+      <input id="serverInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://your-server.example.com">
+      <p class="hint">mkv、flv、DASH，或來源擋跨域、需要帶 referer／headers 時，填伺服器走代理；留空就由瀏覽器直接播。</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-play" id="playBtn" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+        播放
+      </button>
+      <button class="btn btn-share" id="copyShareBtn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 5.93"/><path d="M14 10a5 5 0 0 0-7.07 0L4.1 12.83a5 5 0 0 0 7.07 7.07L13 18.07"/></svg>
+        複製分享連結
+      </button>
+      <button class="btn btn-time" id="copyTimeBtn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+        複製目前時間點連結
+      </button>
+    </div>
+
+    <div class="sharebox">
+      <label for="sharePreview">分享連結預覽（只帶 url／server／t）</label>
+      <input id="sharePreview" type="text" readonly placeholder="貼上影片連結後，這裡會產生分享連結">
+    </div>
+  </section>
+
+  <section class="params" aria-label="網址參數說明">
+    <h2>網址參數</h2>
+    <p class="sub">把參數接在這一頁的網址後面，開頁就照著播。</p>
+    <div class="example">omniplayer.html<b>?url=</b>https%3A%2F%2Fexample.com%2Fvideo.mp4<b>&amp;t=</b>1:30<b>&amp;muted=</b>1</div>
+    <ul class="plist">
+      <li><code>url</code><span><b>影片連結</b>，開頁自動播放。手寫時要先 URL 編碼，分享按鈕會自動處理。</span></li>
+      <li><code>t</code><span><b>起始時間</b>，<b>t=90</b> 或 <b>t=1:30</b>、<b>t=1:02:03</b> 都可以。</span></li>
+      <li><code>server</code><span><b>OmniPlayer 伺服器</b>，有填就跳到伺服器走代理／轉碼。</span></li>
+      <li><code>autoplay</code><span><b>autoplay=0</b> 只載入不自動播，等你按播放。</span></li>
+      <li><code>muted</code><span><b>muted=1</b> 靜音開始播。</span></li>
+      <li><code>loop</code><span><b>loop=1</b> 播完自動重播。</span></li>
+      <li><code>rate</code><span><b>播放速度</b>，例如 <b>rate=1.5</b>。</span></li>
+      <li><code>volume</code><span><b>音量 0–100</b>，例如 <b>volume=50</b>。</span></li>
+      <li><code>title</code><span><b>自訂標題</b>，顯示在播放器上方。</span></li>
+      <li><code>sub</code><span><b>外掛字幕</b>的 .vtt 連結，開頁自動載入。</span></li>
+      <li><code>direct</code><span><b>direct=1</b> 就算帶了 server 也留在這一頁直接播，不跳轉。</span></li>
+    </ul>
+    <p class="foot">分享連結只帶 url、server 與 t，不會把 referer、headers 之類的東西寫進網址。</p>
+  </section>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var video    = document.getElementById("player");
+  var emptyEl  = document.getElementById("emptyState");
+  var noticeEl = document.getElementById("notice");
+  var titleEl  = document.getElementById("nowTitle");
+  var kindEl   = document.getElementById("nowKind");
+  var dotEl    = document.getElementById("statusDot");
+  var urlInput    = document.getElementById("urlInput");
+  var serverInput = document.getElementById("serverInput");
+  var sharePreview = document.getElementById("sharePreview");
+  var toastEl  = document.getElementById("toast");
+
+  var params = new URLSearchParams(location.search);
+  var SHARE_BASE = "https://tools.chung0930.tw.kg/omniplayer.html";
+
+  var hls = null;
+  var hlsRetries = 0;
+  var currentUrl = "";
+  var pendingSeek = null;   // seconds to jump to once metadata is ready
+  var wantAutoplay = false;
+  var toastTimer = null;
+
+  /* ---------------- helpers ---------------- */
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+  }
+
+  function showNotice(kind, text, actionLabel, actionFn){
+    noticeEl.className = "notice show " + kind;
+    noticeEl.textContent = "";
+    var span = document.createElement("span");
+    span.textContent = text;
+    noticeEl.appendChild(span);
+    if (actionLabel && actionFn){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = actionLabel;
+      b.addEventListener("click", actionFn);
+      noticeEl.appendChild(b);
+    }
+  }
+  function hideNotice(){ noticeEl.className = "notice"; noticeEl.textContent = ""; }
+
+  function setStatus(state, kindText){
+    dotEl.className = "dot" + (state === "idle" ? " idle" : state === "err" ? " err" : "");
+    if (kindText) kindEl.textContent = kindText;
+  }
+
+  // "90" / "90s" / "1:30" / "1:02:03" -> seconds, or null
+  function parseTime(v){
+    if (v == null) return null;
+    v = String(v).trim();
+    if (!v) return null;
+    if (/^\d+(\.\d+)?s?$/.test(v)) return parseFloat(v);
+    var parts = v.split(":");
+    if (parts.length < 2 || parts.length > 3) return null;
+    var total = 0;
+    for (var i = 0; i < parts.length; i++){
+      if (!/^\d+(\.\d+)?$/.test(parts[i])) return null;
+      total = total * 60 + parseFloat(parts[i]);
+    }
+    return total;
+  }
+
+  function fmtTime(sec){
+    sec = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var mm = h ? String(m).padStart(2, "0") : String(m);
+    return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
+  }
+
+  function truthy(v){
+    return v != null && /^(1|true|yes|on)$/i.test(String(v).trim());
+  }
+
+  // Accept a pasted link with or without scheme. Only http(s) (or a
+  // same-site relative path) is ever handed to the player / redirect.
+  function normalizeUrl(raw, opts){
+    opts = opts || {};
+    var v = String(raw || "").trim();
+    if (!v) return "";
+    if (/^(javascript|data|vbscript|file):/i.test(v)) return "";
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)){
+      if (v.charAt(0) === "/" || v.charAt(0) === "." ) return v; // relative path
+      var host = v.split(/[/?#]/)[0];
+      var isLocal = /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/i.test(host);
+      v = (isLocal ? "http://" : "https://") + v;
+    }
+    try{
+      var u = new URL(v);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+      return u.href;
+    }catch(e){
+      return opts.keepRaw ? v : "";
+    }
+  }
+
+  function extOf(url){
+    try{
+      var path = new URL(url, SHARE_BASE).pathname.toLowerCase();
+      var m = path.match(/\.([a-z0-9]+)$/);
+      return m ? m[1] : "";
+    }catch(e){ return ""; }
+  }
+
+  function nameOf(url){
+    try{
+      var path = new URL(url, SHARE_BASE).pathname;
+      var last = decodeURIComponent(path.split("/").filter(Boolean).pop() || "");
+      return last || url;
+    }catch(e){ return url; }
+  }
+
+  var AUDIO_EXT = {mp3:1, m4a:1, aac:1, wav:1, oga:1, opus:1, flac:1};
+  var NEEDS_SERVER_EXT = {mkv:1, flv:1, mpd:1, avi:1, wmv:1, ts:1, m2ts:1, mov:1};
+
+  function kindOf(url){
+    var ext = extOf(url);
+    if (ext === "m3u8" || ext === "m3u" || /[?&]format=m3u8/i.test(url)) return "hls";
+    if (AUDIO_EXT[ext]) return "audio";
+    return "video";
+  }
+
+  /* ---------------- share links ---------------- */
+
+  // Canonical address of this page once exported to the GitHub tools
+  // site. Share links are built on it, so they stay correct wherever
+  // this file is opened from. Change this one line if it moves.
+  function shareBase(){ return SHARE_BASE; }
+
+  function buildShareLink(withTime){
+    var url = normalizeUrl(urlInput.value) || currentUrl;
+    if (!url) return "";
+    var q = new URLSearchParams();
+    q.set("url", url);
+    var server = normalizeUrl(serverInput.value);
+    if (server) q.set("server", server);
+    if (withTime){
+      var t = Math.floor(video.currentTime || 0);
+      if (t > 0) q.set("t", String(t));
+    }
+    return shareBase() + "?" + q.toString();
+  }
+
+  function refreshPreview(){
+    sharePreview.value = buildShareLink(false);
+  }
+
+  function copyText(text, okMsg){
+    function fallback(){
+      sharePreview.value = text;
+      sharePreview.focus();
+      sharePreview.select();
+      var done = false;
+      try{ done = document.execCommand("copy"); }catch(e){}
+      toast(done ? okMsg : "複製不了，連結已選好，長按或 Ctrl+C 複製");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+    }else{
+      fallback();
+    }
+  }
+
+  /* ---------------- server redirect ---------------- */
+
+  function goServer(serverRaw, url, extra){
+    var server = normalizeUrl(serverRaw);
+    if (!server || !url) return false;
+    var base = server.replace(/\?[^#]*$/, "").replace(/#.*$/, "");
+    if (!/\/$/.test(base)) base += "/";
+    var q = new URLSearchParams();
+    q.set("url", url);
+    ["t","autoplay","muted","loop","rate","volume","title","sub"].forEach(function(k){
+      var v = extra && extra[k] != null ? extra[k] : params.get(k);
+      if (v != null && v !== "") q.set(k, v);
+    });
+    location.replace(base + "?" + q.toString());
+    return true;
+  }
+
+  /* ---------------- playback ---------------- */
+
+  function applySettings(){
+    if (truthy(params.get("muted"))) video.muted = true;
+    if (truthy(params.get("loop"))) video.loop = true;
+    var rate = parseFloat(params.get("rate"));
+    if (isFinite(rate) && rate > 0) video.playbackRate = Math.min(4, Math.max(0.25, rate));
+    var volRaw = params.get("volume");
+    if (volRaw != null && volRaw !== ""){
+      var vol = parseFloat(volRaw);
+      if (isFinite(vol)){
+        if (vol > 1) vol = vol / 100;           // volume=50
+        video.volume = Math.min(1, Math.max(0, vol));
+      }
+    }
+  }
+
+  function tryPlay(fromGesture){
+    var p = video.play();
+    if (!p || !p.catch) return;
+    p.catch(function(err){
+      // Only an autoplay-policy block means "mute and retry". A dead
+      // link or unsupported format rejects differently and is reported
+      // by the video error handler instead.
+      if (err && err.name && err.name !== "NotAllowedError") return;
+      if (!video.muted){
+        // Autoplay with sound was blocked: mute and retry, tell the user.
+        video.muted = true;
+        var p2 = video.play();
+        if (p2 && p2.catch) p2.catch(function(){});
+        showNotice("warn", "瀏覽器擋了有聲自動播放，已先靜音播放。", "取消靜音", function(){
+          video.muted = false;
+          hideNotice();
+        });
+      }else if (!fromGesture){
+        showNotice("info", "已載入，按播放鍵開始。");
+      }
+    });
+  }
+
+  function load(url, opts){
+    opts = opts || {};
+    currentUrl = url;
+    hlsRetries = 0;
+    hideNotice();
+    emptyEl.hidden = true;
+
+    var kind = kindOf(url);
+    var ext = extOf(url);
+    video.classList.toggle("audio", kind === "audio");
+    setStatus("ok", kind === "hls" ? "HLS" : kind === "audio" ? "音訊" : (ext ? ext.toUpperCase() : "影片"));
+    titleEl.textContent = (opts.title !== undefined ? opts.title : params.get("title")) || nameOf(url);
+    document.title = titleEl.textContent + " · OmniPlayer";
+
+    if (hls){ try{ hls.destroy(); }catch(e){} hls = null; }
+    video.removeAttribute("src");
+    // Clear old subtitle tracks
+    Array.prototype.slice.call(video.querySelectorAll("track")).forEach(function(t){ t.remove(); });
+
+    var sub = opts.sub != null ? opts.sub : params.get("sub");
+    var subUrl = sub ? normalizeUrl(sub) : "";
+    if (subUrl){
+      // A cross-origin .vtt needs CORS mode; only opt in when a subtitle
+      // is actually requested so plain video playback is unaffected.
+      video.crossOrigin = "anonymous";
+      var track = document.createElement("track");
+      track.kind = "subtitles";
+      track.label = "字幕";
+      track.srclang = "zh";
+      track.src = subUrl;
+      track.default = true;
+      video.appendChild(track);
+    }else{
+      video.removeAttribute("crossorigin");
+    }
+
+    pendingSeek = opts.seek !== undefined ? opts.seek : parseTime(params.get("t"));
+    wantAutoplay = opts.autoplay != null ? opts.autoplay
+      : !(params.get("autoplay") === "0" || params.get("autoplay") === "false");
+    applySettings();
+
+    if (NEEDS_SERVER_EXT[ext] && !serverInput.value.trim()){
+      showNotice("warn", "這種格式（." + ext + "）瀏覽器多半播不了。填上 OmniPlayer 伺服器走代理／轉碼會比較穩，先試著直接播。");
+    }
+
+    var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+    var nativeHls = !!video.canPlayType("application/vnd.apple.mpegurl");
+
+    if (kind === "hls" && !isSafari && window.Hls && Hls.isSupported()){
+      hls = new Hls({ enableWorker: true });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function(){
+        applySettings();
+        if (wantAutoplay) tryPlay(opts.fromGesture);
+      });
+      hls.on(Hls.Events.ERROR, function(_evt, data){
+        if (!data || !data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && hlsRetries < 2){
+          hlsRetries++;
+          hls.startLoad();
+          return;
+        }
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && hlsRetries < 2){
+          hlsRetries++;
+          hls.recoverMediaError();
+          return;
+        }
+        setStatus("err", "HLS");
+        showNotice("error", "HLS 載入失敗，可能是連結失效、來源擋跨域，或需要帶 referer。填伺服器走代理再試。");
+      });
+    }else{
+      if (kind === "hls" && !nativeHls && !(window.Hls && Hls.isSupported())){
+        showNotice("error", "這個瀏覽器不支援 HLS 播放，換 Safari／Chrome，或填伺服器走代理。");
+      }
+      video.src = url;
+      video.load();
+      if (wantAutoplay) tryPlay(opts.fromGesture);
+    }
+    refreshPreview();
+  }
+
+  video.addEventListener("loadedmetadata", function(){
+    applySettings();
+    if (pendingSeek != null && pendingSeek > 0){
+      var target = pendingSeek;
+      if (isFinite(video.duration) && video.duration > 0){
+        target = Math.min(target, Math.max(0, video.duration - 0.5));
+      }
+      try{ video.currentTime = target; }catch(e){}
+    }
+    pendingSeek = null;
+    if (video.textTracks && video.textTracks[0]) video.textTracks[0].mode = "showing";
+  });
+
+  video.addEventListener("error", function(e){
+    if (e.target !== video) return; // e.g. a subtitle track failing
+    if (!currentUrl || hls) return; // HLS errors are reported by hls.js
+    setStatus("err");
+    showNotice("error", "載入失敗，可能是連結失效、格式不支援，或來源擋跨域。填上 OmniPlayer 伺服器走代理再試。");
+  }, true);
+
+  video.addEventListener("playing", function(){ setStatus("ok"); });
+  video.addEventListener("timeupdate", function(){
+    // Keep the preview honest without rewriting it on every tick.
+    if (sharePreview.dataset.mode === "time") refreshTimePreview();
+  });
+
+  function refreshTimePreview(){
+    sharePreview.value = buildShareLink(true);
+  }
+
+  /* ---------------- actions ---------------- */
+
+  function onPlay(){
+    var url = normalizeUrl(urlInput.value);
+    if (!url){
+      toast(urlInput.value.trim() ? "這個連結看不懂，檢查一下格式" : "先貼上影片連結");
+      urlInput.focus();
+      return;
+    }
+    urlInput.value = url;
+    var server = serverInput.value.trim();
+    if (server){
+      var extra = {};
+      if (url === currentUrl && video.currentTime > 1) extra.t = String(Math.floor(video.currentTime));
+      toast("前往伺服器播放…");
+      if (goServer(server, url, extra)) return;
+      toast("伺服器網址看不懂，檢查一下格式");
+      return;
+    }
+    // Reflect the choice in the address bar so a refresh keeps playing.
+    try{
+      var q = new URLSearchParams();
+      q.set("url", url);
+      history.replaceState(null, "", "?" + q.toString());
+    }catch(e){}
+    var same = url === currentUrl;
+    load(url, { seek: same ? null : 0, autoplay: true, fromGesture: true,
+                sub: same ? undefined : "", title: same ? undefined : "" });
+  }
+
+  document.getElementById("playBtn").addEventListener("click", onPlay);
+  [urlInput, serverInput].forEach(function(input){
+    input.addEventListener("keydown", function(e){
+      if (e.key === "Enter"){ e.preventDefault(); onPlay(); }
+    });
+    input.addEventListener("input", function(){
+      sharePreview.dataset.mode = "";
+      refreshPreview();
+    });
+  });
+
+  document.getElementById("copyShareBtn").addEventListener("click", function(){
+    var link = buildShareLink(false);
+    if (!link){ toast("先貼上影片連結"); urlInput.focus(); return; }
+    sharePreview.dataset.mode = "";
+    sharePreview.value = link;
+    copyText(link, "分享連結已複製");
+  });
+
+  document.getElementById("copyTimeBtn").addEventListener("click", function(){
+    var link = buildShareLink(true);
+    if (!link){ toast("先貼上影片連結"); urlInput.focus(); return; }
+    sharePreview.dataset.mode = "time";
+    sharePreview.value = link;
+    var t = Math.floor(video.currentTime || 0);
+    copyText(link, t > 0 ? "已複製，開啟後從 " + fmtTime(t) + " 開始播" : "已複製分享連結");
+  });
+
+  /* ---------------- boot from URL params ---------------- */
+
+  var bootUrl = normalizeUrl(params.get("url") || "");
+  var bootServer = params.get("server") || "";
+  if (bootUrl) urlInput.value = bootUrl;
+  if (bootServer) serverInput.value = normalizeUrl(bootServer) || bootServer;
+  refreshPreview();
+
+  if (bootUrl && bootServer && !truthy(params.get("direct"))){
+    titleEl.textContent = params.get("title") || nameOf(bootUrl);
+    setStatus("ok", "代理");
+    showNotice("info", "前往 OmniPlayer 伺服器播放…");
+    if (!goServer(bootServer, bootUrl, {})){
+      showNotice("error", "server 參數看不懂，改在這一頁直接播。");
+      load(bootUrl, {});
+    }
+  }else if (bootUrl){
+    load(bootUrl, {});
+  }else if (params.get("title")){
+    titleEl.textContent = params.get("title");
+  }
+})();
+</script>
+</body>
+</html>
