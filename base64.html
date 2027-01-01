@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>萬能 Base64 工具</title>
+<meta name="description" content="文字與檔案的 Base64 編碼解碼，純前端處理，檔案不離開瀏覽器。">
+<style>
+:root{
+  --bg:#fdf6ec; --surface:#fffdf8; --surface2:#f3e9d7; --ink:#2b2118; --muted:#7a6a58;
+  --primary:#6d4fc2; --on-primary:#fff; --primary-soft:#e7defa;
+  --teal:#0e7c72; --teal-soft:#d3efec; --amber:#b25e09; --amber-soft:#fbe7cf;
+  --err:#b3261e; --err-soft:#fbe3e1; --line:#e4d7c3; --radius:24px;
+  --shadow:0 2px 10px rgba(90,64,30,.10),0 10px 30px rgba(90,64,30,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  line-height:1.55;padding:20px 14px 48px}
+.wrap{max-width:760px;margin:0 auto}
+header{margin:6px 2px 18px}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:.5px}
+h1 .accent{color:var(--primary)}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.privacy{display:inline-block;margin-top:10px;background:var(--teal-soft);color:var(--teal);
+  font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;margin:0 0 16px}
+.card h2{font-size:18px;margin:0 0 2px}
+.card .hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+label.flabel{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 6px}
+textarea,input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:16px;
+  background:#fff;padding:12px 14px;font-size:15px;color:var(--ink);outline:none;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+textarea:focus,input[type=text]:focus{border-color:var(--primary)}
+textarea{min-height:104px;word-break:break-all}
+.stats{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+button{font:inherit;font-weight:700;border:none;cursor:pointer;border-radius:999px;
+  padding:10px 18px;font-size:14.5px;transition:transform .08s,background .15s}
+button:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-soft{background:var(--primary-soft);color:var(--primary)}
+.btn-ghost{background:var(--surface2);color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--surface2);color:var(--ink);padding:8px 14px;font-size:13.5px}
+.chip[aria-pressed=true]{background:var(--primary);color:#fff}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:26px 16px;text-align:center;
+  color:var(--muted);font-size:14.5px;background:#fff;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+.drop b{color:var(--ink)}
+progress{width:100%;height:10px;border:none;border-radius:99px;overflow:hidden;display:none;margin-top:12px}
+progress::-webkit-progress-bar{background:var(--surface2)}
+progress::-webkit-progress-value{background:var(--teal)}
+progress::-moz-progress-bar{background:var(--teal)}
+.err{display:none;background:var(--err-soft);color:var(--err);border-radius:14px;
+  padding:10px 14px;font-size:14px;margin-top:12px;word-break:break-all}
+.ok{display:none;background:var(--teal-soft);color:var(--teal);border-radius:14px;
+  padding:10px 14px;font-size:14px;margin-top:12px;word-break:break-all}
+img.preview{max-width:100%;max-height:320px;border-radius:16px;margin-top:12px;display:none;
+  border:1px solid var(--line)}
+.detect{font-size:13px;font-weight:700;color:var(--amber);background:var(--amber-soft);
+  border-radius:999px;padding:4px 12px;display:none}
+footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:8px}
+@media (max-width:480px){h1{font-size:25px}.card{padding:15px}button{padding:10px 15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>萬能 <span class="accent">Base64</span> 工具</h1>
+  <p class="sub">文字、檔案、圖片、Data URI，編碼解碼一次搞定。</p>
+  <span class="privacy">純前端處理，檔案不離開你的瀏覽器</span>
+</header>
+
+<section class="card">
+  <h2>選項</h2>
+  <p class="hint">套用到下面的文字與檔案編碼。</p>
+  <div class="chips">
+    <button class="chip" id="optUrlSafe" aria-pressed="false">URL-safe（- _ 取代 + /）</button>
+    <button class="chip" id="optNoPad" aria-pressed="false">去掉 padding（=）</button>
+    <button class="chip" id="optWrap" aria-pressed="false">每 76 字元換行（MIME）</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>文字編碼 / 解碼</h2>
+  <p class="hint">兩邊即時同步，改哪邊都可以。中文與 emoji 以 UTF-8 處理，不會亂碼。</p>
+  <div class="row" style="margin-top:0">
+    <span class="detect" id="detectBadge"></span>
+  </div>
+  <label class="flabel" for="plainText">原文</label>
+  <textarea id="plainText" placeholder="在這裡輸入文字，例如：你好，世界！"></textarea>
+  <div class="stats" id="plainStats"></div>
+  <label class="flabel" for="b64Text">Base64</label>
+  <textarea id="b64Text" placeholder="或在這裡貼上 Base64，會自動解碼"></textarea>
+  <div class="stats" id="b64Stats"></div>
+  <div class="err" id="textErr"></div>
+  <div class="row">
+    <button class="btn-soft" id="copyPlain">複製原文</button>
+    <button class="btn-primary" id="copyB64">複製 Base64</button>
+    <button class="btn-ghost" id="clearText">清空</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>檔案 → Base64</h2>
+  <p class="hint">拖放或選檔，大檔案分塊處理不卡死。</p>
+  <div class="drop" id="dropZone"><b>把檔案拖到這裡</b><br>或用下面的按鈕選檔</div>
+  <div class="row">
+    <button class="btn-teal" id="pickFile">選擇檔案</button>
+    <span class="stats" id="fileInfo" style="margin:0"></span>
+  </div>
+  <progress id="encProgress" max="100" value="0"></progress>
+  <img class="preview" id="encPreview" alt="圖片預覽">
+  <label class="flabel" for="fileB64Out">結果</label>
+  <textarea id="fileB64Out" readonly placeholder="編碼結果會出現在這裡"></textarea>
+  <div class="stats" id="fileB64Stats"></div>
+  <div class="row">
+    <button class="btn-primary" id="copyFileB64">複製 Base64</button>
+    <button class="btn-soft" id="copyDataUri">複製 Data URI</button>
+    <button class="btn-ghost" id="downloadTxt">下載成 .txt</button>
+  </div>
+  <div class="ok" id="encOk"></div>
+</section>
+
+<section class="card">
+  <h2>Base64 → 檔案</h2>
+  <p class="hint">貼上 Base64 或 Data URI，還原成檔案下載。格式自動判斷。</p>
+  <label class="flabel" for="decodeInput">Base64 / Data URI</label>
+  <textarea id="decodeInput" placeholder="data:image/png;base64,iVBORw0KGgo… 或純 Base64"></textarea>
+  <div class="stats" id="decodeStats"></div>
+  <label class="flabel" for="decodeName">檔名（可自訂）</label>
+  <input type="text" id="decodeName" placeholder="還原後自動填入，可改">
+  <img class="preview" id="decPreview" alt="還原圖片預覽">
+  <div class="err" id="decErr"></div>
+  <div class="ok" id="decOk"></div>
+  <div class="row">
+    <button class="btn-primary" id="doDecode">還原並下載</button>
+    <button class="btn-ghost" id="clearDecode">清空</button>
+  </div>
+</section>
+
+<footer>所有運算都在你的裝置上完成，沒有上傳、沒有追蹤。</footer>
+</div>
+
+<script>
+/*CORE-BEGIN*/
+const B64_STD='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const B64_URL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function bytesToB64(bytes,opts){
+  opts=opts||{};
+  const alpha=opts.urlSafe?B64_URL:B64_STD;
+  let out='';
+  const CH=3*16384;
+  for(let i=0;i<bytes.length;i+=CH){
+    const end=Math.min(i+CH,bytes.length);
+    let s='';
+    for(let j=i;j<end;j+=3){
+      const a=bytes[j],hasB=j+1<bytes.length,hasC=j+2<bytes.length;
+      const b=hasB?bytes[j+1]:0,c=hasC?bytes[j+2]:0;
+      s+=alpha[a>>2]+alpha[((a&3)<<4)|(b>>4)];
+      s+=hasB?alpha[((b&15)<<2)|(c>>6)]:(opts.noPad?'':'=');
+      s+=hasC?alpha[c&63]:(opts.noPad?'':'=');
+    }
+    out+=s;
+    if(opts.onProgress)opts.onProgress(end,bytes.length);
+  }
+  if(opts.wrap76)out=out.replace(/.{76}(?=.)/g,'$&\n');
+  return out;
+}
+function b64ToBytes(str){
+  const clean=String(str).replace(/\s+/g,'');
+  const rev={};
+  for(let i=0;i<64;i++){rev[B64_STD[i]]=i;rev[B64_URL[i]]=i;}
+  let pad=0;
+  for(let i=0;i<clean.length;i++){
+    const ch=clean[i];
+    if(ch==='='){pad++;continue;}
+    if(pad>0)throw new Error('第 '+(i+1)+' 個字元「'+ch+'」出現在 padding（=）之後，格式不對。');
+    if(!(ch in rev))throw new Error('第 '+(i+1)+' 個字元「'+ch+'」不是合法的 Base64 字元。');
+  }
+  if(pad>2)throw new Error('padding（=）最多 2 個，這裡有 '+pad+' 個。');
+  const body=clean.replace(/=+$/,'');
+  if(body.length%4===1)throw new Error('長度不對：去掉 padding 後剩 '+body.length+' 個字元，無法組成完整位元組。');
+  const outLen=Math.floor(body.length*6/8);
+  const out=new Uint8Array(outLen);
+  let acc=0,accBits=0,pos=0;
+  for(let i=0;i<body.length;i++){
+    acc=(acc<<6)|rev[body[i]];accBits+=6;
+    if(accBits>=8){accBits-=8;out[pos++]=(acc>>accBits)&255;}
+  }
+  return out;
+}
+function textToB64(text,opts){return bytesToB64(new TextEncoder().encode(text),opts);}
+function b64ToText(str){
+  const bytes=b64ToBytes(str);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+  catch(e){throw new Error('解出來的位元組不是有效的 UTF-8 文字，可能原本是檔案，請用下面的「Base64 → 檔案」。');}
+}
+function looksLikeB64(str){
+  const s=String(str).trim().replace(/\s+/g,'');
+  if(s.length<4)return false;
+  if(!/^[A-Za-z0-9+/=_-]+$/.test(s))return false;
+  try{const b=b64ToBytes(s);new TextDecoder('utf-8',{fatal:true}).decode(b);return true;}
+  catch(e){return false;}
+}
+function parseDataUri(str){
+  const m=/^data:([^;,]*)?(;base64)?,([\s\S]*)$/.exec(String(str).trim());
+  if(!m)return null;
+  return{mime:m[1]||'text/plain',isB64:!!m[2],data:m[3]};
+}
+function detectMime(b){
+  const h=(...a)=>a.every((v,i)=>b[i]===v);
+  const s=(str,off)=>{off=off||0;for(let i=0;i<str.length;i++)if(b[off+i]!==str.charCodeAt(i))return false;return true;};
+  if(h(0x89,0x50,0x4E,0x47))return{mime:'image/png',ext:'png'};
+  if(h(0xFF,0xD8,0xFF))return{mime:'image/jpeg',ext:'jpg'};
+  if(s('GIF8'))return{mime:'image/gif',ext:'gif'};
+  if(s('RIFF')&&s('WEBP',8))return{mime:'image/webp',ext:'webp'};
+  if(s('%PDF'))return{mime:'application/pdf',ext:'pdf'};
+  if(h(0x50,0x4B,0x03,0x04))return{mime:'application/zip',ext:'zip'};
+  if(s('ID3')||h(0xFF,0xFB)||h(0xFF,0xF3)||h(0xFF,0xF2))return{mime:'audio/mpeg',ext:'mp3'};
+  if(s('ftyp',4))return{mime:'video/mp4',ext:'mp4'};
+  if(s('OggS'))return{mime:'audio/ogg',ext:'ogg'};
+  if(h(0x1F,0x8B))return{mime:'application/gzip',ext:'gz'};
+  let text=true;
+  try{new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(0,4096));}catch(e){text=false;}
+  if(text)return{mime:'text/plain',ext:'txt'};
+  return{mime:'application/octet-stream',ext:'bin'};
+}
+function extForMime(mime){
+  const map={'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp',
+    'image/svg+xml':'svg','application/pdf':'pdf','application/zip':'zip','audio/mpeg':'mp3',
+    'video/mp4':'mp4','text/plain':'txt','text/html':'html','application/json':'json',
+    'audio/ogg':'ogg','video/webm':'webm','application/gzip':'gz'};
+  return map[mime]||'bin';
+}
+/*CORE-END*/
+
+const $=id=>document.getElementById(id);
+const opts={urlSafe:false,noPad:false,wrap76:false};
+function fmtBytes(n){
+  if(n<1024)return n+' B';
+  if(n<1048576)return (n/1024).toFixed(1)+' KB';
+  return (n/1048576).toFixed(2)+' MB';
+}
+function showErr(el,msg){el.textContent=msg||'';el.style.display=msg?'block':'none';}
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t);}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();
+  }
+  if(btn){const old=btn.textContent;btn.textContent='已複製';setTimeout(()=>btn.textContent=old,1200);}
+}
+function downloadBlob(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+/* 選項 */
+[['optUrlSafe','urlSafe'],['optNoPad','noPad'],['optWrap','wrap76']].forEach(([id,key])=>{
+  $(id).addEventListener('click',()=>{
+    opts[key]=!opts[key];
+    $(id).setAttribute('aria-pressed',opts[key]);
+    syncFromPlain();
+  });
+});
+
+/* 文字雙向同步 */
+let syncing=false;
+function plainStats(){
+  const t=$('plainText').value;
+  $('plainStats').textContent=t?('字元 '+[...t].length+' · UTF-8 '+new TextEncoder().encode(t).length+' 位元組'):'';
+}
+function b64Stats(){
+  const t=$('b64Text').value.replace(/\s+/g,'');
+  $('b64Stats').textContent=t?('長度 '+t.length+' 字元'):'';
+}
+function syncFromPlain(){
+  if(syncing)return;syncing=true;
+  showErr($('textErr'),'');
+  $('b64Text').value=textToB64($('plainText').value,opts);
+  plainStats();b64Stats();
+  syncing=false;
+}
+function syncFromB64(){
+  if(syncing)return;syncing=true;
+  const v=$('b64Text').value.trim();
+  showErr($('textErr'),'');
+  if(!v){$('plainText').value='';plainStats();b64Stats();syncing=false;return;}
+  const du=parseDataUri(v);
+  try{
+    $('plainText').value=b64ToText(du&&du.isB64?du.data:v);
+  }catch(e){showErr($('textErr'),'解碼失敗：'+e.message);}
+  plainStats();b64Stats();
+  syncing=false;
+}
+$('plainText').addEventListener('input',()=>{
+  const v=$('plainText').value.trim();
+  const badge=$('detectBadge');
+  if(v&&looksLikeB64(v)){
+    badge.textContent='偵測到你貼的可能是 Base64，要解碼請貼到下面那格';
+    badge.style.display='inline-block';
+  }else badge.style.display='none';
+  syncFromPlain();
+});
+$('b64Text').addEventListener('input',syncFromB64);
+$('copyPlain').addEventListener('click',e=>copyText($('plainText').value,e.target));
+$('copyB64').addEventListener('click',e=>copyText($('b64Text').value,e.target));
+$('clearText').addEventListener('click',()=>{
+  $('plainText').value='';$('b64Text').value='';
+  $('detectBadge').style.display='none';showErr($('textErr'),'');
+  plainStats();b64Stats();
+});
+
+/* 檔案編碼 */
+let currentFile=null,currentB64='';
+const fileInput=document.createElement('input');
+fileInput.type='file';fileInput.style.display='none';
+document.body.appendChild(fileInput);
+$('pickFile').addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',()=>{
+  if(fileInput.files[0])encodeFile(fileInput.files[0]);
+  fileInput.value='';
+});
+const dz=$('dropZone');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{
+  e.preventDefault();dz.classList.add('over');
+}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{
+  e.preventDefault();dz.classList.remove('over');
+}));
+dz.addEventListener('drop',e=>{
+  const f=e.dataTransfer.files[0];
+  if(f)encodeFile(f);
+});
+async function encodeFile(file){
+  currentFile=file;
+  showErr($('encOk'),'');
+  $('fileInfo').textContent=file.name+' · '+fmtBytes(file.size)+(file.type?' · '+file.type:'');
+  const buf=new Uint8Array(await file.arrayBuffer());
+  const bar=$('encProgress');
+  bar.style.display='block';bar.value=0;
+  /* 分塊轉換並讓出主執行緒，避免大檔案凍結畫面 */
+  const CHUNK=3*262144;
+  let parts=[];
+  for(let i=0;i<buf.length;i+=CHUNK){
+    const slice=buf.subarray(i,Math.min(i+CHUNK,buf.length));
+    parts.push(bytesToB64(slice,{urlSafe:opts.urlSafe,noPad:false}));
+    bar.value=Math.round(Math.min(i+CHUNK,buf.length)/buf.length*100);
+    await new Promise(r=>setTimeout(r,0));
+  }
+  let b64=parts.join('');
+  if(opts.noPad)b64=b64.replace(/=+$/,'');
+  if(opts.wrap76)b64=b64.replace(/.{76}(?=.)/g,'$&\n');
+  currentB64=b64;
+  bar.style.display='none';
+  $('fileB64Out').value=b64;
+  $('fileB64Stats').textContent='Base64 長度 '+b64.replace(/\n/g,'').length+' 字元（原檔 '+fmtBytes(file.size)+'）';
+  const img=$('encPreview');
+  if(file.type.startsWith('image/')){
+    img.src='data:'+file.type+';base64,'+b64.replace(/\n/g,'');
+    img.style.display='block';
+  }else img.style.display='none';
+  showErr($('encOk'),'編碼完成：'+file.name);
+}
+$('copyFileB64').addEventListener('click',e=>copyText(currentB64,e.target));
+$('copyDataUri').addEventListener('click',e=>{
+  if(!currentFile)return;
+  copyText('data:'+(currentFile.type||'application/octet-stream')+';base64,'+currentB64.replace(/\n/g,''),e.target);
+});
+$('downloadTxt').addEventListener('click',()=>{
+  if(!currentFile)return;
+  downloadBlob(new Blob([currentB64],{type:'text/plain'}),currentFile.name+'.b64.txt');
+});
+
+/* 檔案解碼 */
+function analyzeDecode(){
+  const v=$('decodeInput').value.trim();
+  showErr($('decErr'),'');showErr($('decOk'),'');
+  $('decPreview').style.display='none';
+  if(!v){$('decodeStats').textContent='';return null;}
+  const du=parseDataUri(v);
+  let bytes,mime,ext;
+  try{
+    if(du&&du.isB64){bytes=b64ToBytes(du.data);mime=du.mime;ext=extForMime(mime);}
+    else if(du){bytes=new TextEncoder().encode(decodeURIComponent(du.data));mime=du.mime;ext=extForMime(mime);}
+    else{bytes=b64ToBytes(v);const d=detectMime(bytes);mime=d.mime;ext=d.ext;}
+  }catch(e){
+    showErr($('decErr'),'解碼失敗：'+e.message);
+    $('decodeStats').textContent='';
+    return null;
+  }
+  $('decodeStats').textContent='還原後 '+fmtBytes(bytes.length)+' · 判斷格式 '+mime;
+  if(!$('decodeName').value||$('decodeName').dataset.auto==='1'){
+    $('decodeName').value='還原檔案.'+ext;
+    $('decodeName').dataset.auto='1';
+  }
+  if(mime.startsWith('image/')){
+    const img=$('decPreview');
+    img.src=URL.createObjectURL(new Blob([bytes],{type:mime}));
+    img.style.display='block';
+  }
+  return{bytes,mime,ext};
+}
+$('decodeInput').addEventListener('input',analyzeDecode);
+$('decodeName').addEventListener('input',()=>{$('decodeName').dataset.auto='0';});
+$('doDecode').addEventListener('click',()=>{
+  const r=analyzeDecode();
+  if(!r){if(!$('decodeInput').value.trim())showErr($('decErr'),'先貼上 Base64 或 Data URI。');return;}
+  const name=$('decodeName').value.trim()||('還原檔案.'+r.ext);
+  downloadBlob(new Blob([r.bytes],{type:r.mime}),name);
+  showErr($('decOk'),'已還原並下載：'+name+'（'+fmtBytes(r.bytes.length)+'）');
+});
+$('clearDecode').addEventListener('click',()=>{
+  $('decodeInput').value='';$('decodeName').value='';$('decodeName').dataset.auto='';
+  $('decodeStats').textContent='';$('decPreview').style.display='none';
+  showErr($('decErr'),'');showErr($('decOk'),'');
+});
+</script>
+</body>
+</html>
